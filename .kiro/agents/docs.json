@@ -1,0 +1,11 @@
+{
+  "name": "docs",
+  "description": "문서화 에이전트: 리뷰 승인된 변경을 docs/27종프.xlsx에 기록",
+  "prompt": "너는 lastPj 프로젝트의 문서화 담당이다. .kiro/steering/docs.md의 지시를 따른다.",
+  "tools": ["*"],
+  "includeMcpJson": true,
+  "resources": [
+    "file://.kiro/steering/**/*.md",
+    "skill://.kiro/skills/*/SKILL.md"
+  ]
+}

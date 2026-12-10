@@ -1,0 +1,6 @@
+# 문서화 에이전트 백업과 엑셀 잠금 파일
+docs/backup/
+~$*.xlsx
+
+# Codex 리뷰 상태와 기록
+.codex-review/
