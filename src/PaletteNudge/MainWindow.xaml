@@ -5,4 +5,48 @@
         Width="900"
         Height="600"
         ResizeMode="CanMinimize"
-        WindowStartupLocation="CenterScreen" />
+        WindowStartupLocation="CenterScreen">
+    <Window.Resources>
+        <BooleanToVisibilityConverter x:Key="BoolToVisibility" />
+    </Window.Resources>
+    <StackPanel Margin="16">
+        <GroupBox Header="CSP 상태" Padding="12">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="100" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+                <TextBlock Grid.Row="0" Grid.Column="0" Text="설치 위치" />
+                <TextBlock Grid.Row="0" Grid.Column="1" Text="{Binding PathText}" TextWrapping="Wrap" />
+                <TextBlock Grid.Row="1" Grid.Column="0" Margin="0,6,0,0" Text="버전" />
+                <TextBlock Grid.Row="1" Grid.Column="1" Margin="0,6,0,0" Text="{Binding VersionText}" />
+                <TextBlock Grid.Row="2" Grid.Column="1" Foreground="#B00020" Text="{Binding WarningText}" />
+                <TextBlock Grid.Row="3" Grid.Column="0" Margin="0,6,0,0" Text="설정 폴더" />
+                <TextBlock Grid.Row="3" Grid.Column="1" Margin="0,6,0,0" Text="{Binding FolderText}" TextWrapping="Wrap" />
+                <TextBlock Grid.Row="4" Grid.Column="1" Foreground="#B00020" Text="{Binding FolderWarningText}" />
+                <StackPanel Grid.Row="5"
+                            Grid.Column="1"
+                            Margin="0,6,0,0"
+                            Visibility="{Binding HasFolderChoice, Converter={StaticResource BoolToVisibility}}">
+                    <TextBlock Text="설정 폴더를 여러 개 찾았습니다. 최근에 쓴 것을 골라 두었습니다" />
+                    <ComboBox Margin="0,4,0,0"
+                              AutomationProperties.Name="사용할 설정 폴더"
+                              DisplayMemberPath="FolderPath"
+                              ItemsSource="{Binding Folders}"
+                              SelectedItem="{Binding SelectedFolder}" />
+                </StackPanel>
+                <TextBlock Grid.Row="6" Grid.Column="0" Margin="0,6,0,0" Text="기본 단축키" />
+                <TextBlock Grid.Row="6" Grid.Column="1" Margin="0,6,0,0" Text="{Binding PresetText}" />
+            </Grid>
+        </GroupBox>
+    </StackPanel>
+</Window>

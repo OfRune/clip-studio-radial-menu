@@ -7,6 +7,10 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <PackageReference Include="Microsoft.Data.Sqlite" Version="[10.0.16]" />
+  </ItemGroup>
+
+  <ItemGroup>
     <InternalsVisibleTo Include="PaletteNudge.Tests" />
   </ItemGroup>
 
