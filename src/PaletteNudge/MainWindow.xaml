@@ -72,14 +72,22 @@
                 </StackPanel>
                 <TextBlock Grid.Row="8" Grid.Column="0" Margin="0,6,0,0" Text="기본 단축키" />
                 <TextBlock Grid.Row="8" Grid.Column="1" Margin="0,6,0,0" Text="{Binding PresetText}" TextWrapping="Wrap" />
-                <Button Grid.Row="9"
-                        Grid.Column="1"
-                        Margin="0,12,0,0"
-                        Padding="10,2"
-                        HorizontalAlignment="Left"
-                        Click="OnDetectAgainClick"
-                        Content="다시 찾기"
-                        IsEnabled="{Binding CanDetect}" />
+                <StackPanel Grid.Row="9"
+                            Grid.Column="1"
+                            Margin="0,12,0,0"
+                            Orientation="Horizontal">
+                    <Button Padding="10,2"
+                            Click="OnDetectAgainClick"
+                            Content="다시 찾기"
+                            IsEnabled="{Binding CanDetect}" />
+                    <Button Margin="8,0,0,0"
+                            Padding="10,2"
+                            Click="OnDetectAutomaticallyClick"
+                            Content="자동으로 찾기"
+                            IsEnabled="{Binding CanClearManual}"
+                            ToolTip="직접 지정을 취소하고 자동으로 찾습니다"
+                            ToolTipService.ShowOnDisabled="True" />
+                </StackPanel>
             </Grid>
         </GroupBox>
     </StackPanel>

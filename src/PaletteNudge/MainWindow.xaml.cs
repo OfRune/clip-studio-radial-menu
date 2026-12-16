@@ -36,6 +36,12 @@ public partial class MainWindow : Window
 
     private async void OnDetectAgainClick(object sender, RoutedEventArgs e) => await DetectCspAsync();
 
+    private async void OnDetectAutomaticallyClick(object sender, RoutedEventArgs e)
+    {
+        _cspStatus.ClearManual();
+        await DetectCspAsync();
+    }
+
     private async void OnChooseExeClick(object sender, RoutedEventArgs e)
     {
         var dialog = new OpenFileDialog
