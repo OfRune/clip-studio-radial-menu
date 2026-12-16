@@ -1,0 +1,43 @@
+name: '✨ 기능 · 개선'
+description: '새 기능, 기존 기능 개선, 설정 · 문서 작업'
+labels: ['enhancement']
+body:
+  - type: dropdown
+    id: area
+    attributes:
+      label: '영역'
+      options:
+        - 앱 (src · tests)
+        - CI · 설정
+        - 문서
+    validations:
+      required: true
+  - type: input
+    id: fr
+    attributes:
+      label: '요구사항 번호'
+      placeholder: '예: FR-006 (없으면 비워 둔다)'
+  - type: textarea
+    id: background
+    attributes:
+      label: '배경'
+      description: '무엇을, 왜 하는지'
+    validations:
+      required: true
+  - type: textarea
+    id: todo
+    attributes:
+      label: '할 일'
+      value: |
+        - [ ]
+        - [ ]
+    validations:
+      required: true
+  - type: textarea
+    id: done
+    attributes:
+      label: '완료 조건'
+      value: |
+        - [ ]
+    validations:
+      required: true
