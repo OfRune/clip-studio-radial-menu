@@ -18,7 +18,7 @@ public partial class MainWindow : Window
 
     private async Task DetectCspAsync()
     {
-        var (installs, folders) = await Task.Run(() => (_cspLocator.FindInstalls(), _settingsLocator.FindFolders()));
-        _cspStatus.Show(installs, folders);
+        var (install, folders) = await Task.Run(() => (_cspLocator.FindInstall(), _settingsLocator.FindFolders()));
+        _cspStatus.Show(install, folders);
     }
 }

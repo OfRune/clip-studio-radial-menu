@@ -13,7 +13,7 @@ public class CspStatusViewModelTests
         var status = new CspStatusViewModel();
         Assert.Equal("CSP를 찾는 중입니다", status.PathText);
 
-        status.Show([], []);
+        status.Show(null, []);
 
         Assert.Equal("CSP를 찾지 못했습니다", status.PathText);
         Assert.Equal("-", status.VersionText);
@@ -21,31 +21,27 @@ public class CspStatusViewModelTests
     }
 
     [Fact]
-    public void 하나를_찾으면_경로와_버전을_보이고_고르기는_숨긴다()
+    public void 찾으면_경로와_버전을_보이고_화면에_알린다()
     {
         var status = new CspStatusViewModel();
+        var notified = false;
+        status.PropertyChanged += (_, _) => notified = true;
 
-        status.Show([V1], []);
+        status.Show(V1, []);
 
         Assert.Equal(V1.ExePath, status.PathText);
         Assert.Equal("1.13.2", status.VersionText);
         Assert.Equal("", status.WarningText);
-        Assert.False(status.HasChoice);
+        Assert.True(notified);
     }
 
     [Fact]
-    public void 여러_개면_고를_수_있고_고른_것에_맞춰_경고가_바뀐다()
+    public void 버전이_1이_아니면_경고한다()
     {
         var status = new CspStatusViewModel();
-        status.Show([V1, V3], []);
-        Assert.True(status.HasChoice);
-        Assert.Equal(V1, status.Selected);
 
-        var notified = false;
-        status.PropertyChanged += (_, _) => notified = true;
-        status.Selected = V3;
+        status.Show(V3, []);
 
-        Assert.True(notified);
         Assert.Equal("3.0.1", status.VersionText);
         Assert.Equal("지원이 확인되지 않은 버전입니다", status.WarningText);
     }
@@ -55,7 +51,7 @@ public class CspStatusViewModelTests
     {
         var status = new CspStatusViewModel();
 
-        status.Show([V1 with { Version = null }], []);
+        status.Show(V1 with { Version = null }, []);
 
         Assert.Equal("확인하지 못함", status.VersionText);
         Assert.Equal("지원이 확인되지 않은 버전입니다", status.WarningText);
@@ -69,7 +65,7 @@ public class CspStatusViewModelTests
     {
         var status = new CspStatusViewModel();
 
-        status.Show([V3], [new CspSettingsFolder(@"C:\S", (ToolFileState)state)]);
+        status.Show(V3, [new CspSettingsFolder(@"C:\S", (ToolFileState)state)]);
 
         Assert.Equal(canRead, status.CanReadTools);
         Assert.Equal(warning, status.FolderWarningText);
@@ -82,7 +78,7 @@ public class CspStatusViewModelTests
         var recent = new CspSettingsFolder(@"C:\Recent", ToolFileState.Supported);
         var old = new CspSettingsFolder(@"C:\Old", ToolFileState.Unsupported);
         var status = new CspStatusViewModel();
-        status.Show([V1], [recent, old]);
+        status.Show(V1, [recent, old]);
         Assert.True(status.HasFolderChoice);
         Assert.Equal(recent, status.SelectedFolder);
 
@@ -96,7 +92,7 @@ public class CspStatusViewModelTests
     {
         var status = new CspStatusViewModel();
 
-        status.Show([V1], []);
+        status.Show(V1, []);
 
         Assert.Equal("CSP 설정 폴더를 찾지 못했습니다", status.FolderText);
         Assert.False(status.CanReadTools);

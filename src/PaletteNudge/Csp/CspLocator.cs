@@ -11,8 +11,8 @@ internal sealed class CspLocator(ICspInstallClues clues)
     /// <summary>설치 폴더(CELSYS)에서 실행 파일까지는 두 단계다. 여유를 두되 드라이브 전체를 뒤지지 않게 막는다.</summary>
     private const int MaxSearchDepth = 4;
 
-    /// <summary>찾은 설치를 믿을 만한 단서 순서로 돌려준다. 없으면 빈 목록.</summary>
-    public IReadOnlyList<CspInstall> FindInstalls()
+    /// <summary>믿을 만한 단서부터 차례로 보고 처음 찾은 설치를 돌려준다. 없으면 null.</summary>
+    public CspInstall? FindInstall()
     {
         Func<IEnumerable<string>>[] sources =
         [
@@ -23,16 +23,17 @@ internal sealed class CspLocator(ICspInstallClues clues)
             () => clues.DefaultFolders().SelectMany(SearchExe),
         ];
 
-        return sources
+        // 앞의 단서에서 찾으면 뒤의 단서는 읽지 않는다
+        var exePath = sources
             .SelectMany(SafeRead.OrEmpty)
-            .Where(path => Path.GetFileName(path).Equals(ExeName, StringComparison.OrdinalIgnoreCase) && File.Exists(path))
-            .Select(Path.GetFullPath)
-            .Distinct(StringComparer.OrdinalIgnoreCase)
-            .Select(path => new CspInstall(path, ReadFileVersion(path))
+            .FirstOrDefault(path => Path.GetFileName(path).Equals(ExeName, StringComparison.OrdinalIgnoreCase) && File.Exists(path));
+
+        return exePath is null
+            ? null
+            : new CspInstall(exePath, ReadFileVersion(exePath))
             {
-                PresetFiles = SafeRead.OrEmpty(() => SearchPresetFiles(path)),
-            })
-            .ToList();
+                PresetFiles = SafeRead.OrEmpty(() => SearchPresetFiles(exePath)),
+            };
     }
 
     /// <summary>

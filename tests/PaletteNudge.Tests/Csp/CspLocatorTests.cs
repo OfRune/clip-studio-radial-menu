@@ -28,7 +28,7 @@ public sealed class CspLocatorTests : IDisposable
     {
         var exe = CreateExe("running");
 
-        Assert.Equal([exe], Find(new FakeClues { Running = () => [exe] }));
+        Assert.Equal(exe, Find(new FakeClues { Running = () => [exe] }));
     }
 
     [Fact]
@@ -36,7 +36,7 @@ public sealed class CspLocatorTests : IDisposable
     {
         var exe = CreateExe(@"다른 드라이브\그림 도구");
 
-        Assert.Equal([exe], Find(new FakeClues { ClipFile = $"{exe} \"%1\"" }));
+        Assert.Equal(exe, Find(new FakeClues { ClipFile = $"{exe} \"%1\"" }));
     }
 
     [Fact]
@@ -45,38 +45,26 @@ public sealed class CspLocatorTests : IDisposable
         var exe = CreateExe(@"CSP\CLIP STUDIO PAINT");
         var launcher = Path.Combine(_root, @"CSP\CLIP STUDIO\CLIPStudio.exe");
 
-        Assert.Equal([exe], Find(new FakeClues { ClipStudioUrl = $"{launcher} -url \"%1\"" }));
+        Assert.Equal(exe, Find(new FakeClues { ClipStudioUrl = $"{launcher} -url \"%1\"" }));
     }
 
     [Fact]
     public void 제거_정보와_기본_폴더는_아래_폴더까지_검색한다()
     {
-        var uninstall = CreateExe(@"A\CLIP STUDIO 1.5\CLIP STUDIO PAINT");
-        var fallback = CreateExe(@"B\CLIP STUDIO 9\CLIP STUDIO PAINT");
+        var exe = CreateExe(@"A\CLIP STUDIO 1.5\CLIP STUDIO PAINT");
+        var folder = Path.Combine(_root, "A");
 
-        var found = Find(new FakeClues
-        {
-            Uninstall = [Path.Combine(_root, "A")],
-            Defaults = [Path.Combine(_root, "B"), Path.Combine(_root, "없는 폴더")],
-        });
-
-        Assert.Equal([uninstall, fallback], found);
+        Assert.Equal(exe, Find(new FakeClues { Uninstall = [folder] }));
+        Assert.Equal(exe, Find(new FakeClues { Defaults = [Path.Combine(_root, "없는 폴더"), folder] }));
     }
 
     [Fact]
-    public void 같은_경로는_대소문자가_달라도_하나로_합치고_앞선_단서를_먼저_둔다()
+    public void 앞선_단서에서_찾은_것을_쓴다()
     {
         var first = CreateExe("first");
         var second = CreateExe("second");
 
-        var found = Find(new FakeClues
-        {
-            Running = () => [second],
-            ClipFile = first,
-            Uninstall = [_root.ToUpperInvariant()],
-        });
-
-        Assert.Equal([second, first], found);
+        Assert.Equal(first, Find(new FakeClues { Running = () => [first], ClipFile = second }));
     }
 
     [Fact]
@@ -85,7 +73,7 @@ public sealed class CspLocatorTests : IDisposable
         var other = Path.Combine(_root, "CLIPStudio.exe");
         File.WriteAllText(other, "");
 
-        Assert.Empty(Find(new FakeClues
+        Assert.Null(Find(new FakeClues
         {
             Running = () => [other],
             ClipFile = Path.Combine(_root, "없음", CspLocator.ExeName),
@@ -97,7 +85,7 @@ public sealed class CspLocatorTests : IDisposable
     {
         var exe = CreateExe("ok");
 
-        Assert.Equal([exe], Find(new FakeClues
+        Assert.Equal(exe, Find(new FakeClues
         {
             Running = () => throw new UnauthorizedAccessException(),
             ClipFile = exe,
@@ -112,9 +100,9 @@ public sealed class CspLocatorTests : IDisposable
         var exe = Path.Combine(_root, CspLocator.ExeName);
         File.Copy(source, exe);
 
-        var install = Assert.Single(new CspLocator(new FakeClues { ClipFile = exe }).FindInstalls());
+        var install = new CspLocator(new FakeClues { ClipFile = exe }).FindInstall();
 
-        Assert.Equal(Environment.OSVersion.Version.Major, install.Version?.Major);
+        Assert.Equal(Environment.OSVersion.Version.Major, install?.Version?.Major);
     }
 
     [Fact]
@@ -122,8 +110,9 @@ public sealed class CspLocatorTests : IDisposable
     {
         var exe = CreateExe("no-version");
 
-        var install = Assert.Single(new CspLocator(new FakeClues { ClipFile = exe }).FindInstalls());
+        var install = new CspLocator(new FakeClues { ClipFile = exe }).FindInstall();
 
+        Assert.NotNull(install);
         Assert.Null(install.Version);
         Assert.False(install.IsVerifiedVersion);
     }
@@ -137,13 +126,12 @@ public sealed class CspLocatorTests : IDisposable
         File.WriteAllText(preset, "");
         File.WriteAllText(Path.Combine(korean, "other.spws"), "");
 
-        var install = Assert.Single(new CspLocator(new FakeClues { ClipFile = exe }).FindInstalls());
+        var install = new CspLocator(new FakeClues { ClipFile = exe }).FindInstall();
 
-        Assert.Equal([preset], install.PresetFiles);
+        Assert.Equal([preset], install?.PresetFiles);
     }
 
-    private static IEnumerable<string> Find(ICspInstallClues clues) =>
-        new CspLocator(clues).FindInstalls().Select(install => install.ExePath);
+    private static string? Find(ICspInstallClues clues) => new CspLocator(clues).FindInstall()?.ExePath;
 
     private string CreateExe(string folder)
     {

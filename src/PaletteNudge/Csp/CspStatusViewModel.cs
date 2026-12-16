@@ -5,42 +5,29 @@ namespace PaletteNudge.Csp;
 /// <summary>상태 영역에 보이는 CSP 감지 결과.</summary>
 internal sealed class CspStatusViewModel : INotifyPropertyChanged
 {
-    private CspInstall? _selected;
     private CspSettingsFolder? _selectedFolder;
     private bool _searched;
 
     public event PropertyChangedEventHandler? PropertyChanged;
 
-    public IReadOnlyList<CspInstall> Installs { get; private set; } = [];
+    /// <summary>찾은 CSP. 없으면 null.</summary>
+    public CspInstall? Install { get; private set; }
 
-    /// <summary>사용할 CSP. 여러 개를 찾았으면 사용자가 바꿀 수 있다.</summary>
-    public CspInstall? Selected
-    {
-        get => _selected;
-        set
-        {
-            _selected = value;
-            NotifyAll();
-        }
-    }
-
-    public bool HasChoice => Installs.Count > 1;
-
-    public string PathText => (_searched, Selected) switch
+    public string PathText => (_searched, Install) switch
     {
         (false, _) => "CSP를 찾는 중입니다",
         (_, null) => "CSP를 찾지 못했습니다",
         (_, { } install) => install.ExePath,
     };
 
-    public string VersionText => Selected switch
+    public string VersionText => Install switch
     {
         null => "-",
         { Version: null } => "확인하지 못함",
         { Version: { } version } => version.ToString(),
     };
 
-    public string WarningText => Selected is { IsVerifiedVersion: false } ? "지원이 확인되지 않은 버전입니다" : "";
+    public string WarningText => Install is { IsVerifiedVersion: false } ? "지원이 확인되지 않은 버전입니다" : "";
 
     public IReadOnlyList<CspSettingsFolder> Folders { get; private set; } = [];
 
@@ -74,20 +61,19 @@ internal sealed class CspStatusViewModel : INotifyPropertyChanged
         _ => "",
     };
 
-    public string PresetText => Selected switch
+    public string PresetText => Install switch
     {
         null => "-",
         { PresetFiles.Count: 0 } => "찾지 못했습니다",
         { } install => $"{install.PresetFiles.Count}개 찾음",
     };
 
-    public void Show(IReadOnlyList<CspInstall> installs, IReadOnlyList<CspSettingsFolder> folders)
+    public void Show(CspInstall? install, IReadOnlyList<CspSettingsFolder> folders)
     {
         _searched = true;
+        Install = install;
         Folders = folders;
         SelectedFolder = folders.Count > 0 ? folders[0] : null;
-        Installs = installs;
-        Selected = installs.Count > 0 ? installs[0] : null;
     }
 
     // 이름이 비어 있으면 모든 속성이 바뀐 것으로 본다
