@@ -12,10 +12,12 @@ internal sealed class CspLocator(ICspInstallClues clues)
     private const int MaxSearchDepth = 4;
 
     /// <summary>믿을 만한 단서부터 차례로 보고 처음 찾은 설치를 돌려준다. 없으면 null.</summary>
-    public CspInstall? FindInstall()
+    /// <param name="manualExePath">사용자가 직접 지정한 경로. 쓸 수 있으면 다른 단서보다 먼저 쓴다(FR-019).</param>
+    public CspInstall? FindInstall(string? manualExePath = null)
     {
         Func<IEnumerable<string>>[] sources =
         [
+            () => manualExePath is null ? [] : [manualExePath],
             clues.RunningExePaths,
             () => ExeFromClipFileCommand(clues.ClipFileOpenCommand()),
             () => ExeFromClipStudioCommand(clues.ClipStudioUrlOpenCommand()),
@@ -26,7 +28,7 @@ internal sealed class CspLocator(ICspInstallClues clues)
         // 앞의 단서에서 찾으면 뒤의 단서는 읽지 않는다
         var exePath = sources
             .SelectMany(SafeRead.OrEmpty)
-            .FirstOrDefault(path => Path.GetFileName(path).Equals(ExeName, StringComparison.OrdinalIgnoreCase) && File.Exists(path));
+            .FirstOrDefault(path => HasExeName(path) && File.Exists(path));
 
         return exePath is null
             ? null
@@ -35,6 +37,9 @@ internal sealed class CspLocator(ICspInstallClues clues)
                 PresetFiles = SafeRead.OrEmpty(() => SearchPresetFiles(exePath)),
             };
     }
+
+    internal static bool HasExeName(string path) =>
+        Path.GetFileName(path).Equals(ExeName, StringComparison.OrdinalIgnoreCase);
 
     /// <summary>
     /// 레지스트리의 실행 명령에서 실행 파일 경로만 꺼낸다.

@@ -68,6 +68,19 @@ public sealed class CspLocatorTests : IDisposable
     }
 
     [Fact]
+    public void 직접_지정한_경로를_실행_중인_CSP보다_먼저_쓴다()
+    {
+        var manual = CreateExe("manual");
+        var running = CreateExe("running");
+        var locator = new CspLocator(new FakeClues { Running = () => [running] });
+
+        Assert.Equal(manual, locator.FindInstall(manual)?.ExePath);
+
+        File.Delete(manual);
+        Assert.Equal(running, locator.FindInstall(manual)?.ExePath);
+    }
+
+    [Fact]
     public void 파일이_없거나_이름이_다르면_인정하지_않는다()
     {
         var other = Path.Combine(_root, "CLIPStudio.exe");

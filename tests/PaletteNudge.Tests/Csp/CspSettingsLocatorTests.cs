@@ -34,6 +34,18 @@ public sealed class CspSettingsLocatorTests : IDisposable
     }
 
     [Fact]
+    public void 직접_지정한_폴더를_맨_앞에_두고_찾은_폴더로도_바꿀_수_있게_남긴다()
+    {
+        var found = CreateSettings(@"app\A", FullNodeTable);
+        var manual = CreateSettings(@"다른 곳\B", FullNodeTable);
+        var locator = new CspSettingsLocator([Path.Combine(_root, "app")]);
+
+        Assert.Equal([manual, found], locator.FindFolders(manual).Select(folder => folder.FolderPath));
+        Assert.Single(locator.FindFolders(found.ToUpperInvariant()));
+        Assert.Equal([found], locator.FindFolders(_root).Select(folder => folder.FolderPath));
+    }
+
+    [Fact]
     public void 설정_폴더_안에_둔_백업은_후보로_보지_않는다()
     {
         var settings = CreateSettings(@"app\A", FullNodeTable);
