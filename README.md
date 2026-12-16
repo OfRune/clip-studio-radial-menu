@@ -2,11 +2,20 @@
 
 Clip Studio Paint(CSP)용 Windows 보조 앱입니다. 슬롯 키 5개에 서브툴 선택이나 자동 동작을 연결해 두고, 키 하나로 실행합니다.
 
-> **현재 상태**: 개발 환경을 구성하는 단계입니다. 앱 코드는 아직 없습니다.
+> **현재 상태**: 테스트 앱을 만드는 단계입니다. 지금은 빈 창만 있습니다.
 
 ## 기술 스택
 
 C# · .NET 10 (LTS) · WPF · Windows 10 이상 64비트
+
+## 실행
+
+.NET 10 SDK가 필요합니다.
+
+```bash
+dotnet run --project src/PaletteNudge
+dotnet test
+```
 
 ### 이름
 
