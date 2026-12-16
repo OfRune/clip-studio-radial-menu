@@ -87,6 +87,14 @@ public sealed class CspSettingsLocatorTests : IDisposable
         Assert.Equal(ToolFileState.Unreadable, ToolFileInspector.Inspect(path));
     }
 
+    [Theory]
+    [InlineData("사라진 파일.todb")]
+    [InlineData("잘못된\0이름.todb")]
+    public void 파일이_없거나_경로가_잘못돼도_멈추지_않고_읽지_못한_상태로_본다(string name)
+    {
+        Assert.Equal(ToolFileState.Unreadable, ToolFileInspector.Inspect(Path.Combine(_root, name)));
+    }
+
     [Fact]
     public void 확인해도_파일이_바뀌지_않고_열린_채로_남지_않는다()
     {

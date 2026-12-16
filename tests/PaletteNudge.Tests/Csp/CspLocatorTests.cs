@@ -81,7 +81,7 @@ public sealed class CspLocatorTests : IDisposable
     }
 
     public static TheoryData<Exception> ReadFailures =>
-        [new UnauthorizedAccessException(), new IOException(), new InvalidOperationException(), new System.ComponentModel.Win32Exception()];
+        [new UnauthorizedAccessException(), new IOException(), new InvalidOperationException(), new ArgumentException(), new System.ComponentModel.Win32Exception()];
 
     [Theory]
     [MemberData(nameof(ReadFailures), DisableDiscoveryEnumeration = true)]

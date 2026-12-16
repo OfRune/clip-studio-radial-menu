@@ -69,6 +69,10 @@ internal static class ToolFileInspector
         {
             return e.SqliteErrorCode == SqliteNotADatabase ? ToolFileState.Unsupported : null;
         }
+        catch (Exception e) when (SafeRead.IsFailure(e))
+        {
+            return null;
+        }
     }
 
     private static void DeleteFolder(string? folder)
