@@ -1,7 +1,5 @@
-using System.ComponentModel;
 using System.Diagnostics;
 using System.IO;
-using System.Security;
 
 namespace PaletteNudge.Csp;
 
@@ -26,11 +24,14 @@ internal sealed class CspLocator(ICspInstallClues clues)
         ];
 
         return sources
-            .SelectMany(ReadOrEmpty)
+            .SelectMany(SafeRead.OrEmpty)
             .Where(path => Path.GetFileName(path).Equals(ExeName, StringComparison.OrdinalIgnoreCase) && File.Exists(path))
             .Select(Path.GetFullPath)
             .Distinct(StringComparer.OrdinalIgnoreCase)
-            .Select(path => new CspInstall(path, ReadFileVersion(path)))
+            .Select(path => new CspInstall(path, ReadFileVersion(path))
+            {
+                PresetFiles = SafeRead.OrEmpty(() => SearchPresetFiles(path)),
+            })
             .ToList();
     }
 
@@ -79,17 +80,12 @@ internal sealed class CspLocator(ICspInstallClues clues)
             })
             : [];
 
-    // 단서 하나를 읽지 못해도 나머지 단서로 계속 찾는다
-    private static List<string> ReadOrEmpty(Func<IEnumerable<string>> source)
+    private static IEnumerable<string> SearchPresetFiles(string exePath)
     {
-        try
-        {
-            return source().ToList();
-        }
-        catch (Exception e) when (IsReadFailure(e))
-        {
-            return [];
-        }
+        var folder = Path.Combine(Path.GetDirectoryName(exePath)!, "Settings", "PAINT", "WorkSpace", "Win");
+        return Directory.Exists(folder)
+            ? Directory.EnumerateFiles(folder, "presetWin_*.spws", SearchOption.AllDirectories)
+            : [];
     }
 
     private static Version? ReadFileVersion(string path)
@@ -101,12 +97,9 @@ internal sealed class CspLocator(ICspInstallClues clues)
                 ? null
                 : new Version(info.FileMajorPart, info.FileMinorPart, info.FileBuildPart);
         }
-        catch (Exception e) when (IsReadFailure(e))
+        catch (Exception e) when (SafeRead.IsFailure(e))
         {
             return null;
         }
     }
-
-    private static bool IsReadFailure(Exception e) =>
-        e is IOException or UnauthorizedAccessException or SecurityException or Win32Exception;
 }

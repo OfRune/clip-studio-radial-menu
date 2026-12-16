@@ -128,6 +128,20 @@ public sealed class CspLocatorTests : IDisposable
         Assert.False(install.IsVerifiedVersion);
     }
 
+    [Fact]
+    public void 설치_폴더의_기본_단축키_파일을_언어_폴더까지_찾는다()
+    {
+        var exe = CreateExe("CSP");
+        var korean = Directory.CreateDirectory(Path.Combine(_root, @"CSP\Settings\PAINT\WorkSpace\Win\korean")).FullName;
+        var preset = Path.Combine(korean, "presetWin_1.spws");
+        File.WriteAllText(preset, "");
+        File.WriteAllText(Path.Combine(korean, "other.spws"), "");
+
+        var install = Assert.Single(new CspLocator(new FakeClues { ClipFile = exe }).FindInstalls());
+
+        Assert.Equal([preset], install.PresetFiles);
+    }
+
     private static IEnumerable<string> Find(ICspInstallClues clues) =>
         new CspLocator(clues).FindInstalls().Select(install => install.ExePath);
 
