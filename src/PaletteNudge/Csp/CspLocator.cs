@@ -86,7 +86,7 @@ internal sealed class CspLocator(ICspInstallClues clues)
         {
             return source().ToList();
         }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException or SecurityException or Win32Exception)
+        catch (Exception e) when (IsReadFailure(e))
         {
             return [];
         }
@@ -101,9 +101,12 @@ internal sealed class CspLocator(ICspInstallClues clues)
                 ? null
                 : new Version(info.FileMajorPart, info.FileMinorPart, info.FileBuildPart);
         }
-        catch (IOException)
+        catch (Exception e) when (IsReadFailure(e))
         {
             return null;
         }
     }
+
+    private static bool IsReadFailure(Exception e) =>
+        e is IOException or UnauthorizedAccessException or SecurityException or Win32Exception;
 }
