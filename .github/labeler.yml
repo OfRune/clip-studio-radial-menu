@@ -7,7 +7,7 @@
 CI·설정:
   - changed-files:
       - any-glob-to-any-file:
-          ['.github/**', 'scripts/**', '.kiro/**', '.claude/**', '*.json', '*.props', '*.slnx', '.*']
+          ['.github/**', 'scripts/**', '*.json', '*.props', '*.slnx', '.*']
 
 문서:
   - changed-files:
