@@ -16,7 +16,7 @@ internal sealed class CspSettingsLocator(IReadOnlyList<string> roots)
     ]);
 
     /// <summary>도구 파일이 있는 설정 폴더를 최근에 수정된 순서로 돌려준다. 없으면 빈 목록.</summary>
-    /// <param name="manualFolder">사용자가 직접 지정한 폴더. 쓸 수 있으면 목록 맨 앞에 둔다(FR-019).</param>
+    /// <param name="manualFolder">사용자가 직접 지정한 폴더. 쓸 수 있으면 목록 맨 앞에 둔다(FR-019). 다른 폴더로 바꿀 수 있게 찾은 폴더도 남긴다(FR-018).</param>
     public IReadOnlyList<CspSettingsFolder> FindFolders(string? manualFolder = null) =>
         new[] { manualFolder }
             .OfType<string>()

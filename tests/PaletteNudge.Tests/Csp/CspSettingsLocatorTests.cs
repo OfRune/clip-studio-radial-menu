@@ -34,7 +34,7 @@ public sealed class CspSettingsLocatorTests : IDisposable
     }
 
     [Fact]
-    public void 직접_지정한_폴더를_맨_앞에_두고_같은_폴더는_하나로_합친다()
+    public void 직접_지정한_폴더를_맨_앞에_두고_찾은_폴더로도_바꿀_수_있게_남긴다()
     {
         var found = CreateSettings(@"app\A", FullNodeTable);
         var manual = CreateSettings(@"다른 곳\B", FullNodeTable);

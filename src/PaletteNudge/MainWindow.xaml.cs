@@ -21,9 +21,17 @@ public partial class MainWindow : Window
     {
         _cspStatus.StartDetecting();
         var (manualExe, manualFolder) = (_cspStatus.ManualExePath, _cspStatus.ManualFolder);
-        var (install, folders) = await Task.Run(() =>
-            (_cspLocator.FindInstall(manualExe), _settingsLocator.FindFolders(manualFolder)));
-        _cspStatus.Show(install, folders);
+        try
+        {
+            var (install, folders) = await Task.Run(() =>
+                (_cspLocator.FindInstall(manualExe), _settingsLocator.FindFolders(manualFolder)));
+            _cspStatus.Show(install, folders);
+        }
+        catch (Exception e)
+        {
+            // 예상한 조회 실패는 찾는 쪽에서 건너뛴다. 그 밖의 오류도 앱을 끄지 않고 알려서 다시 찾거나 직접 지정할 수 있게 한다
+            _cspStatus.ShowFailure(e.Message);
+        }
     }
 
     private async void OnDetectAgainClick(object sender, RoutedEventArgs e) => await DetectCspAsync();

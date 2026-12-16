@@ -161,6 +161,20 @@ public sealed class CspStatusViewModelTests : IDisposable
     }
 
     [Fact]
+    public void 찾다가_오류가_나면_알리고_앞선_결과를_지키며_다시_찾을_수_있다()
+    {
+        var status = new CspStatusViewModel();
+        status.Show(V1, []);
+        status.StartDetecting();
+
+        status.ShowFailure("이유");
+
+        Assert.Contains("이유", status.ExeErrorText);
+        Assert.Equal(V1, status.Install);
+        Assert.True(status.CanDetect);
+    }
+
+    [Fact]
     public void 설정_폴더가_없으면_알리고_읽기를_막는다()
     {
         var status = new CspStatusViewModel();

@@ -146,6 +146,15 @@ internal sealed class CspStatusViewModel : INotifyPropertyChanged
         NotifyAll();
     }
 
+    /// <summary>찾다가 오류가 났음을 알린다. 앞서 찾은 결과는 그대로 둔다.</summary>
+    public void ShowFailure(string reason)
+    {
+        _searched = true;
+        _isDetecting = false;
+        ExeErrorText = $"CSP를 찾는 중 오류가 났습니다: {reason}";
+        NotifyAll();
+    }
+
     private static bool IsMissing(string? manual, string? used) =>
         manual is not null && !manual.Equals(used, StringComparison.OrdinalIgnoreCase);
 
