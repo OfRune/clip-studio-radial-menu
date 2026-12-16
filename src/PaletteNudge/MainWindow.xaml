@@ -5,4 +5,40 @@
         Width="900"
         Height="600"
         ResizeMode="CanMinimize"
-        WindowStartupLocation="CenterScreen" />
+        WindowStartupLocation="CenterScreen">
+    <Window.Resources>
+        <BooleanToVisibilityConverter x:Key="BoolToVisibility" />
+    </Window.Resources>
+    <StackPanel Margin="16">
+        <GroupBox Header="CSP 상태" Padding="12">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="90" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+                <TextBlock Grid.Row="0" Grid.Column="0" Text="설치 위치" />
+                <TextBlock Grid.Row="0" Grid.Column="1" Text="{Binding PathText}" TextWrapping="Wrap" />
+                <TextBlock Grid.Row="1" Grid.Column="0" Margin="0,6,0,0" Text="버전" />
+                <TextBlock Grid.Row="1" Grid.Column="1" Margin="0,6,0,0" Text="{Binding VersionText}" />
+                <TextBlock Grid.Row="2" Grid.Column="1" Foreground="#B00020" Text="{Binding WarningText}" />
+                <StackPanel Grid.Row="3"
+                            Grid.Column="1"
+                            Margin="0,6,0,0"
+                            Visibility="{Binding HasChoice, Converter={StaticResource BoolToVisibility}}">
+                    <TextBlock Text="CSP를 여러 개 찾았습니다. 사용할 것을 고르세요" />
+                    <ComboBox Margin="0,4,0,0"
+                              AutomationProperties.Name="사용할 CSP"
+                              DisplayMemberPath="ExePath"
+                              ItemsSource="{Binding Installs}"
+                              SelectedItem="{Binding Selected}" />
+                </StackPanel>
+            </Grid>
+        </GroupBox>
+    </StackPanel>
+</Window>
