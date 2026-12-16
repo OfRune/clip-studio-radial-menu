@@ -1,6 +1,6 @@
 # 산출물 엑셀과 백업은 로컬에서만 관리
 docs/backup/
-*.xlsx
+docs/*.xlsx
 
 # Codex 리뷰 상태와 기록
 .codex-review/
