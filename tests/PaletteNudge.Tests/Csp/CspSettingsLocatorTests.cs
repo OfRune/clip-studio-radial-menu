@@ -34,6 +34,15 @@ public sealed class CspSettingsLocatorTests : IDisposable
     }
 
     [Fact]
+    public void 설정_폴더_안에_둔_백업은_후보로_보지_않는다()
+    {
+        var settings = CreateSettings(@"app\A", FullNodeTable);
+        CreateSettings(@"app\A\백업", FullNodeTable);
+
+        Assert.Equal([settings], Find("app"));
+    }
+
+    [Fact]
     public void 아무_데도_없으면_빈_목록이다()
     {
         Assert.Empty(Find("없음"));
