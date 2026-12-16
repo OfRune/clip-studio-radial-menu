@@ -8,10 +8,6 @@ Clip Studio Paint(CSP)용 Windows 보조 앱입니다. 슬롯 키 5개에 서브
 
 C# · .NET 10 (LTS) · WPF · Windows 10 이상 64비트
 
-## 개발 규칙
-
-[NoteLink](https://github.com/Sunmoon-project/NoteLink)의 규칙을 이 프로젝트에 맞춘 것입니다.
-
 ### 이름
 
 - 타입 · 메서드 · 속성 `PascalCase`, 지역 변수 · 매개변수 `camelCase`, 비공개 필드 `_camelCase`
