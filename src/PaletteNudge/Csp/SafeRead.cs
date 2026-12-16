@@ -19,6 +19,8 @@ internal static class SafeRead
         }
     }
 
+    // InvalidOperationException은 프로세스 목록을 읽지 못할 때, ArgumentException은 레지스트리에 잘못된 경로가 적혀 있을 때 난다
     public static bool IsFailure(Exception e) =>
-        e is IOException or UnauthorizedAccessException or SecurityException or Win32Exception;
+        e is IOException or UnauthorizedAccessException or SecurityException or Win32Exception
+            or InvalidOperationException or ArgumentException;
 }

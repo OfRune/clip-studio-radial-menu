@@ -80,16 +80,28 @@ public sealed class CspLocatorTests : IDisposable
         }));
     }
 
-    [Fact]
-    public void 단서_하나를_읽지_못해도_나머지로_찾는다()
+    public static TheoryData<Exception> ReadFailures =>
+        [new UnauthorizedAccessException(), new IOException(), new InvalidOperationException(), new System.ComponentModel.Win32Exception()];
+
+    [Theory]
+    [MemberData(nameof(ReadFailures), DisableDiscoveryEnumeration = true)]
+    public void 단서_하나를_읽지_못해도_나머지로_찾는다(Exception failure)
     {
         var exe = CreateExe("ok");
 
         Assert.Equal(exe, Find(new FakeClues
         {
-            Running = () => throw new UnauthorizedAccessException(),
+            Running = () => throw failure,
             ClipFile = exe,
         }));
+    }
+
+    [Fact]
+    public void 제거_정보의_경로가_잘못돼도_기본_폴더에서_찾는다()
+    {
+        var exe = CreateExe("ok");
+
+        Assert.Equal(exe, Find(new FakeClues { Uninstall = ["", "C:\\잘못된\0경로"], Defaults = [_root] }));
     }
 
     [Fact]
