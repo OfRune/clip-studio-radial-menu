@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using System.IO;
 
 namespace PaletteNudge.Csp;
 
@@ -7,6 +8,7 @@ internal sealed class CspStatusViewModel : INotifyPropertyChanged
 {
     private CspSettingsFolder? _selectedFolder;
     private bool _searched;
+    private bool _isDetecting;
 
     public event PropertyChangedEventHandler? PropertyChanged;
 
@@ -27,7 +29,27 @@ internal sealed class CspStatusViewModel : INotifyPropertyChanged
         { Version: { } version } => version.ToString(),
     };
 
-    public string WarningText => Install is { IsVerifiedVersion: false } ? "지원이 확인되지 않은 버전입니다" : "";
+    public string WarningText => (_searched, Install) switch
+    {
+        (true, null) => "\"직접 지정\"을 눌러 CLIPStudioPaint.exe를 골라 주세요",
+        (_, { IsVerifiedVersion: false }) => "지원이 확인되지 않은 버전입니다",
+        _ => "",
+    };
+
+    /// <summary>사용자가 직접 지정한 실행 파일. 지정하지 않았으면 null.</summary>
+    public string? ManualExePath { get; private set; }
+
+    /// <summary>사용자가 직접 지정하거나 목록에서 고른 설정 폴더. 지정하지 않았으면 null.</summary>
+    public string? ManualFolder { get; private set; }
+
+    /// <summary>직접 지정한 실행 파일을 쓸 수 없는 이유.</summary>
+    public string ExeErrorText { get; private set; } = "";
+
+    /// <summary>직접 지정한 설정 폴더를 쓸 수 없는 이유.</summary>
+    public string FolderErrorText { get; private set; } = "";
+
+    /// <summary>찾는 동안에는 다시 찾거나 직접 지정할 수 없다.</summary>
+    public bool CanDetect => !_isDetecting;
 
     public IReadOnlyList<CspSettingsFolder> Folders { get; private set; } = [];
 
@@ -37,7 +59,15 @@ internal sealed class CspStatusViewModel : INotifyPropertyChanged
         get => _selectedFolder;
         set
         {
+            // 목록이 바뀌는 순간 콤보박스가 null을 보내는 것은 사용자의 선택이 아니다
+            if (value is null || value == _selectedFolder)
+            {
+                return;
+            }
+
             _selectedFolder = value;
+            ManualFolder = value.FolderPath;
+            FolderErrorText = "";
             NotifyAll();
         }
     }
@@ -50,7 +80,7 @@ internal sealed class CspStatusViewModel : INotifyPropertyChanged
     public string FolderText => (_searched, SelectedFolder) switch
     {
         (false, _) => "-",
-        (_, null) => "CSP 설정 폴더를 찾지 못했습니다",
+        (_, null) => "CSP 설정 폴더를 찾지 못했습니다. \"직접 지정\"을 눌러 골라 주세요",
         (_, { } folder) => folder.FolderPath,
     };
 
@@ -68,13 +98,56 @@ internal sealed class CspStatusViewModel : INotifyPropertyChanged
         { } install => $"{install.PresetFiles.Count}개 찾음",
     };
 
+    /// <summary>실행 파일을 직접 지정한다. 쓸 수 없으면 이유를 보이고 지금 지정을 그대로 둔다.</summary>
+    public bool TrySetManualExe(string path)
+    {
+        ExeErrorText = !CspLocator.HasExeName(path) ? $"{CspLocator.ExeName} 파일이 아니라서 지정하지 않았습니다"
+            : !File.Exists(path) ? "파일이 없어서 지정하지 않았습니다"
+            : "";
+        if (ExeErrorText == "")
+        {
+            ManualExePath = path;
+        }
+
+        NotifyAll();
+        return ExeErrorText == "";
+    }
+
+    /// <summary>설정 폴더를 직접 지정한다. 쓸 수 없으면 이유를 보이고 지금 지정을 그대로 둔다.</summary>
+    public bool TrySetManualFolder(string path)
+    {
+        FolderErrorText = !Directory.Exists(path) ? "폴더가 없어서 지정하지 않았습니다"
+            : !CspSettingsLocator.HasToolFile(path) ? "CSP 설정 폴더가 아니라서 지정하지 않았습니다(Tool\\EditImageTool.todb가 없음)"
+            : "";
+        if (FolderErrorText == "")
+        {
+            ManualFolder = path;
+        }
+
+        NotifyAll();
+        return FolderErrorText == "";
+    }
+
+    public void StartDetecting()
+    {
+        _isDetecting = true;
+        NotifyAll();
+    }
+
     public void Show(CspInstall? install, IReadOnlyList<CspSettingsFolder> folders)
     {
         _searched = true;
+        _isDetecting = false;
         Install = install;
         Folders = folders;
-        SelectedFolder = folders.Count > 0 ? folders[0] : null;
+        _selectedFolder = folders.Count > 0 ? folders[0] : null;
+        ExeErrorText = IsMissing(ManualExePath, install?.ExePath) ? "직접 지정한 파일이 없어져 자동으로 찾았습니다" : "";
+        FolderErrorText = IsMissing(ManualFolder, _selectedFolder?.FolderPath) ? "직접 지정한 폴더를 쓸 수 없어 자동으로 찾았습니다" : "";
+        NotifyAll();
     }
+
+    private static bool IsMissing(string? manual, string? used) =>
+        manual is not null && !manual.Equals(used, StringComparison.OrdinalIgnoreCase);
 
     // 이름이 비어 있으면 모든 속성이 바뀐 것으로 본다
     private void NotifyAll() => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(string.Empty));

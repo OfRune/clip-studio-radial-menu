@@ -1,9 +1,14 @@
+using System.IO;
 using PaletteNudge.Csp;
 
 namespace PaletteNudge.Tests.Csp;
 
-public class CspStatusViewModelTests
+public sealed class CspStatusViewModelTests : IDisposable
 {
+    private readonly string _root = Directory.CreateTempSubdirectory("paletteNudge-test-").FullName;
+
+    public void Dispose() => Directory.Delete(_root, recursive: true);
+
     private static readonly CspInstall V1 = new(@"C:\A\CLIPStudioPaint.exe", new Version(1, 13, 2));
     private static readonly CspInstall V3 = new(@"D:\B\CLIPStudioPaint.exe", new Version(3, 0, 1));
 
@@ -17,7 +22,7 @@ public class CspStatusViewModelTests
 
         Assert.Equal("CSP를 찾지 못했습니다", status.PathText);
         Assert.Equal("-", status.VersionText);
-        Assert.Equal("", status.WarningText);
+        Assert.Contains("직접 지정", status.WarningText);
     }
 
     [Fact]
@@ -85,6 +90,74 @@ public class CspStatusViewModelTests
         status.SelectedFolder = old;
 
         Assert.False(status.CanReadTools);
+        Assert.Equal(old.FolderPath, status.ManualFolder);
+    }
+
+    [Fact]
+    public void 실행_파일을_직접_지정하면_경로를_기억한다()
+    {
+        var status = new CspStatusViewModel();
+        var exe = CreateFile(CspLocator.ExeName);
+
+        Assert.True(status.TrySetManualExe(exe));
+        Assert.Equal(exe, status.ManualExePath);
+        Assert.Equal("", status.ExeErrorText);
+    }
+
+    [Fact]
+    public void 쓸_수_없는_실행_파일은_이유를_알리고_기존_지정을_지킨다()
+    {
+        var status = new CspStatusViewModel();
+        var exe = CreateFile(CspLocator.ExeName);
+        status.TrySetManualExe(exe);
+
+        Assert.False(status.TrySetManualExe(CreateFile("CLIPStudio.exe")));
+        Assert.Contains("파일이 아니라서", status.ExeErrorText);
+        Assert.False(status.TrySetManualExe(Path.Combine(_root, "없음", CspLocator.ExeName)));
+        Assert.Contains("파일이 없어서", status.ExeErrorText);
+        Assert.Equal(exe, status.ManualExePath);
+    }
+
+    [Fact]
+    public void 설정_폴더는_도구_파일이_있어야_지정된다()
+    {
+        var status = new CspStatusViewModel();
+
+        Assert.False(status.TrySetManualFolder(Path.Combine(_root, "없음")));
+        Assert.Contains("폴더가 없어서", status.FolderErrorText);
+        Assert.False(status.TrySetManualFolder(_root));
+        Assert.Contains("설정 폴더가 아니라서", status.FolderErrorText);
+        Assert.Null(status.ManualFolder);
+
+        CreateFile(@"Tool\EditImageTool.todb");
+        Assert.True(status.TrySetManualFolder(_root));
+        Assert.Equal(_root, status.ManualFolder);
+        Assert.Equal("", status.FolderErrorText);
+    }
+
+    [Fact]
+    public void 직접_지정한_것이_없어지면_자동으로_찾았다고_알린다()
+    {
+        var status = new CspStatusViewModel();
+        status.TrySetManualExe(CreateFile(CspLocator.ExeName));
+
+        status.Show(V1, []);
+        Assert.Contains("자동으로 찾았습니다", status.ExeErrorText);
+
+        status.Show(V1 with { ExePath = status.ManualExePath! }, []);
+        Assert.Equal("", status.ExeErrorText);
+    }
+
+    [Fact]
+    public void 찾는_동안에는_다시_찾을_수_없다()
+    {
+        var status = new CspStatusViewModel();
+
+        status.StartDetecting();
+        Assert.False(status.CanDetect);
+
+        status.Show(null, []);
+        Assert.True(status.CanDetect);
     }
 
     [Fact]
@@ -94,7 +167,15 @@ public class CspStatusViewModelTests
 
         status.Show(V1, []);
 
-        Assert.Equal("CSP 설정 폴더를 찾지 못했습니다", status.FolderText);
+        Assert.StartsWith("CSP 설정 폴더를 찾지 못했습니다", status.FolderText);
         Assert.False(status.CanReadTools);
+    }
+
+    private string CreateFile(string name)
+    {
+        var path = Path.Combine(_root, name);
+        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+        File.WriteAllText(path, "");
+        return path;
     }
 }
