@@ -1,15 +1,13 @@
-# 문서화 에이전트 백업과 엑셀 잠금 파일
+# 산출물 엑셀과 백업은 로컬에서만 관리
 docs/backup/
-~$*.xlsx
+docs/*.xlsx
 
 # Codex 리뷰 상태와 기록
 .codex-review/
 
-# 설계 문서(Kiro)는 로컬에서만 관리
-.kiro/specs/
-.kiro/backup/
-.kiro/survey/
-.kiro/humanize-pending.json
+# 에이전트 설정과 설계 문서는 로컬에서만 관리
+.claude/
+.kiro/
 
 # .NET 빌드 결과
 bin/
