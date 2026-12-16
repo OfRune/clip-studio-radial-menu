@@ -1,0 +1,14 @@
+# PR에서 바뀐 경로로 영역 라벨을 붙입니다 (.github/workflows/labeler.yml).
+# 여러 영역을 건드리면 라벨도 여러 개 붙습니다.
+앱:
+  - changed-files:
+      - any-glob-to-any-file: ['src/**', 'tests/**']
+
+CI·설정:
+  - changed-files:
+      - any-glob-to-any-file:
+          ['.github/**', 'scripts/**', '.kiro/**', '.claude/**', '*.json', '*.props', '*.slnx', '.*']
+
+문서:
+  - changed-files:
+      - any-glob-to-any-file: ['docs/**', '**/*.md']

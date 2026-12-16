@@ -1,0 +1,75 @@
+# develop · main으로 가는 PR과 develop · main에 들어온 커밋마다 검사합니다.
+# scripts/ 의 셸 스크립트는 bats 테스트(scripts/tests)로 검사합니다.
+# .NET 솔루션(루트의 *.slnx)이 아직 없으면 .NET 검사는 건너뜁니다(건너뛴 것도 통과로 봅니다).
+name: CI
+
+on:
+  push:
+    branches: [develop, main]
+  pull_request:
+    branches: [develop, main]
+
+concurrency:
+  group: ci-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  detect:
+    name: 대상 확인
+    runs-on: ubuntu-latest
+    outputs:
+      dotnet: ${{ steps.check.outputs.dotnet }}
+    steps:
+      - uses: actions/checkout@v7
+      - id: check
+        run: |
+          [ -n "$(git ls-files '*.slnx')" ] && echo "dotnet=true" >> "$GITHUB_OUTPUT" || echo "dotnet=false" >> "$GITHUB_OUTPUT"
+
+  dotnet:
+    name: .NET (WPF 앱)
+    needs: detect
+    if: needs.detect.outputs.dotnet == 'true'
+    # WPF는 Windows에서만 빌드 · 테스트할 수 있습니다
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+      - run: dotnet restore
+      - name: Format
+        run: dotnet format --verify-no-changes --no-restore
+      - name: Build
+        run: dotnet build --no-restore -c Release -warnaserror
+      - name: Test
+        run: dotnet test --no-build -c Release
+
+  scripts:
+    name: Scripts (bats)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: 문법 검사
+        run: for f in scripts/*.sh; do bash -n "$f" || exit 1; done
+      - name: Test
+        run: npx --yes bats@1.13.0 scripts/tests
+
+  # 병합 전에는 이 job 하나만 확인하면 됩니다.
+  ci:
+    name: CI 결과
+    needs: [detect, dotnet, scripts]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: 결과 확인
+        run: |
+          echo "detect=${{ needs.detect.result }} dotnet=${{ needs.dotnet.result }} scripts=${{ needs.scripts.result }}"
+          [ "${{ needs.detect.result }}" = "success" ] || exit 1
+          [ "${{ needs.scripts.result }}" = "success" ] || exit 1
+          [ "${{ needs.dotnet.result }}" = "success" ] || [ "${{ needs.dotnet.result }}" = "skipped" ] || exit 1

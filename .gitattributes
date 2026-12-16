@@ -1,1 +1,2 @@
-*.sh text eol=lf
+# 모든 텍스트 파일은 LF로 저장 (Windows에서 CRLF로 바뀌지 않게, 셸 스크립트 실행도 보장)
+* text=auto eol=lf
