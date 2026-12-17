@@ -6,7 +6,7 @@ namespace PaletteNudge.Tools;
 internal sealed class ToolListViewModel : INotifyPropertyChanged
 {
     private readonly ToolCatalog _catalog;
-    private IReadOnlyList<Tool> _shownTools = [];
+    private ToolReadResult _shown = ToolReadResult.Empty;
 
     public ToolListViewModel(ToolCatalog catalog)
     {
@@ -34,10 +34,10 @@ internal sealed class ToolListViewModel : INotifyPropertyChanged
     private void Update()
     {
         // 목록을 새로 만들면 펼친 항목이 접히므로, 읽는 중이거나 실패했을 때는 그대로 둔다
-        if (_shownTools != _catalog.Tools)
+        if (!ReferenceEquals(_shown, _catalog.Result))
         {
-            _shownTools = _catalog.Tools;
-            Tools = ToolTreeItem.CreateAll(_shownTools, _catalog.MenuKeys);
+            _shown = _catalog.Result;
+            Tools = ToolTreeItem.CreateAll(_shown, _catalog.MenuKeys);
         }
 
         // 이름이 비어 있으면 모든 속성이 바뀐 것으로 본다

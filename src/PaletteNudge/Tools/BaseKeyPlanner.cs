@@ -25,7 +25,7 @@ internal static class BaseKeyPlanner
             return new BaseKeyPlan([], "CSP의 메뉴 단축키를 읽지 못해, 쓰이지 않는 숫자 키를 고를 수 없습니다");
         }
 
-        var builder = new KeySequenceBuilder(read.Tools, menuKeys);
+        var builder = new KeySequenceBuilder(read, menuKeys);
         var freeKeys = new Queue<DigitKey>(KeyValueTable.DigitsToAssign
             .Where(key => !read.UsedKeys.Contains(key.CspValue) && !menuKeys.Contains($"{key.Digit}")));
         var items = read.Tools

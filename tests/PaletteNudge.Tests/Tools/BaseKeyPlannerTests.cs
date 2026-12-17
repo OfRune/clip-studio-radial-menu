@@ -45,7 +45,7 @@ public class BaseKeyPlannerTests
         var groups = Enumerable.Range(0, 8).Select(index => Group($"g{index}", 0)).Append(Group("고르지 않음", Key1)).ToArray();
         var selected = groups.SkipLast(1).Select(group => group.Uuid).ToHashSet();
 
-        var plan = BaseKeyPlanner.Plan(Read(groups, Key3), new HashSet<string> { "5", "F1" }, selected);
+        var plan = BaseKeyPlanner.Plan(FakeRead.Of(groups, Key3), new HashSet<string> { "5", "F1" }, selected);
 
         Assert.Equal([2, 4, 6, 7, 8, 9, 0, null], plan.Items.Select(item => item.Base?.Key.Digit));
         Assert.Equal("쓰이지 않는 숫자 키가 없음", plan.Items[^1].Problem);
@@ -60,6 +60,14 @@ public class BaseKeyPlannerTests
         Assert.All(plan.Items.Take(2), item => Assert.Contains("겹침", item.Problem));
         Assert.All(plan.Items.Take(2), item => Assert.Null(item.Base));
         Assert.Equal(2, plan.Items[2].Base?.Key.Digit);
+    }
+
+    [Fact]
+    public void 있는_숫자_키가_숨긴_서브툴과_겹쳐도_쓰지_않는다()
+    {
+        var plan = BaseKeyPlanner.Plan(FakeRead.Of([Group("a", Key1)], Key1), new HashSet<string>(), new HashSet<string> { "a" });
+
+        Assert.Contains("겹침", Assert.Single(plan.Items).Problem);
     }
 
     [Fact]
@@ -84,7 +92,7 @@ public class BaseKeyPlannerTests
     public void 쓰는_키를_모두_알_수_없으면_계획하지_않는다()
     {
         SubToolGroup[] groups = [Group("g", 0)];
-        var read = Read(groups);
+        var read = FakeRead.Of(groups);
 
         Assert.Contains("메뉴 단축키", BaseKeyPlanner.Plan(read, menuKeys: null, new HashSet<string> { "g" }).Problem);
         Assert.Contains(
@@ -108,11 +116,6 @@ public class BaseKeyPlannerTests
     private static SubToolGroup Group(string uuid, params int[] keys) =>
         new(uuid, uuid, keys.Select((key, index) => new SubTool($"{uuid}{index}", $"{uuid}{index}", key)).ToList());
 
-    private static ToolReadResult Read(SubToolGroup[] groups, params int[] hiddenKeys) => new(
-        [new Tool("T", "도구", groups)],
-        HasBrokenLinks: false,
-        groups.SelectMany(group => group.SubTools).Select(subTool => subTool.ShortcutKey).Concat(hiddenKeys).Where(key => key != 0).ToHashSet());
-
     private static BaseKeyPlan Plan(SubToolGroup[] groups) =>
-        BaseKeyPlanner.Plan(Read(groups), new HashSet<string>(), groups.Select(group => group.Uuid).ToHashSet());
+        BaseKeyPlanner.Plan(FakeRead.Of(groups), new HashSet<string>(), groups.Select(group => group.Uuid).ToHashSet());
 }

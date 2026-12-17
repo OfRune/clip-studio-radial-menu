@@ -23,13 +23,13 @@ internal sealed class KeySequenceBuilder
     private readonly IReadOnlySet<string>? _menuKeys;
 
     /// <param name="menuKeys">메뉴 명령과 자동 동작이 수정키 없이 쓰는 키의 이름. 모르면 null이고 겹침을 확인하지 않는다.</param>
-    public KeySequenceBuilder(IReadOnlyList<Tool> tools, IReadOnlySet<string>? menuKeys)
+    public KeySequenceBuilder(ToolReadResult read, IReadOnlySet<string>? menuKeys)
     {
         _menuKeys = menuKeys;
-        _groups = tools.SelectMany(tool => tool.Groups).ToList();
-        _sharedKeys = _groups
-            .SelectMany(group => group.SubTools)
-            .GroupBy(subTool => subTool.ShortcutKey)
+        _groups = read.Tools.SelectMany(tool => tool.Groups).ToList();
+        // 숨긴 서브툴과 겹쳐도 안 되므로 목록이 아니라 파일의 모든 키를 본다
+        _sharedKeys = read.UsedKeys
+            .GroupBy(key => key)
             .Where(sameKey => sameKey.Count() > 1)
             .Select(sameKey => sameKey.Key)
             .ToHashSet();

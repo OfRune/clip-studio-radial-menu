@@ -87,11 +87,20 @@ public class KeySequenceBuilderTests
     }
 
     [Fact]
+    public void 기준_키가_숨긴_서브툴과_겹쳐도_쓰지_않는다()
+    {
+        var group = Group(("a", Key1), ("b", 0));
+
+        Assert.Contains("겹침", new KeySequenceBuilder(FakeRead.Of([group], Key1), menuKeys: null).FindBase(group).Problem);
+        Assert.NotNull(new KeySequenceBuilder(FakeRead.Of([group], Key2), menuKeys: null).FindBase(group).Base);
+    }
+
+    [Fact]
     public void 기준_키가_메뉴_명령과_겹치면_쓰지_않는다()
     {
         var group = Group(("a", Key1), ("b", 0));
         BaseResult FindBase(params string[] menuKeys) =>
-            new KeySequenceBuilder([new Tool("T", "도구", [group])], menuKeys.ToHashSet()).FindBase(group);
+            new KeySequenceBuilder(FakeRead.Of([group]), menuKeys.ToHashSet()).FindBase(group);
 
         Assert.Contains("메뉴 명령", FindBase("1").Problem);
         Assert.NotNull(FindBase("2", "F1").Base);
@@ -145,7 +154,7 @@ public class KeySequenceBuilderTests
     public void 목록에_기준_서브툴과_키_순서를_보이고_추정_값이면_표시한다()
     {
         var items = ToolTreeItem.CreateAll(
-            [new Tool("T", "펜", [Group(("a", 0), ("b", Key1)), Group(("c", Key2), ("d", 0)), Group(("e", 0))])],
+            FakeRead.Of([Group(("a", 0), ("b", Key1)), Group(("c", Key2), ("d", 0)), Group(("e", 0))]),
             menuKeys: null);
 
         var groups = Assert.Single(items).Children;
@@ -161,5 +170,5 @@ public class KeySequenceBuilderTests
         new("G", "그룹", subTools.Select(subTool => new SubTool(subTool.Name, subTool.Name, subTool.Key)).ToList());
 
     private static SequenceResult Build(string target, params SubToolGroup[] groups) =>
-        new KeySequenceBuilder([new Tool("T", "도구", groups)], menuKeys: null).Build(target);
+        new KeySequenceBuilder(FakeRead.Of(groups), menuKeys: null).Build(target);
 }
