@@ -136,9 +136,15 @@ public partial class MainWindow : Window
             return;
         }
 
-        SaveSettings(_settings.Current with { FirstRunSetupDone = true });
         // 읽기를 알리는 도중에 창을 띄우면 읽은 쪽이 창을 닫을 때까지 멈춘다
-        Dispatcher.BeginInvoke(OpenSetup);
+        Dispatcher.BeginInvoke(() =>
+        {
+            // 기다리는 사이 다시 읽어 두 번 예약되었을 수 있다
+            if (!_settings.Current.FirstRunSetupDone)
+            {
+                OpenSetup();
+            }
+        });
     }
 
     private void OpenSetup()
@@ -158,7 +164,14 @@ public partial class MainWindow : Window
             CspProcess.IsRunning,
             plan => writer.Apply(install, folder, plan),
             _log);
-        new BaseKeySetupWindow(setup) { Owner = this }.ShowDialog();
+        var window = new BaseKeySetupWindow(setup) { Owner = this };
+        if (!_settings.Current.FirstRunSetupDone)
+        {
+            // 저장하지 못하면 이번 실행에서만 다시 열지 않고, 다음 실행에 다시 연다
+            SaveSettings(_settings.Current with { FirstRunSetupDone = true });
+        }
+
+        window.ShowDialog();
     }
 
     private void OnSetupClick(object sender, RoutedEventArgs e) => OpenSetup();

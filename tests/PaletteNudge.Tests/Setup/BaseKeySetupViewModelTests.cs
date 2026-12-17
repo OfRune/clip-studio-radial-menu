@@ -189,6 +189,21 @@ public sealed class BaseKeySetupViewModelTests : IDisposable
     }
 
     [Fact]
+    public async Task 고른_그룹이_모두_없어지면_다시_고르라고_안내한다()
+    {
+        var setup = CreateAtConfirm("펜");
+        _groups = [Group("연필", 0)];
+        _result = () => new ToolWriteResult(ToolWriteStatus.PlanChanged, "바뀌었음");
+
+        await setup.ConfirmAsync();
+
+        Assert.Equal((true, false), (setup.IsConfirming, setup.CanConfirm));
+        Assert.Contains("다시 골라", setup.ConfirmNotice);
+        setup.GoBackToChoose();
+        Assert.Equal("연필 (기준 키 없음)", Assert.Single(setup.Tools[0].Groups).Text);
+    }
+
+    [Fact]
     public async Task 되돌리지_못했으면_다시_시도하지_못한다()
     {
         var setup = CreateAtConfirm("펜");

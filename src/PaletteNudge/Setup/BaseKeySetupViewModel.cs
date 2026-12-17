@@ -223,6 +223,7 @@ internal sealed class BaseKeySetupViewModel : INotifyPropertyChanged
         _plan = BaseKeyPlanner.Plan(_read, _menuKeys, SelectedUuids());
         Rows = _plan.Items.Select(PlanRow.Create).ToList();
         ConfirmNotice = _plan.Problem != "" ? _plan.Problem
+            : _plan.Items.Count == 0 ? "고른 그룹이 없습니다. 그룹을 다시 골라 주세요"
             : notice != "" ? notice
             : _plan.Items.Any(item => item.IsChange) ? ""
             : "새로 지정할 키가 없습니다";
