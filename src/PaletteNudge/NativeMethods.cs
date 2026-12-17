@@ -11,6 +11,12 @@ internal static class NativeMethods
     private const uint TokenQuery = 0x0008;
     private const int TokenIntegrityLevel = 25;
 
+    /// <summary>키를 누르고 있어도 한 번만 알린다.</summary>
+    private const uint ModNoRepeat = 0x4000;
+
+    /// <summary>등록한 키가 눌렸다는 창 메시지. wParam은 등록 번호다.</summary>
+    internal const int HotkeyMessage = 0x0312;
+
     private const uint InputKeyboard = 1;
     private const uint KeyEventKeyUp = 0x0002;
 
@@ -44,6 +50,19 @@ internal static class NativeMethods
             CloseHandle(process);
         }
     }
+
+    /// <summary>수정키 없이 누른 키를 이 창이 대신 받게 한다. 등록했으면 null, 아니면 Windows 오류 코드.</summary>
+    internal static int? RegisterKey(nint window, int id, int virtualKey) =>
+        RegisterHotKey(window, id, ModNoRepeat, (uint)virtualKey) ? null : Marshal.GetLastPInvokeError();
+
+    [DllImport("user32.dll", EntryPoint = "UnregisterHotKey", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    internal static extern bool UnregisterKey(nint window, int id);
+
+    /// <summary>마우스 왼쪽, 오른쪽, 가운데 버튼 중 하나라도 지금 눌려 있는지(FR-007).</summary>
+    internal static bool IsMouseButtonDown() =>
+        // 맨 위 비트가 지금 눌려 있다는 표시라서 음수가 된다
+        GetAsyncKeyState(0x01) < 0 || GetAsyncKeyState(0x02) < 0 || GetAsyncKeyState(0x04) < 0;
 
     /// <summary>프로세스의 무결성 수준. 일반 실행보다 관리자 권한 실행이 크다. 조회할 수 없으면 null.</summary>
     internal static uint? GetIntegrityLevel(int processId)
@@ -146,6 +165,13 @@ internal static class NativeMethods
 
     [DllImport("user32.dll", SetLastError = true)]
     private static extern uint SendInput(uint count, KeyInput[] inputs, int size);
+
+    [DllImport("user32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool RegisterHotKey(nint window, int id, uint modifiers, uint virtualKey);
+
+    [DllImport("user32.dll")]
+    private static extern short GetAsyncKeyState(int virtualKey);
 
     [DllImport("user32.dll", EntryPoint = "MapVirtualKeyW")]
     private static extern uint MapVirtualKey(uint code, uint mapType);
