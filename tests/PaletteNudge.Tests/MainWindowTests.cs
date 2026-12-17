@@ -1,17 +1,23 @@
 using System.Windows.Interop;
 using System.Windows.Threading;
+using System.IO;
 using PaletteNudge.Csp;
+using PaletteNudge.Settings;
 
 namespace PaletteNudge.Tests;
 
-public class MainWindowTests
+public sealed class MainWindowTests : IDisposable
 {
+    private readonly string _root = Directory.CreateTempSubdirectory("paletteNudge-test-").FullName;
+
+    public void Dispose() => Directory.Delete(_root, recursive: true);
+
     [Fact]
     public void 메인_창을_만들면_이_프로세스의_창_핸들이_생긴다()
     {
         RunOnStaThread(() =>
         {
-            var window = new MainWindow();
+            var window = new MainWindow(new SettingsStore(_root));
             try
             {
                 var handle = new WindowInteropHelper(window).EnsureHandle();
@@ -34,7 +40,7 @@ public class MainWindowTests
     {
         RunOnStaThread(() =>
         {
-            var window = new MainWindow();
+            var window = new MainWindow(new SettingsStore(_root));
             var status = (CspStatusViewModel)window.DataContext;
             CspSettingsFolder Folder(string name) => new(name, ToolFileState.Supported);
 
@@ -51,6 +57,39 @@ public class MainWindowTests
             window.Close();
         });
     }
+
+    [Fact]
+    public void 직접_지정을_저장하고_다음_실행에_되살리며_자동으로_찾기를_누르면_지운다()
+    {
+        Directory.CreateDirectory(Path.Combine(_root, "Tool"));
+        File.WriteAllText(Path.Combine(_root, "Tool", "EditImageTool.todb"), "");
+        RunOnStaThread(() =>
+        {
+            var first = StatusOf(new MainWindow(new SettingsStore(_root)));
+            Assert.True(first.TrySetManualFolder(_root));
+
+            var second = StatusOf(new MainWindow(new SettingsStore(_root)));
+            Assert.Equal(_root, second.ManualFolder);
+            Assert.Null(second.ManualExePath);
+            second.ClearManual();
+
+            Assert.Null(StatusOf(new MainWindow(new SettingsStore(_root))).ManualFolder);
+        });
+    }
+
+    [Fact]
+    public void 설정_파일이_깨져_있으면_창에_알린다()
+    {
+        File.WriteAllText(Path.Combine(_root, "settings.json"), "{");
+        RunOnStaThread(() =>
+        {
+            var window = new MainWindow(new SettingsStore(_root));
+
+            Assert.Contains("기본 상태로 시작했습니다", window.SettingsNotice.Text);
+        });
+    }
+
+    private static CspStatusViewModel StatusOf(MainWindow window) => (CspStatusViewModel)window.DataContext;
 
     private static void UpdateBindings() => Dispatcher.CurrentDispatcher.Invoke(() => { }, DispatcherPriority.ApplicationIdle);
 

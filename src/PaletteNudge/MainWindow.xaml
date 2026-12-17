@@ -10,6 +10,10 @@
         <BooleanToVisibilityConverter x:Key="BoolToVisibility" />
     </Window.Resources>
     <StackPanel Margin="16">
+        <TextBlock x:Name="SettingsNotice"
+                   AutomationProperties.LiveSetting="Polite"
+                   Foreground="#B00020"
+                   TextWrapping="Wrap" />
         <GroupBox Header="CSP 상태" Padding="12">
             <Grid>
                 <Grid.ColumnDefinitions>
