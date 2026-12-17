@@ -75,7 +75,9 @@ internal sealed class KeySequenceBuilder
         return new SequenceResult(null, null, "CSP에 없는 서브툴");
     }
 
-    private static KeySequence Build(IReadOnlyList<SubTool> subTools, BaseSubTool start, int target)
+    /// <param name="start">이동을 시작하는 서브툴. 아직 파일에 적지 않은 계획이어도 된다.</param>
+    /// <param name="target">고르려는 서브툴의 그룹 안 순서.</param>
+    public static KeySequence Build(IReadOnlyList<SubTool> subTools, BaseSubTool start, int target)
     {
         // 그룹의 끝에서 반대쪽 끝으로 이어지므로 앞뒤 중 가까운 쪽으로 간다. 거리가 같으면 앞으로 간다
         var forward = (target - start.Index + subTools.Count) % subTools.Count;
