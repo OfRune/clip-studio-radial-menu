@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using System.Windows.Input;
 
 namespace PaletteNudge.Slots;
 
@@ -50,6 +51,33 @@ internal sealed class SlotRow(int number, int? virtualKey, Func<SlotRow, int, st
         {
             Update(isCapturing: false, problem: "");
         }
+    }
+
+    /// <summary>입력칸에서 누른 키를 처리한다. 창이 이 키를 평소처럼 쓰면 안 되면 true.</summary>
+    public bool HandleKey(Key key, bool hasModifier, bool isRepeat)
+    {
+        // Tab은 입력 중에도 다음 칸으로 옮기는 데 쓴다(FR-047). 칸을 벗어나면 입력이 취소된다
+        if (!_isCapturing || key == Key.Tab)
+        {
+            return false;
+        }
+
+        if (isRepeat)
+        {
+            // 입력을 시작하려고 누른 Enter가 이어지는 것이다
+            return true;
+        }
+
+        if (key == Key.Escape)
+        {
+            CancelCapture();
+        }
+        else
+        {
+            Press(KeyInterop.VirtualKeyFromKey(key), hasModifier);
+        }
+
+        return true;
     }
 
     /// <summary>누른 키를 슬롯 키로 지정한다. 쓸 수 없는 키면 이유를 보이고 다른 키를 계속 기다린다.</summary>

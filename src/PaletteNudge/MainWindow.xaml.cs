@@ -233,22 +233,9 @@ public partial class MainWindow : Window
 
     private void OnSlotKeyLostFocus(object sender, KeyboardFocusChangedEventArgs e) => SlotOf(sender).CancelCapture();
 
-    /// <summary>키를 받는 동안에는 Tab, Enter, Alt처럼 창이 쓰는 키도 슬롯 키 입력으로 다룬다(FR-041).</summary>
+    /// <summary>키를 받는 동안에는 Enter, Alt, F10처럼 창이 쓰는 키도 슬롯 키 입력으로 다룬다(FR-041).</summary>
     private void OnSlotKeyDown(object sender, KeyEventArgs e)
     {
-        var slot = SlotOf(sender);
-        if (!slot.IsCapturing)
-        {
-            return;
-        }
-
-        e.Handled = true;
-        if (e.IsRepeat)
-        {
-            // 입력을 시작하려고 누른 Enter가 이어지는 것이다
-            return;
-        }
-
         var key = e.Key switch
         {
             Key.System => e.SystemKey,
@@ -256,14 +243,7 @@ public partial class MainWindow : Window
             Key.DeadCharProcessed => e.DeadCharProcessedKey,
             _ => e.Key,
         };
-        if (key == Key.Escape)
-        {
-            slot.CancelCapture();
-        }
-        else
-        {
-            slot.Press(KeyInterop.VirtualKeyFromKey(key), Keyboard.Modifiers != ModifierKeys.None);
-        }
+        e.Handled = SlotOf(sender).HandleKey(key, Keyboard.Modifiers != ModifierKeys.None, e.IsRepeat);
     }
 
     private async void OnReloadToolsClick(object sender, RoutedEventArgs e) => await _tools.ReloadAsync();

@@ -1,3 +1,4 @@
+using System.Windows.Input;
 using PaletteNudge.Settings;
 using PaletteNudge.Slots;
 
@@ -70,6 +71,36 @@ public class SlotListViewModelTests
         slot.Press(F6, hasModifier: false);
 
         Assert.Equal((0, F5, "F5"), (changed, slot.VirtualKey, slot.KeyText));
+    }
+
+    [Fact]
+    public void 입력_중에도_Tab은_받지_않고_칸을_옮기는_데_쓰게_둔다()
+    {
+        var slot = new SlotListViewModel([]).Slots[0];
+        slot.StartCapture();
+
+        Assert.False(slot.HandleKey(Key.Tab, hasModifier: false, isRepeat: false));
+        Assert.False(slot.HandleKey(Key.Tab, hasModifier: true, isRepeat: false));
+        Assert.Equal((true, ""), (slot.IsCapturing, slot.ProblemText));
+    }
+
+    [Fact]
+    public void 입력_중에는_창이_쓰는_키도_받고_입력_중이_아니면_받지_않는다()
+    {
+        var slot = new SlotListViewModel([]).Slots[0];
+        Assert.False(slot.HandleKey(Key.Enter, hasModifier: false, isRepeat: false));
+
+        slot.StartCapture();
+        Assert.True(slot.HandleKey(Key.Enter, hasModifier: false, isRepeat: true));
+        Assert.Equal("", slot.ProblemText);
+        Assert.True(slot.HandleKey(Key.F10, hasModifier: false, isRepeat: false));
+        Assert.Contains("F10", slot.ProblemText);
+        Assert.True(slot.HandleKey(Key.Escape, hasModifier: false, isRepeat: false));
+        Assert.False(slot.IsCapturing);
+
+        slot.StartCapture();
+        Assert.True(slot.HandleKey(Key.F5, hasModifier: false, isRepeat: false));
+        Assert.Equal(F5, slot.VirtualKey);
     }
 
     [Fact]

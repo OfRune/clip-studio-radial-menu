@@ -171,7 +171,7 @@
                 </TabItem>
                 <TabItem Header="슬롯" Padding="12,4">
                     <StackPanel x:Name="SlotArea" Margin="16">
-                        <TextBlock Text="CSP에서 쓸 슬롯 키를 정합니다. 칸을 누른 뒤 쓸 키를 누르세요. Esc를 누르면 취소합니다."
+                        <TextBlock Text="CSP에서 쓸 슬롯 키를 정합니다. 칸을 누른 뒤 쓸 키를 누르세요. Esc나 Tab을 누르면 취소합니다."
                                    TextWrapping="Wrap" />
                         <TextBlock Margin="0,4,0,0"
                                    Text="앱은 여기에서 정한 키만 받습니다. CSP에서 이미 쓰는 키인지는 아직 확인하지 않으니, CSP에서 비어 있는 키로 정해 주세요."
