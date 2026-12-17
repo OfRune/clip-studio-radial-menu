@@ -20,7 +20,7 @@ public sealed class ToolCatalogTests : IDisposable
         Directory.CreateDirectory(Path.GetDirectoryName(FilePath)!);
         Directory.CreateDirectory(Path.GetDirectoryName(MenuPath)!);
         FakeToolFile.CreatePens(FilePath);
-        FakeToolFile.CreateMenu(MenuPath, ("0", 0), ("1", 4));
+        FakeToolFile.CreateMenu(MenuPath, ("0", 0), ("F13", 4));
     }
 
     private string Folder => Path.Combine(_root, "settings");
@@ -128,7 +128,7 @@ public sealed class ToolCatalogTests : IDisposable
     {
         await _catalog.UseFolderAsync(Folder);
         // 수정키가 붙은 단축키는 겹치지 않는다
-        Assert.Equal("1", _view.Tools[0].Children[0].Children[1].Detail);
+        Assert.Equal("F13", _view.Tools[0].Children[0].Children[1].Detail);
 
         FakeToolFile.Execute(MenuPath, "UPDATE shortcutmenu SET modifier = 0");
         File.SetLastWriteTimeUtc(MenuPath, File.GetLastWriteTimeUtc(MenuPath).AddSeconds(1));
@@ -147,7 +147,7 @@ public sealed class ToolCatalogTests : IDisposable
 
         await _catalog.UseFolderAsync(Folder);
 
-        Assert.Equal("1", _view.Tools[0].Children[0].Children[1].Detail);
+        Assert.Equal("F13", _view.Tools[0].Children[0].Children[1].Detail);
         Assert.Contains("메뉴 단축키를 읽지 못해", _view.ErrorText);
         Assert.Contains(ReadLog(), line => line.Contains("MenuShortcutReader"));
     }

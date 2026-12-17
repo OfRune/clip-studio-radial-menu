@@ -16,7 +16,7 @@ internal sealed record BaseKeyPlan(IReadOnlyList<BaseKeyPlanItem> Items, string 
 /// <param name="Problem">기준 서브툴을 정할 수 없는 이유. 정했으면 빈 문자열.</param>
 internal sealed record BaseKeyPlanItem(string ToolName, SubToolGroup Group, BaseSubTool? Base, string Problem)
 {
-    /// <summary>키를 새로 지정하는지. 이미 쓸 수 있는 숫자 키가 있으면 지정하지 않는다.</summary>
+    /// <summary>키를 새로 지정하는지. 이미 쓸 수 있는 기준 키가 있으면 지정하지 않는다.</summary>
     public bool IsChange => Base is { } start && start.SubTool.ShortcutKey != start.Key.CspValue;
 
     /// <summary>새 키를 지정하면 없어지는 기존 키의 이름. 없어지는 키가 없으면 빈 문자열.</summary>

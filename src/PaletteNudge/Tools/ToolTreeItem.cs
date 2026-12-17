@@ -23,18 +23,13 @@ internal sealed record ToolTreeItem(string Name, string Detail, IReadOnlyList<To
         var (start, problem) = builder.FindBase(group);
         return new ToolTreeItem(
             group.Name,
-            start is null ? problem : $"기준 {start.Index + 1}번째 {start.SubTool.Name}, 키 {start.Key.Text}",
+            start is null ? problem : $"기준 {start.Index + 1}번째 {start.SubTool.Name}, 키 {start.Key.Name}",
             group.SubTools.Select(subTool => Create(subTool, builder.Build(subTool.Uuid))).ToList());
     }
 
     private static ToolTreeItem Create(SubTool subTool, SequenceResult result) => new(
         subTool.Name,
-        result switch
-        {
-            { Keys: null } => result.Problem,
-            { Base.Key.IsConfirmed: false } => $"{result.Keys.KeysText} (추정)",
-            _ => result.Keys.KeysText,
-        },
+        result.Keys?.KeysText ?? result.Problem,
         [],
         result.Keys);
 }
