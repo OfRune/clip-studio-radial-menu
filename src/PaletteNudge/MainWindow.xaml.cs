@@ -1,4 +1,6 @@
+using System.ComponentModel;
 using System.Windows;
+using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Threading;
@@ -25,6 +27,7 @@ public partial class MainWindow : Window
     private readonly SendTestViewModel _sendTest;
     private readonly ToolCatalog _tools;
     private readonly HotkeyService _hotkeys;
+    private readonly SlotListViewModel _slots;
 
     private readonly SettingsStore _settings;
     private readonly LogService _log;
@@ -43,14 +46,13 @@ public partial class MainWindow : Window
         DataContext = _cspStatus;
         SendTestArea.DataContext = _sendTest;
         ToolArea.DataContext = new ToolListViewModel(_tools);
-        var slots = new SlotListViewModel(settings.Current.Slots);
-        slots.Changed += (_, _) => SaveSettings(_settings.Current with { Slots = slots.ToSettings() });
-        SlotArea.DataContext = slots;
+        _slots = new SlotListViewModel(settings.Current.Slots, log);
+        _slots.Changed += (_, _) => SaveSettings(_settings.Current with { Slots = _slots.ToSettings() });
+        SlotArea.DataContext = _slots;
         _hotkeys = new HotkeyService(
             (id, key) => NativeMethods.RegisterKey(new WindowInteropHelper(this).Handle, id, key),
             id => NativeMethods.UnregisterKey(new WindowInteropHelper(this).Handle, id));
-        // 슬롯 연결은 아직 없다. 만들 때 슬롯에 연결된 키 순서를 돌려준다
-        var receiver = new SlotKeyReceiver(slots, _hotkeys, _ => null, NativeMethods.IsMouseButtonDown, _relay.SendAsync, log);
+        var receiver = new SlotKeyReceiver(_slots, _hotkeys, NativeMethods.IsMouseButtonDown, _relay.SendAsync, log);
         var watcher = new ActiveWindowWatcher(ActiveWindow.IsCsp);
         watcher.Changed += receiver.SetCspActive;
         Loaded += (_, _) => watcher.Start();
@@ -67,6 +69,7 @@ public partial class MainWindow : Window
         _cspStatus.PropertyChanged += (_, _) => UpdateSetupButton();
         _tools.Changed += (_, _) =>
         {
+            UpdateSlotLinks();
             UpdateSetupButton();
             OpenSetupOnFirstRun();
         };
@@ -82,6 +85,13 @@ public partial class MainWindow : Window
         permissionTimer.Tick += async (_, _) => await CheckPermissionAsync();
         Loaded += (_, _) => permissionTimer.Start();
         Closed += (_, _) => permissionTimer.Stop();
+    }
+
+    /// <summary>표시 이름은 칸을 벗어날 때 저장하므로, 입력하던 채로 창을 닫아도 남긴다.</summary>
+    protected override void OnClosing(CancelEventArgs e)
+    {
+        (Keyboard.FocusedElement as TextBox)?.GetBindingExpression(TextBox.TextProperty)?.UpdateSource();
+        base.OnClosing(e);
     }
 
     protected override void OnSourceInitialized(EventArgs e)
@@ -119,6 +129,15 @@ public partial class MainWindow : Window
         if (_cspStatus.CanDetect)
         {
             await _tools.UseFolderAsync(_cspStatus.CanReadTools ? _cspStatus.SelectedFolder?.FolderPath : null);
+        }
+    }
+
+    /// <summary>읽는 중이거나 다시 읽지 못했을 때는 앞서 읽은 도구 정보로 계속 보낸다.</summary>
+    private void UpdateSlotLinks()
+    {
+        if (!_tools.IsReading)
+        {
+            _slots.UseTools(_tools.LastReadAt is null ? null : new KeySequenceBuilder(_tools.Result, _tools.MenuKeys));
         }
     }
 
@@ -250,14 +269,22 @@ public partial class MainWindow : Window
 
     private void OnOpenLogFolderClick(object sender, RoutedEventArgs e) => FolderOpener.Open(this, _log.Folder);
 
-    private void OnToolSelected(object sender, RoutedPropertyChangedEventArgs<object> e) =>
-        _sendTest.Select((e.NewValue as ToolTreeItem)?.Keys);
+    private void OnToolSelected(object sender, RoutedPropertyChangedEventArgs<object> e)
+    {
+        var item = e.NewValue as ToolTreeItem;
+        _sendTest.Select(item?.Keys);
+        _slots.Select(item);
+    }
 
     private static SlotRow SlotOf(object sender) => (SlotRow)((FrameworkElement)sender).DataContext;
 
     private void OnSlotKeyClick(object sender, RoutedEventArgs e) => SlotOf(sender).StartCapture();
 
     private void OnClearSlotKeyClick(object sender, RoutedEventArgs e) => SlotOf(sender).Clear();
+
+    private void OnLinkClick(object sender, RoutedEventArgs e) => _slots.LinkSelected(SlotOf(sender));
+
+    private void OnUnlinkClick(object sender, RoutedEventArgs e) => _slots.Unlink(SlotOf(sender));
 
     private void OnSlotKeyLostFocus(object sender, KeyboardFocusChangedEventArgs e) => SlotOf(sender).CancelCapture();
 

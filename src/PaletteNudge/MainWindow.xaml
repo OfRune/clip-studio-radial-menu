@@ -174,7 +174,11 @@
                         <TextBlock Text="CSP에서 쓸 슬롯 키를 정합니다. 칸을 누른 뒤 쓸 키를 누르세요. Esc나 Tab을 누르면 취소합니다."
                                    TextWrapping="Wrap" />
                         <TextBlock Margin="0,4,0,0"
-                                   Text="앱은 CSP가 활성 창일 때 여기에서 정한 키만 받고, 그 키는 CSP로 가지 않습니다. 아직 서브툴을 연결할 수 없어서 눌러도 도구는 바뀌지 않습니다. CSP에서 이미 쓰는 키인지도 확인하지 않으니, CSP에서 비어 있는 키로 정해 주세요."
+                                   Text="앱은 CSP가 활성 창일 때 여기에서 정한 키만 받고, 그 키는 CSP로 가지 않습니다. CSP에서 이미 쓰는 키인지는 아직 확인하지 않으니, CSP에서 비어 있는 키로 정해 주세요."
+                                   TextWrapping="Wrap" />
+                        <TextBlock Margin="0,8,0,0"
+                                   AutomationProperties.LiveSetting="Polite"
+                                   Text="{Binding SelectedText}"
                                    TextWrapping="Wrap" />
                         <ItemsControl Margin="0,8,0,0" Focusable="False" ItemsSource="{Binding Slots}">
                             <ItemsControl.ItemTemplate>
@@ -186,6 +190,10 @@
                                             <ColumnDefinition Width="Auto" />
                                             <ColumnDefinition Width="*" />
                                         </Grid.ColumnDefinitions>
+                                        <Grid.RowDefinitions>
+                                            <RowDefinition Height="Auto" />
+                                            <RowDefinition Height="Auto" />
+                                        </Grid.RowDefinitions>
                                         <TextBlock VerticalAlignment="Center" Text="{Binding Title}" />
                                         <Button Grid.Column="1"
                                                 Padding="10,4"
@@ -209,6 +217,39 @@
                                                        TextWrapping="Wrap" />
                                             <TextBlock Style="{StaticResource HiddenWhenEmpty}" Text="{Binding NoticeText}" TextWrapping="Wrap" />
                                         </StackPanel>
+                                        <DockPanel Grid.Row="1"
+                                                   Grid.Column="1"
+                                                   Grid.ColumnSpan="3"
+                                                   Margin="0,4,0,0">
+                                            <Button Padding="10,2"
+                                                    VerticalAlignment="Center"
+                                                    AutomationProperties.Name="{Binding LinkButtonName}"
+                                                    Click="OnLinkClick"
+                                                    Content="연결"
+                                                    IsEnabled="{Binding DataContext.CanLink, ElementName=SlotArea}" />
+                                            <Button Margin="8,0,0,0"
+                                                    Padding="10,2"
+                                                    VerticalAlignment="Center"
+                                                    AutomationProperties.Name="{Binding UnlinkButtonName}"
+                                                    Click="OnUnlinkClick"
+                                                    Content="연결 지우기"
+                                                    IsEnabled="{Binding CanUnlink}" />
+                                            <TextBlock Margin="12,0,0,0" VerticalAlignment="Center" Text="표시 이름" />
+                                            <TextBox Width="150"
+                                                     Margin="8,0,0,0"
+                                                     VerticalAlignment="Center"
+                                                     AutomationProperties.Name="{Binding LabelInputName}"
+                                                     IsEnabled="{Binding CanUnlink}"
+                                                     MaxLength="20"
+                                                     Text="{Binding Label, UpdateSourceTrigger=LostFocus}" />
+                                            <StackPanel Margin="12,0,0,0" VerticalAlignment="Center">
+                                                <TextBlock Text="{Binding LinkText}" TextWrapping="Wrap" />
+                                                <TextBlock Foreground="#B00020"
+                                                           Style="{StaticResource HiddenWhenEmpty}"
+                                                           Text="{Binding LinkProblemText}"
+                                                           TextWrapping="Wrap" />
+                                            </StackPanel>
+                                        </DockPanel>
                                     </Grid>
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>

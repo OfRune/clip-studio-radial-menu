@@ -8,23 +8,20 @@ internal sealed class SlotKeyReceiver
 {
     private readonly SlotListViewModel _slots;
     private readonly HotkeyService _hotkeys;
-    private readonly Func<int, KeySequence?> _findKeys;
     private readonly Func<bool> _isMouseButtonDown;
     private readonly Func<KeySequence, string, Task<SendResult>> _send;
     private readonly LogService _log;
 
-    /// <param name="findKeys">슬롯 번호로 연결된 키 순서를 찾는다. 연결이 없으면 null.</param>
     /// <param name="isMouseButtonDown">마우스 버튼이 지금 눌려 있는지.</param>
     /// <param name="send">키 순서를 보낸다. 두 번째 값은 로그에 남길 요청한 곳이다.</param>
     public SlotKeyReceiver(
         SlotListViewModel slots,
         HotkeyService hotkeys,
-        Func<int, KeySequence?> findKeys,
         Func<bool> isMouseButtonDown,
         Func<KeySequence, string, Task<SendResult>> send,
         LogService log)
     {
-        (_slots, _hotkeys, _findKeys, _isMouseButtonDown, _send, _log) = (slots, hotkeys, findKeys, isMouseButtonDown, send, log);
+        (_slots, _hotkeys, _isMouseButtonDown, _send, _log) = (slots, hotkeys, isMouseButtonDown, send, log);
         hotkeys.RegistrationTried += ShowRegistration;
         hotkeys.Pressed += async number => await ReceiveAsync(number);
         slots.Changed += (_, _) => UpdateKeys();
@@ -48,9 +45,10 @@ internal sealed class SlotKeyReceiver
             return;
         }
 
-        if (_findKeys(number) is not { } keys)
+        var slot = FindSlot(number);
+        if (slot.Keys is not { } keys)
         {
-            _log.Write("skip", new { source, reason = "연결이 비어 있음" });
+            _log.Write("skip", new { source, reason = slot.Link is null ? "연결이 비어 있음" : slot.LinkProblemText });
             return;
         }
 
@@ -65,6 +63,8 @@ internal sealed class SlotKeyReceiver
         }
     }
 
+    private SlotRow FindSlot(int number) => _slots.Slots.First(slot => slot.Number == number);
+
     private void UpdateKeys()
     {
         foreach (var slot in _slots.Slots)
@@ -75,7 +75,7 @@ internal sealed class SlotKeyReceiver
 
     private void ShowRegistration(int number, int? errorCode)
     {
-        var slot = _slots.Slots.First(slot => slot.Number == number);
+        var slot = FindSlot(number);
         if (errorCode is not null && !slot.IsKeyTaken)
         {
             // CSP로 돌아올 때마다 다시 시도하므로, 이어지는 실패는 한 번만 남긴다

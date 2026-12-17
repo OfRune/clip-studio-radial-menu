@@ -1,19 +1,34 @@
+using System.IO;
 using System.Windows.Input;
+using PaletteNudge.Logging;
+using PaletteNudge.Relay;
 using PaletteNudge.Settings;
 using PaletteNudge.Slots;
+using PaletteNudge.Tools;
 
 namespace PaletteNudge.Tests.Slots;
 
-public class SlotListViewModelTests
+public sealed class SlotListViewModelTests : IDisposable
 {
     private const int F5 = 0x74;
     private const int F6 = 0x75;
     private const int F10 = 0x79;
 
+    private readonly string _root = Directory.CreateTempSubdirectory("paletteNudge-test-").FullName;
+    private readonly LogService _log;
+
+    public SlotListViewModelTests() => _log = new LogService(_root);
+
+    public void Dispose()
+    {
+        _log.Dispose();
+        Directory.Delete(_root, recursive: true);
+    }
+
     [Fact]
     public void 누른_키를_지정하고_저장할_값으로_알린다()
     {
-        var list = new SlotListViewModel([]);
+        var list = Create();
         var changed = 0;
         list.Changed += (_, _) => changed++;
         var slot = list.Slots[1];
@@ -26,13 +41,13 @@ public class SlotListViewModelTests
         Assert.Equal(("F5", false, 1), (slot.KeyText, slot.IsCapturing, changed));
         Assert.Equal([1, 2, 3, 4, 5], list.ToSettings().Select(saved => saved.No));
         Assert.Equal(new SlotKeySettings { Vk = F5, Name = "F5" }, list.ToSettings()[1].Key);
-        Assert.Equal([null, F5, null, null, null], new SlotListViewModel(list.ToSettings()).Slots.Select(row => row.VirtualKey));
+        Assert.Equal([null, F5, null, null, null], Create([.. list.ToSettings()]).Slots.Select(row => row.VirtualKey));
     }
 
     [Fact]
     public void 쓸_수_없는_키면_이유를_보이고_다른_키를_계속_기다린다()
     {
-        var slot = new SlotListViewModel([Saved(1, F5)]).Slots[0];
+        var slot = Create(Saved(1, F5)).Slots[0];
         slot.StartCapture();
 
         slot.Press(F10, hasModifier: false);
@@ -48,7 +63,7 @@ public class SlotListViewModelTests
     [Fact]
     public void 다른_슬롯이_쓰는_키는_거부하고_어느_슬롯인지_알린다()
     {
-        var list = new SlotListViewModel([Saved(3, F5)]);
+        var list = Create(Saved(3, F5));
         list.Slots[0].StartCapture();
         list.Slots[0].Press(F5, hasModifier: false);
 
@@ -59,7 +74,7 @@ public class SlotListViewModelTests
     [Fact]
     public void 같은_키를_다시_누르거나_취소하면_바뀐_것으로_알리지_않는다()
     {
-        var list = new SlotListViewModel([Saved(1, F5)]);
+        var list = Create(Saved(1, F5));
         var changed = 0;
         list.Changed += (_, _) => changed++;
         var slot = list.Slots[0];
@@ -76,7 +91,7 @@ public class SlotListViewModelTests
     [Fact]
     public void 입력_중에도_Tab은_받지_않고_칸을_옮기는_데_쓰게_둔다()
     {
-        var slot = new SlotListViewModel([]).Slots[0];
+        var slot = Create().Slots[0];
         slot.StartCapture();
 
         Assert.False(slot.HandleKey(Key.Tab, hasModifier: false, isRepeat: false));
@@ -87,7 +102,7 @@ public class SlotListViewModelTests
     [Fact]
     public void 입력_중에는_창이_쓰는_키도_받고_입력_중이_아니면_받지_않는다()
     {
-        var slot = new SlotListViewModel([]).Slots[0];
+        var slot = Create().Slots[0];
         Assert.False(slot.HandleKey(Key.Enter, hasModifier: false, isRepeat: false));
 
         slot.StartCapture();
@@ -106,7 +121,7 @@ public class SlotListViewModelTests
     [Fact]
     public void 지우면_비운다()
     {
-        var list = new SlotListViewModel([Saved(1, F5)]);
+        var list = Create(Saved(1, F5));
         var slot = list.Slots[0];
         Assert.True(slot.CanClear);
 
@@ -119,10 +134,157 @@ public class SlotListViewModelTests
     [Fact]
     public void 저장된_값에_쓸_수_없거나_겹치는_키가_있으면_그_슬롯만_비운다()
     {
-        var list = new SlotListViewModel([null, Saved(1, F5), Saved(2, F5), Saved(3, F10), Saved(4, F6), Saved(9, 0x76)]);
+        var list = Create(null, Saved(1, F5), Saved(2, F5), Saved(3, F10), Saved(4, F6), Saved(9, 0x76));
 
         Assert.Equal([F5, null, null, F6, null], list.Slots.Select(slot => slot.VirtualKey));
     }
+
+    [Fact]
+    public void 고른_서브툴을_연결하면_키_순서를_쓰고_저장하고_로그에_남긴다()
+    {
+        var list = Create(Saved(1, F5));
+        var changed = 0;
+        list.Changed += (_, _) => changed++;
+        list.UseTools(Tools(("G", "G펜", 49), ("R", "둥근 펜", 0)));
+        var slot = list.Slots[0];
+        Assert.Equal((false, "연결 없음"), (list.CanLink, slot.LinkText));
+        list.LinkSelected(slot);
+        Assert.Null(slot.Link);
+
+        list.Select(Item("R", "둥근 펜"));
+        Assert.True(list.CanLink);
+        list.LinkSelected(slot);
+        list.LinkSelected(slot);
+
+        Assert.Equal([0x7C, KeySequence.Period], slot.Keys!.VirtualKeys);
+        Assert.Equal("둥근 펜  (F13 .)", slot.LinkText);
+        Assert.Equal((1, F5), (changed, slot.VirtualKey));
+        var restored = Create([.. list.ToSettings()]);
+        restored.UseTools(Tools(("G", "G펜", 49), ("R", "둥근 펜", 0)));
+        Assert.Equal(slot.Keys.VirtualKeys, restored.Slots[0].Keys!.VirtualKeys);
+
+        list.Unlink(slot);
+        Assert.Equal((null, null, 2), (slot.Link, slot.Keys, changed));
+        _log.Dispose();
+        var log = File.ReadAllText(Assert.Single(Directory.GetFiles(_root)));
+        Assert.Contains("\"kind\":\"link\",\"data\":{\"slot\":1,\"before\":null,\"after\":\"둥근 펜\",\"by\":\"user\"}", log);
+        Assert.Contains("\"before\":\"둥근 펜\",\"after\":null", log);
+    }
+
+    [Fact]
+    public void 기준_키가_없는_서브툴은_연결할_수_없고_이유를_알린다()
+    {
+        var list = Create();
+
+        list.Select(new ToolTreeItem("연필", "기준 키 없음", [], SubToolUuid: "P"));
+        list.LinkSelected(list.Slots[0]);
+
+        Assert.False(list.CanLink);
+        Assert.Contains("기준 키 없음", list.SelectedText);
+        Assert.Null(list.Slots[0].Link);
+    }
+
+    [Fact]
+    public void 이름이_바뀌면_연결을_유지하고_새_이름을_저장한다()
+    {
+        var list = Create(Linked(2, "G", "G펜"));
+        var changed = 0;
+        list.Changed += (_, _) => changed++;
+
+        list.UseTools(Tools(("G", "G펜", 49)));
+        Assert.Equal(0, changed);
+        list.UseTools(Tools(("G", "새 펜", 49)));
+
+        Assert.Equal((1, "새 펜"), (changed, list.ToSettings()[1].Link!.SubtoolName));
+    }
+
+    [Fact]
+    public void 쓸_수_없는_연결은_지우지_않고_이유를_보이며_보내지_않는다()
+    {
+        var list = Create(Linked(1, "G", "G펜"));
+        var slot = list.Slots[0];
+        Assert.Contains("아직 읽지 못했습니다", slot.LinkProblemText);
+
+        list.UseTools(Tools(("R", "둥근 펜", 49)));
+        Assert.Contains("연결이 끊겼습니다", slot.LinkProblemText);
+
+        list.UseTools(Tools(("G", "G펜", 0)));
+        Assert.Equal("기준 키 없음", slot.LinkProblemText);
+        Assert.Equal((null, "G펜"), (slot.Keys, slot.LinkText));
+
+        list.UseTools(Tools(("G", "G펜", 49)));
+        Assert.Equal("", slot.LinkProblemText);
+        Assert.NotNull(slot.Keys);
+    }
+
+    [Fact]
+    public void 같은_서브툴을_두_슬롯에_연결할_수_있다()
+    {
+        var list = Create();
+        list.UseTools(Tools(("G", "G펜", 49)));
+        list.Select(Item("G", "G펜"));
+
+        list.LinkSelected(list.Slots[0]);
+        list.LinkSelected(list.Slots[1]);
+
+        Assert.All(list.Slots.Take(2), slot => Assert.NotNull(slot.Keys));
+    }
+
+    [Fact]
+    public void 표시_이름을_바꿔_저장하고_비우면_서브툴_이름으로_되돌린다()
+    {
+        var list = Create(Linked(1, "G", "G펜"));
+        list.UseTools(Tools(("G", "G펜", 49)));
+        var changed = 0;
+        list.Changed += (_, _) => changed++;
+        var slot = list.Slots[0];
+        Assert.Equal("G펜", slot.Label);
+
+        slot.Label = " 선 따기 ";
+        slot.Label = "선 따기";
+        Assert.Equal(("선 따기", 1), (slot.Label, changed));
+        list.Select(Item("G", "G펜"));
+        list.LinkSelected(slot);
+        list.UseTools(Tools(("G", "새 펜", 49)));
+        Assert.Equal(("선 따기", "새 펜  (F13)"), (slot.Label, slot.LinkText));
+        Assert.Equal("선 따기", Create([.. list.ToSettings()]).Slots[0].Label);
+
+        slot.Label = " ";
+        Assert.Equal("새 펜", slot.Label);
+        list.UseTools(Tools(("G", "또 새 펜", 49)));
+        Assert.Equal("또 새 펜", slot.Label);
+
+        list.Slots[1].Label = "연결 없음";
+        Assert.Equal("", list.Slots[1].Label);
+    }
+
+    [Fact]
+    public void 표시_이름은_20자까지만_쓰고_설명은_저장된_값을_지킨다()
+    {
+        var saved = Linked(1, "G", "G펜") with
+        {
+            Link = new SlotLinkSettings { SubtoolUuid = "G", SubtoolName = "G펜", Label = new string('가', 25), Description = "선화용" },
+        };
+
+        var link = Create(saved).ToSettings()[0].Link!;
+
+        Assert.Equal((new string('가', 20), "선화용"), (link.Label, link.Description));
+        Assert.Equal(new string('a', 19), SlotLink.Create("G", new string('a', 19) + "🖌️").Label);
+    }
+
+    private SlotListViewModel Create(params SlotSettings?[] saved) => new(saved, _log);
+
+    private static ToolTreeItem Item(string uuid, string name) => new(name, "", [], new KeySequence(name, [0x7C]), uuid);
+
+    private static KeySequenceBuilder Tools(params (string Uuid, string Name, int Key)[] subTools) => new(
+        ToolReadResult.Empty with
+        {
+            Tools = [new Tool("T", "펜", [new SubToolGroup("S", "펜", [.. subTools.Select(item => new SubTool(item.Uuid, item.Name, item.Key))])])],
+        },
+        menuKeys: null);
+
+    private static SlotSettings Linked(int number, string uuid, string name) =>
+        new() { No = number, Link = new SlotLinkSettings { SubtoolUuid = uuid, SubtoolName = name } };
 
     private static SlotSettings Saved(int number, int key) => new() { No = number, Key = new SlotKeySettings { Vk = key } };
 }

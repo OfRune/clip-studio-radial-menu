@@ -26,6 +26,29 @@ internal sealed record SlotSettings
 
     /// <summary>슬롯 키. 지정하지 않았으면 null.</summary>
     public SlotKeySettings? Key { get; init; }
+
+    /// <summary>슬롯 키로 실행할 동작. 슬롯 키와 따로 바꿀 수 있다(FR-003). 연결하지 않았으면 null.</summary>
+    public SlotLinkSettings? Link { get; init; }
+}
+
+internal sealed record SlotLinkSettings
+{
+    public const string SubToolType = "subtool";
+
+    /// <summary>연결 방법. 지금은 서브툴만 있다.</summary>
+    public string Type { get; init; } = SubToolType;
+
+    /// <summary>사용자가 정한 표시 이름(1~20자).</summary>
+    public string Label { get; init; } = "";
+
+    /// <summary>연결에 대한 설명. 비어 있어도 된다.</summary>
+    public string Description { get; init; } = "";
+
+    /// <summary>연결한 서브툴의 고유 ID.</summary>
+    public string SubtoolUuid { get; init; } = "";
+
+    /// <summary>CSP의 서브툴 이름. CSP에서 바뀌면 따라 바뀐다.</summary>
+    public string SubtoolName { get; init; } = "";
 }
 
 internal sealed record SlotKeySettings

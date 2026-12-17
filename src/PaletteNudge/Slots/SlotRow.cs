@@ -1,13 +1,16 @@
 using System.ComponentModel;
 using System.Windows.Input;
+using PaletteNudge.Relay;
 
 namespace PaletteNudge.Slots;
 
-/// <summary>슬롯 한 줄의 상태와 슬롯 키 입력(FR-001, FR-041).</summary>
+/// <summary>슬롯 한 줄의 상태와 슬롯 키 입력(FR-001, FR-041), 연결(FR-003).</summary>
 /// <param name="number">슬롯 번호(1~5).</param>
 /// <param name="virtualKey">저장된 슬롯 키. 없으면 null.</param>
+/// <param name="link">저장된 연결. 없으면 null.</param>
 /// <param name="findProblem">이 슬롯에 쓸 수 없는 키면 이유를, 쓸 수 있으면 null을 돌려준다.</param>
-internal sealed class SlotRow(int number, int? virtualKey, Func<SlotRow, int, string?> findProblem) : INotifyPropertyChanged
+internal sealed class SlotRow(int number, int? virtualKey, SlotLink? link, Func<SlotRow, int, string?> findProblem)
+    : INotifyPropertyChanged
 {
     private bool _isCapturing;
     private string _problem = "";
@@ -17,6 +20,9 @@ internal sealed class SlotRow(int number, int? virtualKey, Func<SlotRow, int, st
 
     /// <summary>슬롯 키가 바뀌었다.</summary>
     public event EventHandler? KeyChanged;
+
+    /// <summary>사용자가 표시 이름을 바꿨다.</summary>
+    public event EventHandler? LabelChanged;
 
     public int Number => number;
 
@@ -40,6 +46,46 @@ internal sealed class SlotRow(int number, int? virtualKey, Func<SlotRow, int, st
     public string NoticeText => ProblemText == "" && VirtualKey is { } key ? SlotKeyRules.Describe(key) : "";
 
     public bool CanClear => VirtualKey is not null;
+
+    public SlotLink? Link { get; private set; } = link;
+
+    /// <summary>연결의 표시 이름. 연결이 없으면 빈 문자열이고 바꿀 수 없다.</summary>
+    public string Label
+    {
+        get => Link?.Label ?? "";
+        set
+        {
+            var changed = Link?.WithLabel(value);
+            var isChanged = changed != Link;
+            Link = changed;
+            // 비우거나 앞뒤에 공백을 넣은 값은 고쳐서 다시 보인다
+            NotifyAll();
+            if (isChanged)
+            {
+                LabelChanged?.Invoke(this, EventArgs.Empty);
+            }
+        }
+    }
+
+    public string LabelInputName => $"슬롯 {number} 표시 이름";
+
+    /// <summary>슬롯 키를 누르면 보낼 키 순서. 연결이 없거나 쓸 수 없으면 null.</summary>
+    public KeySequence? Keys { get; private set; }
+
+    /// <summary>연결이 있는데 쓸 수 없는 이유.</summary>
+    public string LinkProblemText { get; private set; } = "";
+
+    /// <summary>실제로 연결된 CSP의 서브툴과 보낼 키. 사용자가 정한 표시 이름은 옆의 입력칸(<see cref="Label"/>)에 보인다.</summary>
+    public string LinkText =>
+        Link is null ? "연결 없음"
+        : Keys is null ? Link.Name
+        : $"{Link.Name}  ({Keys.KeysText})";
+
+    public string LinkButtonName => $"고른 서브툴을 슬롯 {number}에 연결";
+
+    public string UnlinkButtonName => $"슬롯 {number} 연결 지우기";
+
+    public bool CanUnlink => Link is not null;
 
     public bool IsCapturing => _isCapturing;
 
@@ -122,6 +168,13 @@ internal sealed class SlotRow(int number, int? virtualKey, Func<SlotRow, int, st
 
     public void Clear() => Set(null);
 
+    /// <summary>연결과, 그 연결로 보낼 키 순서 또는 쓸 수 없는 이유를 함께 바꾼다.</summary>
+    public void SetLink(SlotLink? link, KeySequence? keys, string problem)
+    {
+        (Link, Keys, LinkProblemText) = (link, keys, problem);
+        NotifyAll();
+    }
+
     private void Set(int? virtualKey)
     {
         var isChanged = virtualKey != VirtualKey;
@@ -138,7 +191,9 @@ internal sealed class SlotRow(int number, int? virtualKey, Func<SlotRow, int, st
     {
         _isCapturing = isCapturing;
         _problem = problem;
-        // 이름이 비어 있으면 모든 속성이 바뀐 것으로 본다
-        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(string.Empty));
+        NotifyAll();
     }
+
+    // 이름이 비어 있으면 모든 속성이 바뀐 것으로 본다
+    private void NotifyAll() => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(string.Empty));
 }

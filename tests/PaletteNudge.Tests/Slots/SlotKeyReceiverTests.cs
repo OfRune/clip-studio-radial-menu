@@ -3,6 +3,7 @@ using PaletteNudge.Logging;
 using PaletteNudge.Relay;
 using PaletteNudge.Settings;
 using PaletteNudge.Slots;
+using PaletteNudge.Tools;
 
 namespace PaletteNudge.Tests.Slots;
 
@@ -11,12 +12,9 @@ public sealed class SlotKeyReceiverTests : IDisposable
     private const int F5 = 0x74;
     private const int F6 = 0x75;
 
-    private static readonly KeySequence Keys = new("G펜", [0x7C]);
-
     private readonly string _root = Directory.CreateTempSubdirectory("paletteNudge-test-").FullName;
     private readonly LogService _log;
-    private readonly SlotListViewModel _slots =
-        new([new SlotSettings { No = 1, Key = new SlotKeySettings { Vk = F5 } }, new SlotSettings { No = 2, Key = new SlotKeySettings { Vk = F6 } }]);
+    private readonly SlotListViewModel _slots;
     private readonly HotkeyService _hotkeys;
     private readonly SlotKeyReceiver _receiver;
     private readonly List<(KeySequence, string)> _sent = [];
@@ -27,11 +25,24 @@ public sealed class SlotKeyReceiverTests : IDisposable
     public SlotKeyReceiverTests()
     {
         _log = new LogService(_root);
+        _slots = new SlotListViewModel(
+            [
+                new SlotSettings
+                {
+                    No = 1,
+                    Key = new SlotKeySettings { Vk = F5 },
+                    Link = new SlotLinkSettings { SubtoolUuid = "G", SubtoolName = "G펜" },
+                },
+                new SlotSettings { No = 2, Key = new SlotKeySettings { Vk = F6 } },
+            ],
+            _log);
+        _slots.UseTools(new KeySequenceBuilder(
+            ToolReadResult.Empty with { Tools = [new Tool("T", "펜", [new SubToolGroup("S", "펜", [new SubTool("G", "G펜", 49)])])] },
+            menuKeys: null));
         _hotkeys = new HotkeyService((_, key) => key == _takenKey ? 1409 : null, _ => { });
         _receiver = new SlotKeyReceiver(
             _slots,
             _hotkeys,
-            number => number == 1 ? Keys : null,
             () => _isMouseDown,
             (keys, source) =>
             {
@@ -56,7 +67,9 @@ public sealed class SlotKeyReceiverTests : IDisposable
         _receiver.SetCspActive(true);
         _hotkeys.OnMessage(1);
 
-        Assert.Equal((Keys, "slot1"), Assert.Single(_sent));
+        var (keys, source) = Assert.Single(_sent);
+        Assert.Equal([0x7C], keys.VirtualKeys);
+        Assert.Equal("slot1", source);
         Assert.Contains("\"active\":true,\"registeredSlots\":[1,2]", ReadLog());
     }
 
@@ -79,6 +92,17 @@ public sealed class SlotKeyReceiverTests : IDisposable
 
         Assert.Empty(_sent);
         Assert.Contains("연결이 비어 있음", ReadLog());
+    }
+
+    [Fact]
+    public void 쓸_수_없는_연결이면_보내지_않고_이유를_남긴다()
+    {
+        _receiver.SetCspActive(true);
+        _slots.UseTools(null);
+        _hotkeys.OnMessage(1);
+
+        Assert.Empty(_sent);
+        Assert.Contains("\"source\":\"slot1\",\"reason\":\"CSP의 도구 정보를 아직 읽지 못했습니다\"", ReadLog());
     }
 
     [Fact]
