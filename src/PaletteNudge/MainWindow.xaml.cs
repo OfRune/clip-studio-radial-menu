@@ -1,4 +1,5 @@
 using System.Windows;
+using System.Windows.Input;
 using System.Windows.Threading;
 using Microsoft.Win32;
 using PaletteNudge.Csp;
@@ -6,6 +7,7 @@ using PaletteNudge.Logging;
 using PaletteNudge.Relay;
 using PaletteNudge.Settings;
 using PaletteNudge.Setup;
+using PaletteNudge.Slots;
 using PaletteNudge.Tools;
 
 namespace PaletteNudge;
@@ -39,6 +41,9 @@ public partial class MainWindow : Window
         DataContext = _cspStatus;
         SendTestArea.DataContext = _sendTest;
         ToolArea.DataContext = new ToolListViewModel(_tools);
+        var slots = new SlotListViewModel(settings.Current.Slots);
+        slots.Changed += (_, _) => SaveSettings(_settings.Current with { Slots = slots.ToSettings() });
+        SlotArea.DataContext = slots;
         SettingsNotice.Text = settings.LoadNotice;
         if (settings.LoadNotice != "")
         {
@@ -219,6 +224,47 @@ public partial class MainWindow : Window
 
     private void OnToolSelected(object sender, RoutedPropertyChangedEventArgs<object> e) =>
         _sendTest.Select((e.NewValue as ToolTreeItem)?.Keys);
+
+    private static SlotRow SlotOf(object sender) => (SlotRow)((FrameworkElement)sender).DataContext;
+
+    private void OnSlotKeyClick(object sender, RoutedEventArgs e) => SlotOf(sender).StartCapture();
+
+    private void OnClearSlotKeyClick(object sender, RoutedEventArgs e) => SlotOf(sender).Clear();
+
+    private void OnSlotKeyLostFocus(object sender, KeyboardFocusChangedEventArgs e) => SlotOf(sender).CancelCapture();
+
+    /// <summary>키를 받는 동안에는 Tab, Enter, Alt처럼 창이 쓰는 키도 슬롯 키 입력으로 다룬다(FR-041).</summary>
+    private void OnSlotKeyDown(object sender, KeyEventArgs e)
+    {
+        var slot = SlotOf(sender);
+        if (!slot.IsCapturing)
+        {
+            return;
+        }
+
+        e.Handled = true;
+        if (e.IsRepeat)
+        {
+            // 입력을 시작하려고 누른 Enter가 이어지는 것이다
+            return;
+        }
+
+        var key = e.Key switch
+        {
+            Key.System => e.SystemKey,
+            Key.ImeProcessed => e.ImeProcessedKey,
+            Key.DeadCharProcessed => e.DeadCharProcessedKey,
+            _ => e.Key,
+        };
+        if (key == Key.Escape)
+        {
+            slot.CancelCapture();
+        }
+        else
+        {
+            slot.Press(KeyInterop.VirtualKeyFromKey(key), Keyboard.Modifiers != ModifierKeys.None);
+        }
+    }
 
     private async void OnReloadToolsClick(object sender, RoutedEventArgs e) => await _tools.ReloadAsync();
 

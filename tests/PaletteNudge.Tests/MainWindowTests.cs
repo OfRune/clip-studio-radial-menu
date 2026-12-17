@@ -4,6 +4,7 @@ using System.IO;
 using PaletteNudge.Csp;
 using PaletteNudge.Logging;
 using PaletteNudge.Settings;
+using PaletteNudge.Slots;
 using PaletteNudge.Tests.Tools;
 
 namespace PaletteNudge.Tests;
@@ -164,6 +165,21 @@ public sealed class MainWindowTests : IDisposable
             Assert.Equal("", window.PermissionNotice.Text);
         });
     }
+
+    [Fact]
+    public void 슬롯_키를_저장하고_다음_실행에_되살린다()
+    {
+        RunOnStaThread(() =>
+        {
+            var slot = SlotsOf(CreateWindow())[2];
+            slot.StartCapture();
+            slot.Press(0x74, hasModifier: false);
+
+            Assert.Equal([null, null, 0x74, null, null], SlotsOf(CreateWindow()).Select(row => row.VirtualKey));
+        });
+    }
+
+    private static IReadOnlyList<SlotRow> SlotsOf(MainWindow window) => ((SlotListViewModel)window.SlotArea.DataContext).Slots;
 
     private MainWindow CreateWindow() => new(new SettingsStore(_root), _log);
 

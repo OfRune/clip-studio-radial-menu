@@ -8,6 +8,7 @@ public sealed class SettingsStoreTests : IDisposable
     private static readonly AppSettings Sample = new()
     {
         Csp = new CspSettings { ExePath = @"D:\그림 도구\CLIPStudioPaint.exe" },
+        Slots = [new SlotSettings { No = 1, Key = new SlotKeySettings { Vk = 0x74, Name = "F5" } }, new SlotSettings { No = 2 }],
     };
 
     private readonly string _root = Directory.CreateTempSubdirectory("paletteNudge-test-").FullName;
@@ -36,7 +37,9 @@ public sealed class SettingsStoreTests : IDisposable
 
         var store = new SettingsStore(Folder);
 
-        Assert.Equal(Sample, store.Current);
+        // 읽은 목록은 다른 객체라서 레코드끼리 비교하면 항상 다르다
+        Assert.Equal(Sample.Slots, store.Current.Slots);
+        Assert.Equal(Sample, store.Current with { Slots = Sample.Slots });
         Assert.Equal("", store.LoadNotice);
         Assert.Equal([FilePath], Directory.GetFiles(Folder));
         Assert.Contains("그림 도구", File.ReadAllText(FilePath));
