@@ -8,6 +8,9 @@ internal static class NativeMethods
     /// <summary>관리자 권한으로 실행된 프로세스에도 허용되는 가장 낮은 조회 권한.</summary>
     private const uint ProcessQueryLimitedInformation = 0x1000;
 
+    private const uint InputKeyboard = 1;
+    private const uint KeyEventKeyUp = 0x0002;
+
     /// <summary>활성 창의 핸들. 활성 창이 없으면 0.</summary>
     [DllImport("user32.dll")]
     internal static extern nint GetForegroundWindow();
@@ -38,6 +41,49 @@ internal static class NativeMethods
             CloseHandle(process);
         }
     }
+
+    /// <summary>
+    /// 키를 차례로 눌렀다 떼는 입력을 활성 창에 보낸다. 다른 입력이 사이에 끼지 않도록 한 번에 보낸다(FR-006).
+    /// Windows가 모두 받아들였으면 true.
+    /// </summary>
+    internal static bool SendKeys(IReadOnlyList<ushort> virtualKeys)
+    {
+        var inputs = CreateKeyInputs(virtualKeys);
+        return SendInput((uint)inputs.Length, inputs, Marshal.SizeOf<KeyInput>()) == inputs.Length;
+    }
+
+    internal static KeyInput[] CreateKeyInputs(IReadOnlyList<ushort> virtualKeys) =>
+    [
+        .. virtualKeys.SelectMany(key =>
+        {
+            var scanCode = (ushort)MapVirtualKey(key, 0);
+            KeyInput Event(uint flags) => new() { Type = InputKeyboard, VirtualKey = key, ScanCode = scanCode, Flags = flags };
+            return new[] { Event(0), Event(KeyEventKeyUp) };
+        }),
+    ];
+
+    /// <summary>INPUT 구조체의 키보드 입력. 크기와 위치는 64비트 Windows 기준이다.</summary>
+    [StructLayout(LayoutKind.Explicit, Size = 40)]
+    internal struct KeyInput
+    {
+        [FieldOffset(0)]
+        public uint Type;
+
+        [FieldOffset(8)]
+        public ushort VirtualKey;
+
+        [FieldOffset(10)]
+        public ushort ScanCode;
+
+        [FieldOffset(12)]
+        public uint Flags;
+    }
+
+    [DllImport("user32.dll", SetLastError = true)]
+    private static extern uint SendInput(uint count, KeyInput[] inputs, int size);
+
+    [DllImport("user32.dll", EntryPoint = "MapVirtualKeyW")]
+    private static extern uint MapVirtualKey(uint code, uint mapType);
 
     [DllImport("kernel32.dll", SetLastError = true)]
     private static extern nint OpenProcess(uint access, [MarshalAs(UnmanagedType.Bool)] bool inheritHandle, uint processId);

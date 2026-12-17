@@ -90,5 +90,31 @@
                 </StackPanel>
             </Grid>
         </GroupBox>
+        <GroupBox x:Name="SendTestArea"
+                  Margin="0,16,0,0"
+                  Header="키 전송 시험"
+                  Padding="12">
+            <StackPanel>
+                <TextBlock Text="펜 그룹의 DOT PEN에 단축키 1을 지정한 상태에서 시험합니다. 버튼을 누른 뒤 30초 안에 CSP 창으로 바꾸면 1초 뒤에 키를 한 번 보냅니다."
+                           TextWrapping="Wrap" />
+                <StackPanel Margin="0,8,0,0" Orientation="Horizontal">
+                    <ComboBox Width="260"
+                              AutomationProperties.Name="보낼 키 순서"
+                              DisplayMemberPath="Name"
+                              IsEnabled="{Binding CanSend}"
+                              ItemsSource="{Binding Sequences}"
+                              SelectedItem="{Binding Selected}" />
+                    <Button Margin="8,0,0,0"
+                            Padding="10,2"
+                            Click="OnSendTestClick"
+                            Content="시험 전송"
+                            IsEnabled="{Binding CanSend}" />
+                </StackPanel>
+                <TextBlock Margin="0,8,0,0"
+                           AutomationProperties.LiveSetting="Polite"
+                           Text="{Binding StatusText}"
+                           TextWrapping="Wrap" />
+            </StackPanel>
+        </GroupBox>
     </StackPanel>
 </Window>
