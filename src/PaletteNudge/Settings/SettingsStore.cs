@@ -81,13 +81,22 @@ internal sealed class SettingsStore
 
     private AppSettings Read()
     {
-        if (!File.Exists(_path))
+        byte[] content;
+        try
+        {
+            // File.Exists는 권한이 없어도 false라서, 직접 열어 보고 없는 것과 읽지 못하는 것을 구분한다
+            content = File.ReadAllBytes(_path);
+        }
+        catch (Exception e) when (e is FileNotFoundException or DirectoryNotFoundException)
         {
             return new AppSettings();
         }
 
-        return JsonSerializer.Deserialize<AppSettings>(File.ReadAllBytes(_path), JsonOptions)
-            ?? throw new JsonException("설정 파일의 내용이 null입니다");
+        var settings = JsonSerializer.Deserialize<AppSettings>(content, JsonOptions);
+        // 더 새로운 앱이 저장한 파일을 이 버전의 형식으로 덮어쓰면 새 항목이 사라진다
+        return settings?.Version == AppSettings.SupportedVersion
+            ? settings
+            : throw new JsonException($"지원하지 않는 설정 파일입니다(버전 {settings?.Version})");
     }
 
     /// <summary>읽지 못한 파일의 이름을 바꿔 보관하고 새 이름을 돌려준다. 보관하지 못하면 null.</summary>

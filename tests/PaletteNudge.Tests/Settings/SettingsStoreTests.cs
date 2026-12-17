@@ -47,8 +47,9 @@ public sealed class SettingsStoreTests : IDisposable
     [InlineData("{ \"version\": 1, ")]
     [InlineData("null")]
     [InlineData("{ \"csp\": null }")]
+    [InlineData("{ \"version\": 2, \"csp\": {} }")]
     [InlineData("{ \"csp\": { \"exePath\": 3 } }")]
-    public void 깨진_파일은_보관하고_기본값으로_시작하며_알린다(string content)
+    public void 깨졌거나_더_새로운_버전의_파일은_보관하고_기본값으로_시작하며_알린다(string content)
     {
         Directory.CreateDirectory(Folder);
         File.WriteAllText(FilePath, content);
@@ -73,6 +74,15 @@ public sealed class SettingsStoreTests : IDisposable
 
         Assert.Equal(new AppSettings(), store.Current);
         Assert.Equal("", store.LoadNotice);
+    }
+
+    [Fact]
+    public void 있는데_읽지_못하면_없는_것으로_보지_않는다()
+    {
+        // 같은 이름의 폴더는 File.Exists가 false지만 파일이 없는 것과는 다르다
+        Directory.CreateDirectory(FilePath);
+
+        Assert.NotEqual("", new SettingsStore(Folder).LoadNotice);
     }
 
     [Fact]
