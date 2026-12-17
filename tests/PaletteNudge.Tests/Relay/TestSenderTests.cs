@@ -1,13 +1,25 @@
+using System.IO;
+using PaletteNudge.Logging;
 using PaletteNudge.Relay;
 
 namespace PaletteNudge.Tests.Relay;
 
-public class TestSenderTests
+public sealed class TestSenderTests : IDisposable
 {
-    private static readonly ushort[] Keys = [0x31, 0xBC];
+    private static readonly KeySequence Keys = KeySequence.Samples[1];
 
-    private readonly List<(TimeSpan At, IReadOnlyList<ushort> Keys)> _sent = [];
+    private readonly string _root = Directory.CreateTempSubdirectory("paletteNudge-test-").FullName;
+    private readonly LogService _log;
+    private readonly List<(TimeSpan At, KeySequence Keys)> _sent = [];
     private TimeSpan _now;
+
+    public TestSenderTests() => _log = new LogService(_root);
+
+    public void Dispose()
+    {
+        _log.Dispose();
+        Directory.Delete(_root, recursive: true);
+    }
 
     [Fact]
     public async Task CSP가_활성이_되고_1초_뒤에_한_번만_보낸다()
@@ -59,7 +71,7 @@ public class TestSenderTests
     public async Task 화면은_보내는_동안_버튼을_막고_끝나면_결과를_알린다()
     {
         var sendable = new List<bool>();
-        var viewModel = new SendTestViewModel(Create(isActive: () => true));
+        var viewModel = new SendTestViewModel(Create(isActive: () => true), _log);
         viewModel.PropertyChanged += (_, _) => sendable.Add(viewModel.CanSend);
 
         await viewModel.SendAsync();
@@ -67,7 +79,16 @@ public class TestSenderTests
         Assert.False(sendable[0]);
         Assert.True(viewModel.CanSend);
         Assert.StartsWith("보냈습니다", viewModel.StatusText);
-        Assert.Equal(KeySequence.Samples[0].VirtualKeys, Assert.Single(_sent).Keys);
+        Assert.Equal(KeySequence.Samples[0], Assert.Single(_sent).Keys);
+    }
+
+    [Fact]
+    public async Task 시간이_지나_보내지_않으면_로그에_남긴다()
+    {
+        await new SendTestViewModel(Create(isActive: () => false), _log).SendAsync();
+
+        _log.Dispose();
+        Assert.Contains("\"kind\":\"skip\"", File.ReadAllText(Assert.Single(Directory.GetFiles(_root))));
     }
 
     private TestSender Create(Func<bool> isActive, bool accepted = true) => new(
