@@ -16,10 +16,13 @@ public sealed class ToolReaderTests : IDisposable
     public void 도구와_그룹과_서브툴을_연결_순서대로_읽고_숨긴_서브툴은_뺀다()
     {
         FakeToolFile.CreatePens(FilePath);
+        FakeToolFile.Execute(FilePath, "UPDATE Node SET NodeShortCutKey = 30 WHERE NodeName = '숨김'");
 
         var result = ToolReader.Read(FilePath);
 
         Assert.False(result.HasBrokenLinks);
+        // 숨긴 서브툴의 키도 이미 쓰는 키다
+        Assert.Equal([28, 30], result.UsedKeys.Order());
         var tool = Assert.Single(result.Tools);
         Assert.Equal("펜", tool.Name);
         Assert.Equal(["펜", "마커"], tool.Groups.Select(group => group.Name));

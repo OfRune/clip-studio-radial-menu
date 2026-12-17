@@ -15,7 +15,10 @@ internal sealed class ToolCatalog(LogService log)
     /// <summary>목록이나 상태가 바뀌었다.</summary>
     public event EventHandler? Changed;
 
-    public IReadOnlyList<Tool> Tools { get; private set; } = [];
+    /// <summary>마지막으로 읽은 결과.</summary>
+    public ToolReadResult Result { get; private set; } = ToolReadResult.Empty;
+
+    public IReadOnlyList<Tool> Tools => Result.Tools;
 
     /// <summary>메뉴 명령과 자동 동작이 수정키 없이 쓰는 키의 이름. 읽지 못했으면 null.</summary>
     public IReadOnlySet<string>? MenuKeys { get; private set; }
@@ -38,7 +41,7 @@ internal sealed class ToolCatalog(LogService log)
         }
 
         _folder = folder;
-        Tools = [];
+        Result = ToolReadResult.Empty;
         MenuKeys = null;
         LastReadAt = null;
         await ReloadAsync();
@@ -110,7 +113,7 @@ internal sealed class ToolCatalog(LogService log)
         _fileTimes = fileTimes;
         if (result is not null)
         {
-            Tools = result.Tools;
+            Result = result;
             MenuKeys = menuKeys;
             LastReadAt = DateTime.Now;
         }

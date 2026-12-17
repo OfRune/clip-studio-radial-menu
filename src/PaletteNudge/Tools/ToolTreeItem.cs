@@ -10,10 +10,10 @@ internal sealed record ToolTreeItem(string Name, string Detail, IReadOnlyList<To
     /// <summary>화면 읽기 프로그램에 알릴 이름.</summary>
     public string FullText => Detail == "" ? Name : $"{Name}, {Detail}";
 
-    public static List<ToolTreeItem> CreateAll(IReadOnlyList<Tool> tools, IReadOnlySet<string>? menuKeys)
+    public static List<ToolTreeItem> CreateAll(ToolReadResult read, IReadOnlySet<string>? menuKeys)
     {
-        var builder = new KeySequenceBuilder(tools, menuKeys);
-        return tools
+        var builder = new KeySequenceBuilder(read, menuKeys);
+        return read.Tools
             .Select(tool => new ToolTreeItem(tool.Name, "", tool.Groups.Select(group => Create(group, builder)).ToList()))
             .ToList();
     }
