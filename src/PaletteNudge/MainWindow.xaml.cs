@@ -2,20 +2,25 @@ using System.ComponentModel;
 using System.Diagnostics;
 using System.IO;
 using System.Windows;
+using System.Windows.Threading;
 using Microsoft.Win32;
 using PaletteNudge.Csp;
 using PaletteNudge.Logging;
 using PaletteNudge.Relay;
 using PaletteNudge.Settings;
+using PaletteNudge.Tools;
 
 namespace PaletteNudge;
 
 public partial class MainWindow : Window
 {
+    private static readonly TimeSpan ToolFileCheckInterval = TimeSpan.FromSeconds(2);
+
     private readonly CspLocator _cspLocator = new(new WindowsCspInstallClues());
     private readonly CspSettingsLocator _settingsLocator = CspSettingsLocator.ForCurrentUser();
     private readonly CspStatusViewModel _cspStatus = new();
     private readonly SendTestViewModel _sendTest;
+    private readonly ToolCatalog _tools;
 
     private readonly SettingsStore _settings;
     private readonly LogService _log;
@@ -25,9 +30,11 @@ public partial class MainWindow : Window
         _settings = settings;
         _log = log;
         _sendTest = new SendTestViewModel(TestSender.ForWindows(log), log);
+        _tools = new ToolCatalog(log);
         InitializeComponent();
         DataContext = _cspStatus;
         SendTestArea.DataContext = _sendTest;
+        ToolArea.DataContext = new ToolListViewModel(_tools);
         SettingsNotice.Text = settings.LoadNotice;
         if (settings.LoadNotice != "")
         {
@@ -36,7 +43,22 @@ public partial class MainWindow : Window
 
         _cspStatus.RestoreManual(settings.Current.Csp.ExePath, settings.Current.Csp.SettingsDir);
         _cspStatus.ManualChanged += (_, _) => SaveManualPaths();
+        _cspStatus.PropertyChanged += async (_, _) => await UseSelectedToolFileAsync();
         Loaded += async (_, _) => await DetectCspAsync();
+
+        var toolFileTimer = new DispatcherTimer { Interval = ToolFileCheckInterval };
+        toolFileTimer.Tick += async (_, _) => await _tools.ReloadIfChangedAsync();
+        Loaded += (_, _) => toolFileTimer.Start();
+        Closed += (_, _) => toolFileTimer.Stop();
+    }
+
+    /// <summary>찾거나 고른 설정 폴더의 도구 파일을 읽는다. 찾는 중에는 결과를 기다린다.</summary>
+    private async Task UseSelectedToolFileAsync()
+    {
+        if (_cspStatus.CanDetect)
+        {
+            await _tools.UseFileAsync(_cspStatus.CanReadTools ? _cspStatus.SelectedFolder?.ToolFilePath : null);
+        }
     }
 
     private void SaveManualPaths()
@@ -93,6 +115,8 @@ public partial class MainWindow : Window
             MessageBox.Show(this, $"로그 폴더를 열지 못했습니다.\n{_log.Folder}\n{error.Message}", Title);
         }
     }
+
+    private async void OnReloadToolsClick(object sender, RoutedEventArgs e) => await _tools.ReloadAsync();
 
     private async void OnDetectAgainClick(object sender, RoutedEventArgs e) => await DetectCspAsync();
 

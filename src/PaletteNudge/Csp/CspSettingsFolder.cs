@@ -1,7 +1,14 @@
+using System.IO;
+
 namespace PaletteNudge.Csp;
 
 /// <summary>CSP의 사용자 설정 폴더 하나와 그 안의 도구 파일 상태.</summary>
-internal sealed record CspSettingsFolder(string FolderPath, ToolFileState ToolFile);
+internal sealed record CspSettingsFolder(string FolderPath, ToolFileState ToolFile)
+{
+    public string ToolFilePath => ToolFilePathIn(FolderPath);
+
+    public static string ToolFilePathIn(string folder) => Path.Combine(folder, "Tool", "EditImageTool.todb");
+}
 
 internal enum ToolFileState
 {

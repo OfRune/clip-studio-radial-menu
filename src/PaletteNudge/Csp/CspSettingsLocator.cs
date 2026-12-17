@@ -6,8 +6,6 @@ namespace PaletteNudge.Csp;
 /// <param name="roots">찾아볼 폴더. 앞의 폴더에서 찾으면 뒤의 폴더는 보지 않는다.</param>
 internal sealed class CspSettingsLocator(IReadOnlyList<string> roots)
 {
-    private static readonly string ToolFile = Path.Combine("Tool", "EditImageTool.todb");
-
     /// <summary>현재 위치(AppData)에서 먼저 찾고, 없을 때만 구버전 위치(문서)에서 찾는다(FR-018).</summary>
     public static CspSettingsLocator ForCurrentUser() => new(
     [
@@ -23,10 +21,10 @@ internal sealed class CspSettingsLocator(IReadOnlyList<string> roots)
             .Where(HasToolFile)
             .Concat(FindAutomatically())
             .Distinct(StringComparer.OrdinalIgnoreCase)
-            .Select(folder => new CspSettingsFolder(folder, ToolFileInspector.Inspect(Path.Combine(folder, ToolFile))))
+            .Select(folder => new CspSettingsFolder(folder, ToolFileInspector.Inspect(CspSettingsFolder.ToolFilePathIn(folder))))
             .ToList();
 
-    internal static bool HasToolFile(string folder) => File.Exists(Path.Combine(folder, ToolFile));
+    internal static bool HasToolFile(string folder) => File.Exists(CspSettingsFolder.ToolFilePathIn(folder));
 
     private List<string> FindAutomatically() =>
         roots
@@ -39,6 +37,6 @@ internal sealed class CspSettingsLocator(IReadOnlyList<string> roots)
         Directory.Exists(root)
             ? Directory.EnumerateDirectories(root)
                 .Where(HasToolFile)
-                .OrderByDescending(folder => File.GetLastWriteTimeUtc(Path.Combine(folder, ToolFile)))
+                .OrderByDescending(folder => File.GetLastWriteTimeUtc(CspSettingsFolder.ToolFilePathIn(folder)))
             : [];
 }

@@ -7,7 +7,7 @@ namespace PaletteNudge.Tests.Csp;
 public sealed class CspSettingsLocatorTests : IDisposable
 {
     private const string FullNodeTable =
-        "CREATE TABLE Node(NodeUuid BLOB, NodeNextUuid BLOB, NodeFirstChildUuid BLOB, NodeShortCutKey INTEGER, NodeName TEXT, NodeHidden INTEGER)";
+        "CREATE TABLE Node(NodeUuid BLOB, NodeNextUuid BLOB, NodeFirstChildUuid BLOB, NodeShortCutKey INTEGER, NodeName TEXT, NodeHidden INTEGER); CREATE TABLE Manager(RootUuid BLOB)";
 
     private readonly string _root = Directory.CreateTempSubdirectory("paletteNudge-test-").FullName;
 
@@ -63,6 +63,7 @@ public sealed class CspSettingsLocatorTests : IDisposable
     [Theory]
     [InlineData(FullNodeTable, (int)ToolFileState.Supported)]
     [InlineData("CREATE TABLE Node(NodeUuid BLOB, NodeName TEXT)", (int)ToolFileState.Unsupported)]
+    [InlineData("CREATE TABLE Node(NodeUuid BLOB, NodeNextUuid BLOB, NodeFirstChildUuid BLOB, NodeShortCutKey INTEGER, NodeName TEXT, NodeHidden INTEGER)", (int)ToolFileState.Unsupported)]
     [InlineData("CREATE TABLE Other(Id INTEGER)", (int)ToolFileState.Unsupported)]
     public void 필요한_표와_열이_있는지_확인한다(string schema, int expected)
     {
