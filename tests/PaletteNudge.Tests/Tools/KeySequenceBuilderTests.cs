@@ -126,6 +126,21 @@ public class KeySequenceBuilderTests
         Assert.Null(KeyValueTable.FindDigit(value));
     }
 
+    [Theory]
+    [InlineData(1, "A")]
+    [InlineData(26, "Z")]
+    [InlineData(Key1, "1")]
+    [InlineData(Key2, "2(추정)")]
+    [InlineData(37, "F1(추정)")]
+    [InlineData(49, "F13")]
+    [InlineData(60, "F24(추정)")]
+    [InlineData(90, "/")]
+    [InlineData(61, "알 수 없는 키(61)")]
+    public void 키_값을_화면에_보일_이름으로_바꾼다(int value, string expected)
+    {
+        Assert.Equal(expected, KeyValueTable.NameOf(value));
+    }
+
     [Fact]
     public void 목록에_기준_서브툴과_키_순서를_보이고_추정_값이면_표시한다()
     {

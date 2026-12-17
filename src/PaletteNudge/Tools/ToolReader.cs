@@ -5,7 +5,8 @@ using PaletteNudge.Csp;
 namespace PaletteNudge.Tools;
 
 /// <param name="HasBrokenLinks">항목의 연결이 끊기거나 순환해서 읽은 데까지만 들어 있는지.</param>
-internal sealed record ToolReadResult(IReadOnlyList<Tool> Tools, bool HasBrokenLinks);
+/// <param name="UsedKeys">숨긴 서브툴까지 파일의 모든 항목이 쓰는 단축키 값.</param>
+internal sealed record ToolReadResult(IReadOnlyList<Tool> Tools, bool HasBrokenLinks, IReadOnlySet<int> UsedKeys);
 
 /// <summary>도구 파일에서 도구, 보조 도구 그룹, 서브툴을 CSP에 보이는 순서로 읽는다(FR-026).</summary>
 internal static class ToolReader
@@ -34,7 +35,8 @@ internal static class ToolReader
                     .ToList()))
                 .ToList()))
             .ToList();
-        return new ToolReadResult(tools, links.AreBroken);
+        var usedKeys = nodes.Values.Select(node => node.ShortcutKey).Where(key => key != 0).ToHashSet();
+        return new ToolReadResult(tools, links.AreBroken, usedKeys);
     }
 
     private static string? ReadRoot(SqliteConnection connection)

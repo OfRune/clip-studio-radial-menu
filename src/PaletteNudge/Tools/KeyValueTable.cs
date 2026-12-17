@@ -22,6 +22,21 @@ internal static class KeyValueTable
         .Select(digit => new DigitKey(digit, ValueOfZero + digit, ConfirmedDigits.Contains(digit)))
         .ToDictionary(key => key.CspValue);
 
+    /// <summary>새로 지정할 때 고르는 순서. 0은 CSP 기본값에서 다른 기능이 쓰므로 마지막에 둔다.</summary>
+    public static IReadOnlyList<DigitKey> DigitsToAssign { get; } =
+        Digits.Values.OrderBy(key => key.Digit == 0).ThenBy(key => key.Digit).ToList();
+
     /// <summary>숫자 키가 아니면 null.</summary>
     public static DigitKey? FindDigit(int cspValue) => Digits.GetValueOrDefault(cspValue);
+
+    /// <summary>화면에 보일 키 이름. 확인하지 않은 값에는 추정이라고 적는다.</summary>
+    public static string NameOf(int cspValue) => cspValue switch
+    {
+        >= 1 and <= 26 => $"{(char)('A' + cspValue - 1)}",
+        _ when FindDigit(cspValue) is { } digit => digit.Text,
+        49 => "F13",
+        >= 37 and <= 60 => $"F{cspValue - 36}(추정)",
+        90 => "/",
+        _ => $"알 수 없는 키({cspValue})",
+    };
 }
