@@ -1,9 +1,10 @@
 using System.ComponentModel;
+using PaletteNudge.Logging;
 
 namespace PaletteNudge.Relay;
 
 /// <summary>키 전송 시험 영역의 상태.</summary>
-internal sealed class SendTestViewModel(TestSender sender) : INotifyPropertyChanged
+internal sealed class SendTestViewModel(TestSender sender, ActionLog log) : INotifyPropertyChanged
 {
     public event PropertyChangedEventHandler? PropertyChanged;
 
@@ -27,8 +28,13 @@ internal sealed class SendTestViewModel(TestSender sender) : INotifyPropertyChan
         try
         {
             var result = await sender.SendAsync(
-                sequence.VirtualKeys,
+                sequence,
                 left => Update(canSend: false, $"CSP 창으로 바꿔 주세요. {Math.Ceiling(left.TotalSeconds)}초 남음"));
+            if (result == SendResult.TimedOut)
+            {
+                log.Write("skip", new { source = "test", target = sequence.Name, reason = "CSP가 활성 창이 되지 않음" });
+            }
+
             Update(canSend: true, result switch
             {
                 SendResult.Sent => $"보냈습니다({DateTime.Now:HH:mm:ss}): {sequence.Name}",
@@ -38,6 +44,7 @@ internal sealed class SendTestViewModel(TestSender sender) : INotifyPropertyChan
         }
         catch (Exception e)
         {
+            log.Write("error", new { call = nameof(TestSender), message = e.Message });
             // 시험 중 오류로 앱이 꺼지지 않게 알리고 다시 시도할 수 있게 한다
             Update(canSend: true, $"보내는 중 오류가 났습니다: {e.Message}");
         }

@@ -1,4 +1,6 @@
 using System.Diagnostics;
+using System.Runtime.InteropServices;
+using PaletteNudge.Logging;
 
 namespace PaletteNudge.Relay;
 
@@ -16,7 +18,7 @@ internal enum SendResult
 /// <summary>CSP가 활성 창이 되기를 기다렸다가 키 순서를 한 번 보낸다. 다른 프로그램에는 보내지 않는다.</summary>
 internal sealed class TestSender(
     Func<bool> isCspActive,
-    Func<IReadOnlyList<ushort>, bool> send,
+    Func<KeySequence, bool> send,
     Func<TimeSpan> now,
     Func<TimeSpan, Task> delay)
 {
@@ -27,15 +29,15 @@ internal sealed class TestSender(
 
     private static readonly TimeSpan PollInterval = TimeSpan.FromMilliseconds(50);
 
-    public static TestSender ForWindows()
+    public static TestSender ForWindows(ActionLog log)
     {
         var clock = Stopwatch.StartNew();
-        return new TestSender(ActiveWindow.IsCsp, NativeMethods.SendKeys, () => clock.Elapsed, Task.Delay);
+        return new TestSender(ActiveWindow.IsCsp, sequence => Send(sequence, log), () => clock.Elapsed, Task.Delay);
     }
 
-    /// <param name="keys">보낼 가상 키 코드.</param>
+    /// <param name="sequence">보낼 키 순서.</param>
     /// <param name="onWaiting">기다리는 동안 남은 시간을 받는다.</param>
-    public async Task<SendResult> SendAsync(IReadOnlyList<ushort> keys, Action<TimeSpan> onWaiting)
+    public async Task<SendResult> SendAsync(KeySequence sequence, Action<TimeSpan> onWaiting)
     {
         var deadline = now() + Timeout;
         TimeSpan? activeSince = null;
@@ -48,7 +50,7 @@ internal sealed class TestSender(
             else if (now() - (activeSince ??= now()) >= SettleTime)
             {
                 // 바로 앞의 확인과 전송 사이에 기다리지 않아야 다른 창에 키가 들어가지 않는다
-                return send(keys) ? SendResult.Sent : SendResult.Rejected;
+                return send(sequence) ? SendResult.Sent : SendResult.Rejected;
             }
 
             onWaiting(deadline - now());
@@ -56,5 +58,24 @@ internal sealed class TestSender(
         }
 
         return SendResult.TimedOut;
+    }
+
+    private static bool Send(KeySequence sequence, ActionLog log)
+    {
+        var start = Stopwatch.GetTimestamp();
+        var accepted = NativeMethods.SendKeys(sequence.VirtualKeys);
+        // 다른 호출이 오류 코드를 덮어쓰기 전에 바로 읽는다
+        var errorCode = Marshal.GetLastPInvokeError();
+        var elapsed = Stopwatch.GetElapsedTime(start).TotalMilliseconds;
+        if (accepted)
+        {
+            log.Write("relay", new { source = "test", target = sequence.Name, keys = sequence.VirtualKeys, ms = Math.Round(elapsed, 3) });
+        }
+        else
+        {
+            log.Write("error", new { call = "SendInput", code = errorCode, target = sequence.Name });
+        }
+
+        return accepted;
     }
 }

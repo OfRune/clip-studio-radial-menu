@@ -2,6 +2,7 @@ using System.Windows.Interop;
 using System.Windows.Threading;
 using System.IO;
 using PaletteNudge.Csp;
+using PaletteNudge.Logging;
 using PaletteNudge.Settings;
 
 namespace PaletteNudge.Tests;
@@ -10,14 +11,22 @@ public sealed class MainWindowTests : IDisposable
 {
     private readonly string _root = Directory.CreateTempSubdirectory("paletteNudge-test-").FullName;
 
-    public void Dispose() => Directory.Delete(_root, recursive: true);
+    private readonly ActionLog _log;
+
+    public MainWindowTests() => _log = new ActionLog(Path.Combine(_root, "logs"));
+
+    public void Dispose()
+    {
+        _log.Dispose();
+        Directory.Delete(_root, recursive: true);
+    }
 
     [Fact]
     public void 메인_창을_만들면_이_프로세스의_창_핸들이_생긴다()
     {
         RunOnStaThread(() =>
         {
-            var window = new MainWindow(new SettingsStore(_root));
+            var window = CreateWindow();
             try
             {
                 var handle = new WindowInteropHelper(window).EnsureHandle();
@@ -40,7 +49,7 @@ public sealed class MainWindowTests : IDisposable
     {
         RunOnStaThread(() =>
         {
-            var window = new MainWindow(new SettingsStore(_root));
+            var window = CreateWindow();
             var status = (CspStatusViewModel)window.DataContext;
             CspSettingsFolder Folder(string name) => new(name, ToolFileState.Supported);
 
@@ -65,15 +74,15 @@ public sealed class MainWindowTests : IDisposable
         File.WriteAllText(Path.Combine(_root, "Tool", "EditImageTool.todb"), "");
         RunOnStaThread(() =>
         {
-            var first = StatusOf(new MainWindow(new SettingsStore(_root)));
+            var first = StatusOf(CreateWindow());
             Assert.True(first.TrySetManualFolder(_root));
 
-            var second = StatusOf(new MainWindow(new SettingsStore(_root)));
+            var second = StatusOf(CreateWindow());
             Assert.Equal(_root, second.ManualFolder);
             Assert.Null(second.ManualExePath);
             second.ClearManual();
 
-            Assert.Null(StatusOf(new MainWindow(new SettingsStore(_root))).ManualFolder);
+            Assert.Null(StatusOf(CreateWindow()).ManualFolder);
         });
     }
 
@@ -83,11 +92,16 @@ public sealed class MainWindowTests : IDisposable
         File.WriteAllText(Path.Combine(_root, "settings.json"), "{");
         RunOnStaThread(() =>
         {
-            var window = new MainWindow(new SettingsStore(_root));
+            var window = CreateWindow();
 
             Assert.Contains("기본 상태로 시작했습니다", window.SettingsNotice.Text);
         });
+
+        _log.Dispose();
+        Assert.Contains("SettingsStore.Load", File.ReadAllText(Assert.Single(Directory.GetFiles(_log.Folder))));
     }
+
+    private MainWindow CreateWindow() => new(new SettingsStore(_root), _log);
 
     private static CspStatusViewModel StatusOf(MainWindow window) => (CspStatusViewModel)window.DataContext;
 
