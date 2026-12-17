@@ -1,0 +1,67 @@
+using System.IO;
+using Microsoft.Data.Sqlite;
+using PaletteNudge.Tools;
+
+namespace PaletteNudge.Tests.Tools;
+
+public sealed class ToolReaderTests : IDisposable
+{
+    private readonly string _root = Directory.CreateTempSubdirectory("paletteNudge-test-").FullName;
+
+    private string FilePath => Path.Combine(_root, "EditImageTool.todb");
+
+    public void Dispose() => Directory.Delete(_root, recursive: true);
+
+    [Fact]
+    public void 도구와_그룹과_서브툴을_연결_순서대로_읽고_숨긴_서브툴은_뺀다()
+    {
+        FakeToolFile.CreatePens(FilePath);
+
+        var result = ToolReader.Read(FilePath);
+
+        Assert.False(result.HasBrokenLinks);
+        var tool = Assert.Single(result.Tools);
+        Assert.Equal("펜", tool.Name);
+        Assert.Equal(["펜", "마커"], tool.Groups.Select(group => group.Name));
+        Assert.Equal(
+            [new SubTool($"{7:X32}", "G펜", 0), new SubTool($"{5:X32}", "둥근 펜", 28)],
+            tool.Groups[0].SubTools);
+        Assert.Equal(["사인펜"], tool.Groups[1].SubTools.Select(subTool => subTool.Name));
+    }
+
+    [Theory]
+    [InlineData(7)] // 처음으로 되돌아가는 순환
+    [InlineData(99)] // 없는 항목
+    [InlineData(4)] // 다른 자리에 있는 항목
+    public void 연결이_끊기거나_순환하면_읽은_데까지만_쓰고_알린다(byte next)
+    {
+        FakeToolFile.CreatePens(FilePath);
+        FakeToolFile.Execute(FilePath, $"UPDATE Node SET NodeNextUuid = {FakeToolFile.Uuid(next)} WHERE NodeName = '둥근 펜'");
+
+        var result = ToolReader.Read(FilePath);
+
+        Assert.True(result.HasBrokenLinks);
+        Assert.Equal(["G펜", "둥근 펜"], result.Tools[0].Groups[0].SubTools.Select(subTool => subTool.Name).Take(2));
+    }
+
+    [Fact]
+    public void 시작_항목이_없으면_읽지_못한_것으로_본다()
+    {
+        FakeToolFile.Create(FilePath);
+
+        Assert.Throws<InvalidDataException>(() => ToolReader.Read(FilePath));
+    }
+
+    [Fact]
+    public void 다른_프로그램이_쓰는_중이면_복사해서_읽는다()
+    {
+        FakeToolFile.CreatePens(FilePath);
+        using var writer = new SqliteConnection($"Data Source={FilePath};Pooling=False");
+        writer.Open();
+        using var command = writer.CreateCommand();
+        command.CommandText = "BEGIN EXCLUSIVE";
+        command.ExecuteNonQuery();
+
+        Assert.Single(ToolReader.Read(FilePath).Tools);
+    }
+}

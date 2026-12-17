@@ -1,0 +1,126 @@
+using System.IO;
+using PaletteNudge.Logging;
+using PaletteNudge.Tools;
+
+namespace PaletteNudge.Tests.Tools;
+
+public sealed class ToolCatalogTests : IDisposable
+{
+    private readonly string _root = Directory.CreateTempSubdirectory("paletteNudge-test-").FullName;
+    private readonly LogService _log;
+    private readonly ToolCatalog _catalog;
+    private readonly ToolListViewModel _view;
+
+    public ToolCatalogTests()
+    {
+        _log = new LogService(Path.Combine(_root, "logs"));
+        _catalog = new ToolCatalog(_log);
+        _view = new ToolListViewModel(_catalog);
+        FakeToolFile.CreatePens(FilePath);
+    }
+
+    private string FilePath => Path.Combine(_root, "EditImageTool.todb");
+
+    public void Dispose()
+    {
+        _log.Dispose();
+        Directory.Delete(_root, recursive: true);
+    }
+
+    [Fact]
+    public async Task 파일을_정하면_읽고_시각과_결과를_남긴다()
+    {
+        Assert.Equal("아직 읽지 않았습니다", _view.LastReadText);
+
+        await _catalog.UseFileAsync(FilePath);
+
+        Assert.Single(_view.Tools);
+        Assert.Equal("", _view.ErrorText);
+        Assert.StartsWith("마지막으로 읽은 시각", _view.LastReadText);
+        Assert.True(_view.CanReload);
+        Assert.Contains("\"ok\":true,\"groups\":2,\"subTools\":3", Assert.Single(ReadLog()));
+    }
+
+    [Fact]
+    public async Task 수정_시각이_바뀌었을_때만_다시_읽는다()
+    {
+        await _catalog.UseFileAsync(FilePath);
+        var first = _catalog.Tools;
+
+        await _catalog.ReloadIfChangedAsync();
+        Assert.Same(first, _catalog.Tools);
+
+        RenameTool("새 펜");
+        await _catalog.ReloadIfChangedAsync();
+        Assert.Equal("새 펜", _catalog.Tools[0].Name);
+    }
+
+    [Fact]
+    public async Task 사용자가_요청하면_바뀌지_않았어도_다시_읽는다()
+    {
+        await _catalog.UseFileAsync(FilePath);
+        var first = _catalog.Tools;
+
+        await _catalog.ReloadAsync();
+
+        Assert.NotSame(first, _catalog.Tools);
+    }
+
+    [Fact]
+    public async Task 읽지_못하면_알리고_앞의_목록을_남기며_읽을_수_있게_되면_되살린다()
+    {
+        await _catalog.UseFileAsync(FilePath);
+        var moved = FilePath + ".moved";
+        File.Move(FilePath, moved);
+
+        await _catalog.ReloadIfChangedAsync();
+        await _catalog.ReloadIfChangedAsync();
+        Assert.Contains("앞서 읽은 목록", _view.ErrorText);
+        Assert.Single(_view.Tools);
+
+        File.Move(moved, FilePath);
+        await _catalog.ReloadIfChangedAsync();
+        Assert.Equal("", _view.ErrorText);
+
+        // 되풀이한 실패는 한 번만 남긴다
+        Assert.Single(ReadLog(), line => line.Contains("\"kind\":\"error\""));
+    }
+
+    [Fact]
+    public async Task 쓸_수_있는_파일이_없으면_알리고_목록을_비운다()
+    {
+        await _catalog.UseFileAsync(FilePath);
+
+        await _catalog.UseFileAsync(null);
+
+        Assert.Equal("CSP의 도구 정보를 읽지 못했습니다", _view.ErrorText);
+        Assert.Empty(_view.Tools);
+        Assert.True(_view.CanReload);
+    }
+
+    [Fact]
+    public async Task 읽는_동안_파일이_바뀌면_나중에_정한_파일의_결과만_쓴다()
+    {
+        var other = Path.Combine(_root, "other.todb");
+        File.Copy(FilePath, other);
+        RenameTool("앞의 펜");
+
+        await Task.WhenAll(_catalog.UseFileAsync(FilePath), _catalog.UseFileAsync(other));
+
+        Assert.Equal("펜", _catalog.Tools[0].Name);
+        Assert.Single(ReadLog());
+    }
+
+    private void RenameTool(string name)
+    {
+        FakeToolFile.Execute(FilePath, $"UPDATE Node SET NodeName = '{name}' WHERE NodeUuid = {FakeToolFile.Uuid(2)}");
+        // 같은 시각 단위 안에 저장되어도 바뀐 것으로 보이게 한다
+        File.SetLastWriteTimeUtc(FilePath, File.GetLastWriteTimeUtc(FilePath).AddSeconds(1));
+    }
+
+    private string[] ReadLog()
+    {
+        _log.Dispose();
+        return File.ReadAllLines(Assert.Single(Directory.GetFiles(_log.Folder)));
+    }
+}
