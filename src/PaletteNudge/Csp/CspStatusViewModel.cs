@@ -51,6 +51,9 @@ internal sealed class CspStatusViewModel : INotifyPropertyChanged
     /// <summary>찾는 동안에는 다시 찾거나 직접 지정할 수 없다.</summary>
     public bool CanDetect => !_isDetecting;
 
+    /// <summary>취소할 직접 지정이 있는지.</summary>
+    public bool CanClearManual => CanDetect && (ManualExePath is not null || ManualFolder is not null);
+
     public IReadOnlyList<CspSettingsFolder> Folders { get; private set; } = [];
 
     /// <summary>사용할 설정 폴더. 최근에 수정된 것이 기본이고, 여러 개면 사용자가 바꿀 수 있다.</summary>
@@ -126,6 +129,14 @@ internal sealed class CspStatusViewModel : INotifyPropertyChanged
 
         NotifyAll();
         return FolderErrorText == "";
+    }
+
+    /// <summary>실행 파일과 설정 폴더의 직접 지정을 모두 취소한다. 이어서 다시 찾아야 화면에 반영된다.</summary>
+    public void ClearManual()
+    {
+        ManualExePath = null;
+        ManualFolder = null;
+        NotifyAll();
     }
 
     public void StartDetecting()

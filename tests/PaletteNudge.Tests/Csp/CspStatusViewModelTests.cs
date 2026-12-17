@@ -149,12 +149,36 @@ public sealed class CspStatusViewModelTests : IDisposable
     }
 
     [Fact]
+    public void 직접_지정이_있을_때만_취소할_수_있고_취소하면_모두_지운다()
+    {
+        var status = new CspStatusViewModel();
+        Assert.False(status.CanClearManual);
+
+        status.TrySetManualExe(CreateFile(CspLocator.ExeName));
+        Assert.True(status.CanClearManual);
+        CreateFile(@"Tool\EditImageTool.todb");
+        status.TrySetManualFolder(_root);
+
+        status.ClearManual();
+
+        Assert.Null(status.ManualExePath);
+        Assert.Null(status.ManualFolder);
+        Assert.False(status.CanClearManual);
+
+        status.Show(V1, []);
+        Assert.Equal("", status.ExeErrorText);
+        Assert.Equal("", status.FolderErrorText);
+    }
+
+    [Fact]
     public void 찾는_동안에는_다시_찾을_수_없다()
     {
         var status = new CspStatusViewModel();
 
+        status.TrySetManualExe(CreateFile(CspLocator.ExeName));
         status.StartDetecting();
         Assert.False(status.CanDetect);
+        Assert.False(status.CanClearManual);
 
         status.Show(null, []);
         Assert.True(status.CanDetect);
