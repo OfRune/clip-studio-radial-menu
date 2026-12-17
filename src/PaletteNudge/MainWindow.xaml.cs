@@ -22,6 +22,7 @@ public partial class MainWindow : Window
 
     private readonly SettingsStore _settings;
     private readonly LogService _log;
+    private bool _isSetupOpen;
 
     internal MainWindow(SettingsStore settings, LogService log)
     {
@@ -149,7 +150,7 @@ public partial class MainWindow : Window
 
     private void OpenSetup()
     {
-        if (FindSetupProblem() != "" || _cspStatus is not { Install: { } install, SelectedFolder.FolderPath: { } folder })
+        if (_isSetupOpen || FindSetupProblem() != "" || _cspStatus is not { Install: { } install, SelectedFolder.FolderPath: { } folder })
         {
             return;
         }
@@ -165,13 +166,25 @@ public partial class MainWindow : Window
             plan => writer.Apply(install, folder, plan),
             _log);
         var window = new BaseKeySetupWindow(setup) { Owner = this };
+        window.Loaded += (_, _) => RecordFirstRunSetup();
+        _isSetupOpen = true;
+        try
+        {
+            window.ShowDialog();
+        }
+        finally
+        {
+            _isSetupOpen = false;
+        }
+    }
+
+    /// <summary>창이 실제로 뜬 뒤에 남긴다. 저장하지 못하면 이번 실행에서만 다시 열지 않고, 다음 실행에 다시 연다.</summary>
+    private void RecordFirstRunSetup()
+    {
         if (!_settings.Current.FirstRunSetupDone)
         {
-            // 저장하지 못하면 이번 실행에서만 다시 열지 않고, 다음 실행에 다시 연다
             SaveSettings(_settings.Current with { FirstRunSetupDone = true });
         }
-
-        window.ShowDialog();
     }
 
     private void OnSetupClick(object sender, RoutedEventArgs e) => OpenSetup();
