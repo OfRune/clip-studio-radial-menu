@@ -27,7 +27,7 @@ internal sealed class SlotListViewModel : INotifyPropertyChanged
             var key = slot?.Key?.Vk;
             var isUsable = key is { } value && SlotKeyRules.FindProblem(value) is null && rows.All(row => row.VirtualKey != value);
             var link = slot?.Link is { Type: SlotLinkSettings.SubToolType, SubtoolUuid: not "" } target
-                ? new SlotLink(target.SubtoolUuid, target.SubtoolName)
+                ? (SlotLink.Create(target.SubtoolUuid, target.SubtoolName) with { Description = target.Description }).WithLabel(target.Label)
                 : null;
             rows.Add(new SlotRow(number, isUsable ? key : null, link, FindProblem));
         }
@@ -36,6 +36,7 @@ internal sealed class SlotListViewModel : INotifyPropertyChanged
         foreach (var row in rows)
         {
             row.KeyChanged += (_, _) => Changed?.Invoke(this, EventArgs.Empty);
+            row.LabelChanged += (_, _) => Changed?.Invoke(this, EventArgs.Empty);
             Resolve(row, row.Link);
         }
     }
@@ -69,9 +70,10 @@ internal sealed class SlotListViewModel : INotifyPropertyChanged
     /// <summary>고른 서브툴을 슬롯에 연결한다. 다음 슬롯 키 입력부터 쓴다(FR-004).</summary>
     public void LinkSelected(SlotRow slot)
     {
-        if (_selected is { SubToolUuid: { } uuid, Keys: not null })
+        // 이미 연결한 서브툴이면 사용자가 정한 표시 이름을 지키도록 그대로 둔다
+        if (_selected is { SubToolUuid: { } uuid, Keys: not null } && uuid != slot.Link?.SubToolUuid)
         {
-            ChangeLink(slot, new SlotLink(uuid, _selected.Name));
+            ChangeLink(slot, SlotLink.Create(uuid, _selected.Name));
         }
     }
 
@@ -102,9 +104,17 @@ internal sealed class SlotListViewModel : INotifyPropertyChanged
         {
             No = slot.Number,
             Key = slot.VirtualKey is { } key ? new SlotKeySettings { Vk = key, Name = SlotKeyRules.NameOf(key) } : null,
-            Link = slot.Link is { } link ? new SlotLinkSettings { SubtoolUuid = link.SubToolUuid, SubtoolName = link.Name } : null,
+            Link = slot.Link is { } link ? ToSettings(link) : null,
         }),
     ];
+
+    private static SlotLinkSettings ToSettings(SlotLink link) => new()
+    {
+        Label = link.Label,
+        Description = link.Description,
+        SubtoolUuid = link.SubToolUuid,
+        SubtoolName = link.Name,
+    };
 
     private void ChangeLink(SlotRow slot, SlotLink? link)
     {
@@ -135,7 +145,7 @@ internal sealed class SlotListViewModel : INotifyPropertyChanged
         else
         {
             var result = _builder.Build(subTool.Uuid);
-            slot.SetLink(link with { Name = subTool.Name }, result.Keys, result.Problem);
+            slot.SetLink(link.WithName(subTool.Name), result.Keys, result.Problem);
         }
     }
 

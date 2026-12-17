@@ -1,4 +1,6 @@
+using System.ComponentModel;
 using System.Windows;
+using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Threading;
@@ -83,6 +85,13 @@ public partial class MainWindow : Window
         permissionTimer.Tick += async (_, _) => await CheckPermissionAsync();
         Loaded += (_, _) => permissionTimer.Start();
         Closed += (_, _) => permissionTimer.Stop();
+    }
+
+    /// <summary>표시 이름은 칸을 벗어날 때 저장하므로, 입력하던 채로 창을 닫아도 남긴다.</summary>
+    protected override void OnClosing(CancelEventArgs e)
+    {
+        (Keyboard.FocusedElement as TextBox)?.GetBindingExpression(TextBox.TextProperty)?.UpdateSource();
+        base.OnClosing(e);
     }
 
     protected override void OnSourceInitialized(EventArgs e)

@@ -4,9 +4,6 @@ using PaletteNudge.Relay;
 
 namespace PaletteNudge.Slots;
 
-/// <summary>슬롯에 연결한 서브툴. 고유 ID로 찾고 이름은 화면에만 쓴다(FR-027).</summary>
-internal sealed record SlotLink(string SubToolUuid, string Name);
-
 /// <summary>슬롯 한 줄의 상태와 슬롯 키 입력(FR-001, FR-041), 연결(FR-003).</summary>
 /// <param name="number">슬롯 번호(1~5).</param>
 /// <param name="virtualKey">저장된 슬롯 키. 없으면 null.</param>
@@ -23,6 +20,9 @@ internal sealed class SlotRow(int number, int? virtualKey, SlotLink? link, Func<
 
     /// <summary>슬롯 키가 바뀌었다.</summary>
     public event EventHandler? KeyChanged;
+
+    /// <summary>사용자가 표시 이름을 바꿨다.</summary>
+    public event EventHandler? LabelChanged;
 
     public int Number => number;
 
@@ -48,6 +48,26 @@ internal sealed class SlotRow(int number, int? virtualKey, SlotLink? link, Func<
     public bool CanClear => VirtualKey is not null;
 
     public SlotLink? Link { get; private set; } = link;
+
+    /// <summary>연결의 표시 이름. 연결이 없으면 빈 문자열이고 바꿀 수 없다.</summary>
+    public string Label
+    {
+        get => Link?.Label ?? "";
+        set
+        {
+            var changed = Link?.WithLabel(value);
+            var isChanged = changed != Link;
+            Link = changed;
+            // 비우거나 앞뒤에 공백을 넣은 값은 고쳐서 다시 보인다
+            NotifyAll();
+            if (isChanged)
+            {
+                LabelChanged?.Invoke(this, EventArgs.Empty);
+            }
+        }
+    }
+
+    public string LabelInputName => $"슬롯 {number} 표시 이름";
 
     /// <summary>슬롯 키를 누르면 보낼 키 순서. 연결이 없거나 쓸 수 없으면 null.</summary>
     public KeySequence? Keys { get; private set; }

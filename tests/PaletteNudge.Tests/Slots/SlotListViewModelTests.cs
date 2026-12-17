@@ -230,6 +230,48 @@ public sealed class SlotListViewModelTests : IDisposable
         Assert.All(list.Slots.Take(2), slot => Assert.NotNull(slot.Keys));
     }
 
+    [Fact]
+    public void 표시_이름을_바꿔_저장하고_비우면_서브툴_이름으로_되돌린다()
+    {
+        var list = Create(Linked(1, "G", "G펜"));
+        list.UseTools(Tools(("G", "G펜", 49)));
+        var changed = 0;
+        list.Changed += (_, _) => changed++;
+        var slot = list.Slots[0];
+        Assert.Equal("G펜", slot.Label);
+
+        slot.Label = " 선 따기 ";
+        slot.Label = "선 따기";
+        Assert.Equal(("선 따기", 1), (slot.Label, changed));
+        list.Select(Item("G", "G펜"));
+        list.LinkSelected(slot);
+        list.UseTools(Tools(("G", "새 펜", 49)));
+        Assert.Equal(("선 따기", "새 펜  (F13)"), (slot.Label, slot.LinkText));
+        Assert.Equal("선 따기", Create([.. list.ToSettings()]).Slots[0].Label);
+
+        slot.Label = " ";
+        Assert.Equal("새 펜", slot.Label);
+        list.UseTools(Tools(("G", "또 새 펜", 49)));
+        Assert.Equal("또 새 펜", slot.Label);
+
+        list.Slots[1].Label = "연결 없음";
+        Assert.Equal("", list.Slots[1].Label);
+    }
+
+    [Fact]
+    public void 표시_이름은_20자까지만_쓰고_설명은_저장된_값을_지킨다()
+    {
+        var saved = Linked(1, "G", "G펜") with
+        {
+            Link = new SlotLinkSettings { SubtoolUuid = "G", SubtoolName = "G펜", Label = new string('가', 25), Description = "선화용" },
+        };
+
+        var link = Create(saved).ToSettings()[0].Link!;
+
+        Assert.Equal((new string('가', 20), "선화용"), (link.Label, link.Description));
+        Assert.Equal(new string('a', 19), SlotLink.Create("G", new string('a', 19) + "🖌️").Label);
+    }
+
     private SlotListViewModel Create(params SlotSettings?[] saved) => new(saved, _log);
 
     private static ToolTreeItem Item(string uuid, string name) => new(name, "", [], new KeySequence(name, [0x7C]), uuid);

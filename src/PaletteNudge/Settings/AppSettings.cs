@@ -38,10 +38,16 @@ internal sealed record SlotLinkSettings
     /// <summary>연결 방법. 지금은 서브툴만 있다.</summary>
     public string Type { get; init; } = SubToolType;
 
+    /// <summary>사용자가 정한 표시 이름(1~20자).</summary>
+    public string Label { get; init; } = "";
+
+    /// <summary>연결에 대한 설명. 비어 있어도 된다.</summary>
+    public string Description { get; init; } = "";
+
     /// <summary>연결한 서브툴의 고유 ID.</summary>
     public string SubtoolUuid { get; init; } = "";
 
-    /// <summary>화면에 보일 이름. CSP에서 이름이 바뀌면 따라 바뀐다.</summary>
+    /// <summary>CSP의 서브툴 이름. CSP에서 바뀌면 따라 바뀐다.</summary>
     public string SubtoolName { get; init; } = "";
 }
 

@@ -1,0 +1,33 @@
+namespace PaletteNudge.Slots;
+
+/// <summary>슬롯에 연결한 서브툴. 고유 ID로 찾고 이름은 화면에만 쓴다(FR-003, FR-027).</summary>
+/// <param name="Name">CSP의 서브툴 이름.</param>
+/// <param name="Label">사용자가 정하는 표시 이름. 1~20자.</param>
+/// <param name="Description">연결에 대한 설명. 입력하는 화면은 없고 저장된 값을 지킨다.</param>
+internal sealed record SlotLink(string SubToolUuid, string Name, string Label, string Description)
+{
+    public const int MaxLabelLength = 20;
+
+    /// <summary>표시 이름을 서브툴 이름으로 정한 새 연결.</summary>
+    public static SlotLink Create(string subToolUuid, string name) => new(subToolUuid, name, LabelFrom(name), "");
+
+    /// <summary>표시 이름을 바꾼다. 비우면 서브툴 이름으로 되돌린다.</summary>
+    public SlotLink WithLabel(string label) => this with { Label = LabelFrom(string.IsNullOrWhiteSpace(label) ? Name : label) };
+
+    /// <summary>CSP에서 바뀐 이름을 따라간다. 사용자가 따로 정한 표시 이름은 그대로 둔다.</summary>
+    public SlotLink WithName(string name) =>
+        this with { Name = name, Label = Label == LabelFrom(Name) ? LabelFrom(name) : Label };
+
+    private static string LabelFrom(string text)
+    {
+        var label = text.Trim();
+        if (label.Length <= MaxLabelLength)
+        {
+            return label;
+        }
+
+        // 이모지처럼 두 칸을 쓰는 글자의 가운데를 자르지 않는다
+        var length = char.IsHighSurrogate(label[MaxLabelLength - 1]) ? MaxLabelLength - 1 : MaxLabelLength;
+        return label[..length].TrimEnd();
+    }
+}
