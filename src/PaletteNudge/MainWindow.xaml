@@ -96,6 +96,12 @@
                                 IsEnabled="{Binding CanClearManual}"
                                 ToolTip="직접 지정을 취소하고 자동으로 찾습니다"
                                 ToolTipService.ShowOnDisabled="True" />
+                        <Button x:Name="SetupButton"
+                                Margin="8,0,0,0"
+                                Padding="10,2"
+                                Click="OnSetupClick"
+                                Content="기준 키 지정..."
+                                ToolTipService.ShowOnDisabled="True" />
                     </StackPanel>
                 </Grid>
             </GroupBox>

@@ -9,6 +9,9 @@ internal sealed record AppSettings
     public int Version { get; init; } = SupportedVersion;
 
     public CspSettings Csp { get; init; } = new();
+
+    /// <summary>첫 실행의 기준 키 지정 화면을 자동으로 열었는지. 한 번만 연다(FR-031).</summary>
+    public bool FirstRunSetupDone { get; init; }
 }
 
 /// <summary>사용자가 직접 지정한 CSP 경로. 지정하지 않았으면 null(FR-019).</summary>

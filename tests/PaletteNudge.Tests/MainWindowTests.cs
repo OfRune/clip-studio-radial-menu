@@ -4,6 +4,7 @@ using System.IO;
 using PaletteNudge.Csp;
 using PaletteNudge.Logging;
 using PaletteNudge.Settings;
+using PaletteNudge.Tests.Tools;
 
 namespace PaletteNudge.Tests;
 
@@ -101,6 +102,37 @@ public sealed class MainWindowTests : IDisposable
         Assert.Contains("SettingsStore.Load", File.ReadAllText(Assert.Single(Directory.GetFiles(_log.Folder))));
     }
 
+    [Fact]
+    public void 기준_키_지정은_확인한_버전의_도구를_읽었을_때만_시작할_수_있다()
+    {
+        var settings = Path.Combine(_root, "csp");
+        Directory.CreateDirectory(Path.Combine(settings, "Tool"));
+        FakeToolFile.CreatePens(CspSettingsFolder.ToolFilePathIn(settings));
+        CspInstall Install(int major) => new("CLIPStudioPaint.exe", new Version(major, 0));
+        IReadOnlyList<CspSettingsFolder> folders = [new(settings, ToolFileState.Supported)];
+        RunOnStaThread(() =>
+        {
+            var window = CreateWindow();
+            Assert.False(window.SetupButton.IsEnabled);
+
+            StatusOf(window).Show(Install(1), folders);
+            Assert.True(SpinWait.SpinUntil(
+                () =>
+                {
+                    UpdateBindings();
+                    return window.SetupButton.IsEnabled;
+                },
+                TimeSpan.FromSeconds(10)));
+
+            StatusOf(window).Show(Install(2), folders);
+            Assert.False(window.SetupButton.IsEnabled);
+            Assert.Contains("1.x", (string)window.SetupButton.ToolTip);
+
+            StatusOf(window).Show(null, folders);
+            Assert.Contains("찾지 못했습니다", (string)window.SetupButton.ToolTip);
+        });
+    }
+
     private MainWindow CreateWindow() => new(new SettingsStore(_root), _log);
 
     private static CspStatusViewModel StatusOf(MainWindow window) => (CspStatusViewModel)window.DataContext;
@@ -111,7 +143,12 @@ public sealed class MainWindowTests : IDisposable
     private static void RunOnStaThread(Action action)
     {
         Exception? error = null;
-        var thread = new Thread(() => error = Record.Exception(action));
+        var thread = new Thread(() =>
+        {
+            // 실제 앱처럼 await 뒤에도 창을 만든 스레드에서 이어지게 한다
+            SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext(Dispatcher.CurrentDispatcher));
+            error = Record.Exception(action);
+        });
         thread.SetApartmentState(ApartmentState.STA);
         thread.Start();
         thread.Join();

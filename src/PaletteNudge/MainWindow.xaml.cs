@@ -1,6 +1,3 @@
-using System.ComponentModel;
-using System.Diagnostics;
-using System.IO;
 using System.Windows;
 using System.Windows.Threading;
 using Microsoft.Win32;
@@ -8,6 +5,7 @@ using PaletteNudge.Csp;
 using PaletteNudge.Logging;
 using PaletteNudge.Relay;
 using PaletteNudge.Settings;
+using PaletteNudge.Setup;
 using PaletteNudge.Tools;
 
 namespace PaletteNudge;
@@ -44,6 +42,13 @@ public partial class MainWindow : Window
         _cspStatus.RestoreManual(settings.Current.Csp.ExePath, settings.Current.Csp.SettingsDir);
         _cspStatus.ManualChanged += (_, _) => SaveManualPaths();
         _cspStatus.PropertyChanged += async (_, _) => await UseSelectedToolFileAsync();
+        _cspStatus.PropertyChanged += (_, _) => UpdateSetupButton();
+        _tools.Changed += (_, _) =>
+        {
+            UpdateSetupButton();
+            OpenSetupOnFirstRun();
+        };
+        UpdateSetupButton();
         Loaded += async (_, _) => await DetectCspAsync();
 
         var toolFileTimer = new DispatcherTimer { Interval = ToolFileCheckInterval };
@@ -64,7 +69,12 @@ public partial class MainWindow : Window
     private void SaveManualPaths()
     {
         var csp = new CspSettings { ExePath = _cspStatus.ManualExePath, SettingsDir = _cspStatus.ManualFolder };
-        if (_settings.Save(_settings.Current with { Csp = csp }))
+        SaveSettings(_settings.Current with { Csp = csp });
+    }
+
+    private void SaveSettings(AppSettings settings)
+    {
+        if (_settings.Save(settings))
         {
             SettingsNotice.Text = "";
             return;
@@ -101,20 +111,61 @@ public partial class MainWindow : Window
         }
     }
 
+    /// <summary>기준 키를 지정할 수 없는 이유. 할 수 있으면 빈 문자열.</summary>
+    private string FindSetupProblem() => (_cspStatus, _tools) switch
+    {
+        ({ CanDetect: false }, _) or (_, { IsReading: true }) => "CSP의 정보를 읽는 중입니다",
+        ({ Install: null }, _) => "CSP를 찾지 못했습니다",
+        ({ Install.IsVerifiedVersion: false }, _) => "동작을 확인한 CSP 버전(1.x)에서만 할 수 있습니다",
+        ({ CanReadTools: false }, _) or (_, { HasFailed: true }) or (_, { LastReadAt: null }) => "CSP의 도구 정보를 읽지 못했습니다",
+        _ => "",
+    };
+
+    private void UpdateSetupButton()
+    {
+        var problem = FindSetupProblem();
+        SetupButton.IsEnabled = problem == "";
+        SetupButton.ToolTip = problem == "" ? "서브툴을 고를 때 쓸 F13~F24를 CSP에 지정합니다" : problem;
+    }
+
+    /// <summary>첫 실행에서 CSP를 찾고 도구를 읽으면 기준 키 지정 화면을 한 번만 연다(FR-031).</summary>
+    private void OpenSetupOnFirstRun()
+    {
+        if (!IsLoaded || _settings.Current.FirstRunSetupDone || FindSetupProblem() != "")
+        {
+            return;
+        }
+
+        SaveSettings(_settings.Current with { FirstRunSetupDone = true });
+        // 읽기를 알리는 도중에 창을 띄우면 읽은 쪽이 창을 닫을 때까지 멈춘다
+        Dispatcher.BeginInvoke(OpenSetup);
+    }
+
+    private void OpenSetup()
+    {
+        if (FindSetupProblem() != "" || _cspStatus is not { Install: { } install, SelectedFolder.FolderPath: { } folder })
+        {
+            return;
+        }
+
+        var writer = ToolWriter.ForWindows(_log);
+        var setup = new BaseKeySetupViewModel(
+            _tools.Result,
+            _tools.MenuKeys,
+            () => (
+                ToolReader.Read(CspSettingsFolder.ToolFilePathIn(folder)),
+                MenuShortcutReader.Read(CspSettingsFolder.MenuShortcutPathIn(folder))),
+            CspProcess.IsRunning,
+            plan => writer.Apply(install, folder, plan),
+            _log);
+        new BaseKeySetupWindow(setup) { Owner = this }.ShowDialog();
+    }
+
+    private void OnSetupClick(object sender, RoutedEventArgs e) => OpenSetup();
+
     private async void OnSendTestClick(object sender, RoutedEventArgs e) => await _sendTest.SendAsync();
 
-    private void OnOpenLogFolderClick(object sender, RoutedEventArgs e)
-    {
-        try
-        {
-            Directory.CreateDirectory(_log.Folder);
-            Process.Start(new ProcessStartInfo(_log.Folder) { UseShellExecute = true })?.Dispose();
-        }
-        catch (Exception error) when (error is IOException or UnauthorizedAccessException or Win32Exception)
-        {
-            MessageBox.Show(this, $"로그 폴더를 열지 못했습니다.\n{_log.Folder}\n{error.Message}", Title);
-        }
-    }
+    private void OnOpenLogFolderClick(object sender, RoutedEventArgs e) => FolderOpener.Open(this, _log.Folder);
 
     private void OnToolSelected(object sender, RoutedPropertyChangedEventArgs<object> e) =>
         _sendTest.Select((e.NewValue as ToolTreeItem)?.Keys);
