@@ -1,4 +1,5 @@
 using System.Windows;
+using System.Windows.Input;
 using System.Windows.Threading;
 using Microsoft.Win32;
 using PaletteNudge.Csp;
@@ -6,6 +7,7 @@ using PaletteNudge.Logging;
 using PaletteNudge.Relay;
 using PaletteNudge.Settings;
 using PaletteNudge.Setup;
+using PaletteNudge.Slots;
 using PaletteNudge.Tools;
 
 namespace PaletteNudge;
@@ -39,6 +41,9 @@ public partial class MainWindow : Window
         DataContext = _cspStatus;
         SendTestArea.DataContext = _sendTest;
         ToolArea.DataContext = new ToolListViewModel(_tools);
+        var slots = new SlotListViewModel(settings.Current.Slots);
+        slots.Changed += (_, _) => SaveSettings(_settings.Current with { Slots = slots.ToSettings() });
+        SlotArea.DataContext = slots;
         SettingsNotice.Text = settings.LoadNotice;
         if (settings.LoadNotice != "")
         {
@@ -219,6 +224,27 @@ public partial class MainWindow : Window
 
     private void OnToolSelected(object sender, RoutedPropertyChangedEventArgs<object> e) =>
         _sendTest.Select((e.NewValue as ToolTreeItem)?.Keys);
+
+    private static SlotRow SlotOf(object sender) => (SlotRow)((FrameworkElement)sender).DataContext;
+
+    private void OnSlotKeyClick(object sender, RoutedEventArgs e) => SlotOf(sender).StartCapture();
+
+    private void OnClearSlotKeyClick(object sender, RoutedEventArgs e) => SlotOf(sender).Clear();
+
+    private void OnSlotKeyLostFocus(object sender, KeyboardFocusChangedEventArgs e) => SlotOf(sender).CancelCapture();
+
+    /// <summary>키를 받는 동안에는 Enter, Alt, F10처럼 창이 쓰는 키도 슬롯 키 입력으로 다룬다(FR-041).</summary>
+    private void OnSlotKeyDown(object sender, KeyEventArgs e)
+    {
+        var key = e.Key switch
+        {
+            Key.System => e.SystemKey,
+            Key.ImeProcessed => e.ImeProcessedKey,
+            Key.DeadCharProcessed => e.DeadCharProcessedKey,
+            _ => e.Key,
+        };
+        e.Handled = SlotOf(sender).HandleKey(key, Keyboard.Modifiers != ModifierKeys.None, e.IsRepeat);
+    }
 
     private async void OnReloadToolsClick(object sender, RoutedEventArgs e) => await _tools.ReloadAsync();
 

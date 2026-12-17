@@ -109,6 +109,14 @@ internal static class NativeMethods
         return SendInput((uint)inputs.Length, inputs, Marshal.SizeOf<KeyInput>()) == inputs.Length;
     }
 
+    /// <summary>지금 키보드 배열에서 키가 입력하는 글자. 글자 키가 아니면 null.</summary>
+    internal static char? GetKeyCharacter(int virtualKey)
+    {
+        // 맨 위 비트는 다음 글자와 합쳐지는 키(데드 키)라는 표시다
+        var character = (char)(MapVirtualKey((uint)virtualKey, 2) & 0xFFFF);
+        return character > ' ' ? character : null;
+    }
+
     internal static KeyInput[] CreateKeyInputs(IReadOnlyList<ushort> virtualKeys) =>
     [
         .. virtualKeys.SelectMany(key =>

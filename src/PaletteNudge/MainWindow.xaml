@@ -8,6 +8,13 @@
         WindowStartupLocation="CenterScreen">
     <Window.Resources>
         <BooleanToVisibilityConverter x:Key="BoolToVisibility" />
+        <Style x:Key="HiddenWhenEmpty" TargetType="TextBlock">
+            <Style.Triggers>
+                <Trigger Property="Text" Value="">
+                    <Setter Property="Visibility" Value="Collapsed" />
+                </Trigger>
+            </Style.Triggers>
+        </Style>
     </Window.Resources>
     <Grid Margin="16">
         <Grid.ColumnDefinitions>
@@ -23,140 +30,192 @@
                        AutomationProperties.LiveSetting="Polite"
                        Foreground="#B00020"
                        TextWrapping="Wrap" />
-            <GroupBox Header="CSP 상태" Padding="12">
-                <Grid>
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="100" />
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="Auto" />
-                    </Grid.ColumnDefinitions>
-                    <Grid.RowDefinitions>
-                        <RowDefinition Height="Auto" />
-                        <RowDefinition Height="Auto" />
-                        <RowDefinition Height="Auto" />
-                        <RowDefinition Height="Auto" />
-                        <RowDefinition Height="Auto" />
-                        <RowDefinition Height="Auto" />
-                        <RowDefinition Height="Auto" />
-                        <RowDefinition Height="Auto" />
-                        <RowDefinition Height="Auto" />
-                        <RowDefinition Height="Auto" />
-                    </Grid.RowDefinitions>
-                    <TextBlock Grid.Row="0" Grid.Column="0" Margin="0,6,0,0" Text="설치 위치" />
-                    <TextBlock Grid.Row="0" Grid.Column="1" Margin="0,6,0,0" Text="{Binding PathText}" TextWrapping="Wrap" />
-                    <Button Grid.Row="0"
-                            Grid.Column="2"
-                            Margin="8,0,0,0"
-                            Padding="10,2"
-                            VerticalAlignment="Top"
-                            AutomationProperties.Name="CSP 실행 파일 직접 지정"
-                            Click="OnChooseExeClick"
-                            Content="직접 지정..."
-                            IsEnabled="{Binding CanDetect}" />
-                    <TextBlock Grid.Row="1" Grid.Column="1" Foreground="#B00020" Text="{Binding ExeErrorText}" TextWrapping="Wrap" />
-                    <TextBlock Grid.Row="2" Grid.Column="0" Margin="0,6,0,0" Text="버전" />
-                    <TextBlock Grid.Row="2" Grid.Column="1" Margin="0,6,0,0" Text="{Binding VersionText}" TextWrapping="Wrap" />
-                    <TextBlock Grid.Row="3" Grid.Column="1" Foreground="#B00020" Text="{Binding WarningText}" TextWrapping="Wrap" />
-                    <TextBlock Grid.Row="4" Grid.Column="0" Margin="0,6,0,0" Text="설정 폴더" />
-                    <TextBlock Grid.Row="4" Grid.Column="1" Margin="0,6,0,0" Text="{Binding FolderText}" TextWrapping="Wrap" />
-                    <Button Grid.Row="4"
-                            Grid.Column="2"
-                            Margin="8,0,0,0"
-                            Padding="10,2"
-                            VerticalAlignment="Top"
-                            AutomationProperties.Name="CSP 설정 폴더 직접 지정"
-                            Click="OnChooseFolderClick"
-                            Content="직접 지정..."
-                            IsEnabled="{Binding CanDetect}" />
-                    <TextBlock Grid.Row="5" Grid.Column="1" Foreground="#B00020" Text="{Binding FolderErrorText}" TextWrapping="Wrap" />
-                    <TextBlock Grid.Row="6" Grid.Column="1" Foreground="#B00020" Text="{Binding FolderWarningText}" TextWrapping="Wrap" />
-                    <StackPanel Grid.Row="7"
-                                Grid.Column="1"
-                                Margin="0,6,0,0"
-                                Visibility="{Binding HasFolderChoice, Converter={StaticResource BoolToVisibility}}">
-                        <TextBlock Text="설정 폴더를 여러 개 찾았습니다. 다른 폴더를 쓰려면 고르세요" />
-                        <ComboBox x:Name="FolderList"
+            <TabControl x:Name="Pages" Margin="0,4,0,0">
+                <TabItem Header="CSP 연결" Padding="12,4">
+                    <StackPanel Margin="8,4">
+                        <GroupBox Header="CSP 상태" Padding="12">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="100" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                </Grid.RowDefinitions>
+                                <TextBlock Grid.Row="0" Grid.Column="0" Margin="0,6,0,0" Text="설치 위치" />
+                                <TextBlock Grid.Row="0" Grid.Column="1" Margin="0,6,0,0" Text="{Binding PathText}" TextWrapping="Wrap" />
+                                <Button Grid.Row="0"
+                                        Grid.Column="2"
+                                        Margin="8,0,0,0"
+                                        Padding="10,2"
+                                        VerticalAlignment="Top"
+                                        AutomationProperties.Name="CSP 실행 파일 직접 지정"
+                                        Click="OnChooseExeClick"
+                                        Content="직접 지정..."
+                                        IsEnabled="{Binding CanDetect}" />
+                                <TextBlock Grid.Row="1" Grid.Column="1" Foreground="#B00020" Text="{Binding ExeErrorText}" TextWrapping="Wrap" />
+                                <TextBlock Grid.Row="2" Grid.Column="0" Margin="0,6,0,0" Text="버전" />
+                                <TextBlock Grid.Row="2" Grid.Column="1" Margin="0,6,0,0" Text="{Binding VersionText}" TextWrapping="Wrap" />
+                                <TextBlock Grid.Row="3" Grid.Column="1" Foreground="#B00020" Text="{Binding WarningText}" TextWrapping="Wrap" />
+                                <TextBlock Grid.Row="4" Grid.Column="0" Margin="0,6,0,0" Text="설정 폴더" />
+                                <TextBlock Grid.Row="4" Grid.Column="1" Margin="0,6,0,0" Text="{Binding FolderText}" TextWrapping="Wrap" />
+                                <Button Grid.Row="4"
+                                        Grid.Column="2"
+                                        Margin="8,0,0,0"
+                                        Padding="10,2"
+                                        VerticalAlignment="Top"
+                                        AutomationProperties.Name="CSP 설정 폴더 직접 지정"
+                                        Click="OnChooseFolderClick"
+                                        Content="직접 지정..."
+                                        IsEnabled="{Binding CanDetect}" />
+                                <TextBlock Grid.Row="5" Grid.Column="1" Foreground="#B00020" Text="{Binding FolderErrorText}" TextWrapping="Wrap" />
+                                <TextBlock Grid.Row="6" Grid.Column="1" Foreground="#B00020" Text="{Binding FolderWarningText}" TextWrapping="Wrap" />
+                                <StackPanel Grid.Row="7"
+                                            Grid.Column="1"
+                                            Margin="0,6,0,0"
+                                            Visibility="{Binding HasFolderChoice, Converter={StaticResource BoolToVisibility}}">
+                                    <TextBlock Text="설정 폴더를 여러 개 찾았습니다. 다른 폴더를 쓰려면 고르세요" />
+                                    <ComboBox x:Name="FolderList"
+                                              Margin="0,4,0,0"
+                                              AutomationProperties.Name="사용할 설정 폴더"
+                                              DisplayMemberPath="FolderPath"
+                                              IsEnabled="{Binding CanDetect}"
+                                              ItemsSource="{Binding Folders}"
+                                              SelectedItem="{Binding SelectedFolder}" />
+                                </StackPanel>
+                                <TextBlock Grid.Row="8" Grid.Column="0" Margin="0,6,0,0" Text="기본 단축키" />
+                                <TextBlock Grid.Row="8" Grid.Column="1" Margin="0,6,0,0" Text="{Binding PresetText}" TextWrapping="Wrap" />
+                                <StackPanel Grid.Row="9"
+                                            Grid.Column="1"
+                                            Margin="0,12,0,0"
+                                            Orientation="Horizontal">
+                                    <Button Padding="10,2"
+                                            Click="OnDetectAgainClick"
+                                            Content="다시 찾기"
+                                            IsEnabled="{Binding CanDetect}" />
+                                    <Button Margin="8,0,0,0"
+                                            Padding="10,2"
+                                            Click="OnDetectAutomaticallyClick"
+                                            Content="자동으로 찾기"
+                                            IsEnabled="{Binding CanClearManual}"
+                                            ToolTip="직접 지정을 취소하고 자동으로 찾습니다"
+                                            ToolTipService.ShowOnDisabled="True" />
+                                    <Button x:Name="SetupButton"
+                                            Margin="8,0,0,0"
+                                            Padding="10,2"
+                                            Click="OnSetupClick"
+                                            Content="기준 키 지정..."
+                                            ToolTipService.ShowOnDisabled="True" />
+                                </StackPanel>
+                            </Grid>
+                        </GroupBox>
+                        <GroupBox x:Name="SendTestArea"
                                   Margin="0,4,0,0"
-                                  AutomationProperties.Name="사용할 설정 폴더"
-                                  DisplayMemberPath="FolderPath"
-                                  IsEnabled="{Binding CanDetect}"
-                                  ItemsSource="{Binding Folders}"
-                                  SelectedItem="{Binding SelectedFolder}" />
+                                  Header="키 전송 시험"
+                                  Padding="12">
+                            <StackPanel>
+                                <TextBlock Text="도구 목록에서 고른 서브툴로 시험합니다. 버튼을 누른 뒤 30초 안에 CSP 창으로 바꾸면 1초 뒤에 키를 보냅니다. 보내는 동안 Ctrl, Alt, 마우스 버튼을 누르고 있으면 도구가 바뀌지 않을 수 있습니다."
+                                           TextWrapping="Wrap" />
+                                <TextBlock Margin="0,8,0,0" Text="{Binding SelectedText}" TextWrapping="Wrap" />
+                                <StackPanel Margin="0,8,0,0" Orientation="Horizontal">
+                                    <TextBlock VerticalAlignment="Center" Text="키 사이 간격(ms)" />
+                                    <ComboBox x:Name="GapList"
+                                              Width="72"
+                                              Margin="8,0,0,0"
+                                              AutomationProperties.Name="키 사이 간격(ms)"
+                                              ItemsSource="{Binding Gaps}"
+                                              SelectedItem="{Binding GapMs}"
+                                              ToolTip="0이면 한 번에 보냅니다. 빠지는 키가 있을 때만 늘려 주세요" />
+                                    <TextBlock Margin="24,0,0,0" VerticalAlignment="Center" Text="반복 횟수(1~100)" />
+                                    <TextBox Width="48"
+                                             Margin="8,0,0,0"
+                                             VerticalContentAlignment="Center"
+                                             AutomationProperties.Name="반복 횟수(1~100)"
+                                             IsEnabled="{Binding CanSend}"
+                                             MaxLength="3"
+                                             Text="{Binding RepeatText, UpdateSourceTrigger=PropertyChanged}" />
+                                </StackPanel>
+                                <StackPanel Margin="0,8,0,0" Orientation="Horizontal">
+                                    <Button Padding="10,2"
+                                            Click="OnSendTestClick"
+                                            Content="시험 전송"
+                                            IsEnabled="{Binding CanSend}" />
+                                    <Button Margin="8,0,0,0"
+                                            Padding="10,2"
+                                            AutomationProperties.Name="시험 전송 취소"
+                                            Click="OnCancelSendTestClick"
+                                            Content="취소"
+                                            IsEnabled="{Binding CanCancel}" />
+                                    <Button Margin="8,0,0,0"
+                                            Padding="10,2"
+                                            Click="OnOpenLogFolderClick"
+                                            Content="로그 폴더 열기" />
+                                </StackPanel>
+                                <TextBlock Margin="0,8,0,0"
+                                           AutomationProperties.LiveSetting="Polite"
+                                           Text="{Binding StatusText}"
+                                           TextWrapping="Wrap" />
+                            </StackPanel>
+                        </GroupBox>
                     </StackPanel>
-                    <TextBlock Grid.Row="8" Grid.Column="0" Margin="0,6,0,0" Text="기본 단축키" />
-                    <TextBlock Grid.Row="8" Grid.Column="1" Margin="0,6,0,0" Text="{Binding PresetText}" TextWrapping="Wrap" />
-                    <StackPanel Grid.Row="9"
-                                Grid.Column="1"
-                                Margin="0,12,0,0"
-                                Orientation="Horizontal">
-                        <Button Padding="10,2"
-                                Click="OnDetectAgainClick"
-                                Content="다시 찾기"
-                                IsEnabled="{Binding CanDetect}" />
-                        <Button Margin="8,0,0,0"
-                                Padding="10,2"
-                                Click="OnDetectAutomaticallyClick"
-                                Content="자동으로 찾기"
-                                IsEnabled="{Binding CanClearManual}"
-                                ToolTip="직접 지정을 취소하고 자동으로 찾습니다"
-                                ToolTipService.ShowOnDisabled="True" />
-                        <Button x:Name="SetupButton"
-                                Margin="8,0,0,0"
-                                Padding="10,2"
-                                Click="OnSetupClick"
-                                Content="기준 키 지정..."
-                                ToolTipService.ShowOnDisabled="True" />
+                </TabItem>
+                <TabItem Header="슬롯" Padding="12,4">
+                    <StackPanel x:Name="SlotArea" Margin="16">
+                        <TextBlock Text="CSP에서 쓸 슬롯 키를 정합니다. 칸을 누른 뒤 쓸 키를 누르세요. Esc나 Tab을 누르면 취소합니다."
+                                   TextWrapping="Wrap" />
+                        <TextBlock Margin="0,4,0,0"
+                                   Text="앱은 여기에서 정한 키만 받습니다. CSP에서 이미 쓰는 키인지는 아직 확인하지 않으니, CSP에서 비어 있는 키로 정해 주세요."
+                                   TextWrapping="Wrap" />
+                        <ItemsControl Margin="0,8,0,0" Focusable="False" ItemsSource="{Binding Slots}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Grid Margin="0,10,0,0">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="64" />
+                                            <ColumnDefinition Width="120" />
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="*" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock VerticalAlignment="Center" Text="{Binding Title}" />
+                                        <Button Grid.Column="1"
+                                                Padding="10,4"
+                                                AutomationProperties.Name="{Binding KeyInputName}"
+                                                Click="OnSlotKeyClick"
+                                                Content="{Binding KeyText}"
+                                                LostKeyboardFocus="OnSlotKeyLostFocus"
+                                                PreviewKeyDown="OnSlotKeyDown" />
+                                        <Button Grid.Column="2"
+                                                Margin="8,0,0,0"
+                                                Padding="10,4"
+                                                AutomationProperties.Name="{Binding ClearName}"
+                                                Click="OnClearSlotKeyClick"
+                                                Content="지우기"
+                                                IsEnabled="{Binding CanClear}" />
+                                        <StackPanel Grid.Column="3" Margin="12,0,0,0" VerticalAlignment="Center">
+                                            <TextBlock AutomationProperties.LiveSetting="Polite"
+                                                       Foreground="#B00020"
+                                                       Style="{StaticResource HiddenWhenEmpty}"
+                                                       Text="{Binding ProblemText}"
+                                                       TextWrapping="Wrap" />
+                                            <TextBlock Style="{StaticResource HiddenWhenEmpty}" Text="{Binding NoticeText}" TextWrapping="Wrap" />
+                                        </StackPanel>
+                                    </Grid>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
                     </StackPanel>
-                </Grid>
-            </GroupBox>
-            <GroupBox x:Name="SendTestArea"
-                      Margin="0,16,0,0"
-                      Header="키 전송 시험"
-                      Padding="12">
-                <StackPanel>
-                    <TextBlock Text="도구 목록에서 고른 서브툴로 시험합니다. 버튼을 누른 뒤 30초 안에 CSP 창으로 바꾸면 1초 뒤에 키를 보냅니다. 보내는 동안 Ctrl, Alt, 마우스 버튼을 누르고 있으면 도구가 바뀌지 않을 수 있습니다."
-                               TextWrapping="Wrap" />
-                    <TextBlock Margin="0,8,0,0" Text="{Binding SelectedText}" TextWrapping="Wrap" />
-                    <StackPanel Margin="0,8,0,0" Orientation="Horizontal">
-                        <TextBlock VerticalAlignment="Center" Text="키 사이 간격(ms)" />
-                        <ComboBox x:Name="GapList"
-                                  Width="72"
-                                  Margin="8,0,0,0"
-                                  AutomationProperties.Name="키 사이 간격(ms)"
-                                  ItemsSource="{Binding Gaps}"
-                                  SelectedItem="{Binding GapMs}"
-                                  ToolTip="0이면 한 번에 보냅니다. 빠지는 키가 있을 때만 늘려 주세요" />
-                        <TextBlock Margin="24,0,0,0" VerticalAlignment="Center" Text="반복 횟수(1~100)" />
-                        <TextBox Width="48"
-                                 Margin="8,0,0,0"
-                                 VerticalContentAlignment="Center"
-                                 AutomationProperties.Name="반복 횟수(1~100)"
-                                 IsEnabled="{Binding CanSend}"
-                                 MaxLength="3"
-                                 Text="{Binding RepeatText, UpdateSourceTrigger=PropertyChanged}" />
-                    </StackPanel>
-                    <StackPanel Margin="0,8,0,0" Orientation="Horizontal">
-                        <Button Padding="10,2"
-                                Click="OnSendTestClick"
-                                Content="시험 전송"
-                                IsEnabled="{Binding CanSend}" />
-                        <Button Margin="8,0,0,0"
-                                Padding="10,2"
-                                AutomationProperties.Name="시험 전송 취소"
-                                Click="OnCancelSendTestClick"
-                                Content="취소"
-                                IsEnabled="{Binding CanCancel}" />
-                        <Button Margin="8,0,0,0"
-                                Padding="10,2"
-                                Click="OnOpenLogFolderClick"
-                                Content="로그 폴더 열기" />
-                    </StackPanel>
-                    <TextBlock Margin="0,8,0,0"
-                               AutomationProperties.LiveSetting="Polite"
-                               Text="{Binding StatusText}"
-                               TextWrapping="Wrap" />
-                </StackPanel>
-            </GroupBox>
+                </TabItem>
+            </TabControl>
         </StackPanel>
         <GroupBox x:Name="ToolArea"
                   Grid.Column="1"
