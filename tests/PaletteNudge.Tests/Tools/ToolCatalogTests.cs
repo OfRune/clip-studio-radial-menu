@@ -1,4 +1,5 @@
 using System.IO;
+using PaletteNudge.Csp;
 using PaletteNudge.Logging;
 using PaletteNudge.Tools;
 
@@ -16,10 +17,17 @@ public sealed class ToolCatalogTests : IDisposable
         _log = new LogService(Path.Combine(_root, "logs"));
         _catalog = new ToolCatalog(_log);
         _view = new ToolListViewModel(_catalog);
+        Directory.CreateDirectory(Path.GetDirectoryName(FilePath)!);
+        Directory.CreateDirectory(Path.GetDirectoryName(MenuPath)!);
         FakeToolFile.CreatePens(FilePath);
+        FakeToolFile.CreateMenu(MenuPath, ("0", 0), ("1", 4));
     }
 
-    private string FilePath => Path.Combine(_root, "EditImageTool.todb");
+    private string Folder => Path.Combine(_root, "settings");
+
+    private string FilePath => CspSettingsFolder.ToolFilePathIn(Folder);
+
+    private string MenuPath => CspSettingsFolder.MenuShortcutPathIn(Folder);
 
     public void Dispose()
     {
@@ -32,7 +40,7 @@ public sealed class ToolCatalogTests : IDisposable
     {
         Assert.Equal("아직 읽지 않았습니다", _view.LastReadText);
 
-        await _catalog.UseFileAsync(FilePath);
+        await _catalog.UseFolderAsync(Folder);
 
         Assert.Single(_view.Tools);
         Assert.Equal("", _view.ErrorText);
@@ -44,21 +52,24 @@ public sealed class ToolCatalogTests : IDisposable
     [Fact]
     public async Task 수정_시각이_바뀌었을_때만_다시_읽는다()
     {
-        await _catalog.UseFileAsync(FilePath);
+        await _catalog.UseFolderAsync(Folder);
         var first = _catalog.Tools;
+        var shown = _view.Tools;
 
         await _catalog.ReloadIfChangedAsync();
         Assert.Same(first, _catalog.Tools);
+        Assert.Same(shown, _view.Tools);
 
         RenameTool("새 펜");
         await _catalog.ReloadIfChangedAsync();
         Assert.Equal("새 펜", _catalog.Tools[0].Name);
+        Assert.Equal("새 펜", _view.Tools[0].Name);
     }
 
     [Fact]
     public async Task 사용자가_요청하면_바뀌지_않았어도_다시_읽는다()
     {
-        await _catalog.UseFileAsync(FilePath);
+        await _catalog.UseFolderAsync(Folder);
         var first = _catalog.Tools;
 
         await _catalog.ReloadAsync();
@@ -69,7 +80,7 @@ public sealed class ToolCatalogTests : IDisposable
     [Fact]
     public async Task 읽지_못하면_알리고_앞의_목록을_남기며_읽을_수_있게_되면_되살린다()
     {
-        await _catalog.UseFileAsync(FilePath);
+        await _catalog.UseFolderAsync(Folder);
         var moved = FilePath + ".moved";
         File.Move(FilePath, moved);
 
@@ -89,9 +100,9 @@ public sealed class ToolCatalogTests : IDisposable
     [Fact]
     public async Task 쓸_수_있는_파일이_없으면_알리고_목록을_비운다()
     {
-        await _catalog.UseFileAsync(FilePath);
+        await _catalog.UseFolderAsync(Folder);
 
-        await _catalog.UseFileAsync(null);
+        await _catalog.UseFolderAsync(null);
 
         Assert.Equal("CSP의 도구 정보를 읽지 못했습니다", _view.ErrorText);
         Assert.Empty(_view.Tools);
@@ -101,14 +112,44 @@ public sealed class ToolCatalogTests : IDisposable
     [Fact]
     public async Task 읽는_동안_파일이_바뀌면_나중에_정한_파일의_결과만_쓴다()
     {
-        var other = Path.Combine(_root, "other.todb");
-        File.Copy(FilePath, other);
+        var other = Path.Combine(_root, "other");
+        Directory.CreateDirectory(Path.Combine(other, "Tool"));
+        File.Copy(FilePath, CspSettingsFolder.ToolFilePathIn(other));
         RenameTool("앞의 펜");
 
-        await Task.WhenAll(_catalog.UseFileAsync(FilePath), _catalog.UseFileAsync(other));
+        await Task.WhenAll(_catalog.UseFolderAsync(Folder), _catalog.UseFolderAsync(other));
 
         Assert.Equal("펜", _catalog.Tools[0].Name);
-        Assert.Single(ReadLog());
+        Assert.Single(ReadLog(), line => line.Contains("\"kind\":\"read\""));
+    }
+
+    [Fact]
+    public async Task 메뉴_단축키가_기준_키와_겹치게_바뀌면_다시_읽고_키_순서를_막는다()
+    {
+        await _catalog.UseFolderAsync(Folder);
+        // 수정키가 붙은 단축키는 겹치지 않는다
+        Assert.Equal("1", _view.Tools[0].Children[0].Children[1].Detail);
+
+        FakeToolFile.Execute(MenuPath, "UPDATE shortcutmenu SET modifier = 0");
+        File.SetLastWriteTimeUtc(MenuPath, File.GetLastWriteTimeUtc(MenuPath).AddSeconds(1));
+        await _catalog.ReloadIfChangedAsync();
+
+        Assert.All(_view.Tools[0].Children[0].Children, subTool => Assert.Null(subTool.Keys));
+        Assert.Contains("메뉴 명령", _view.Tools[0].Children[0].Detail);
+    }
+
+    [Theory]
+    [InlineData("DROP TABLE shortcutmenu")]
+    [InlineData("DELETE FROM shortcutmenu")]
+    public async Task 메뉴_단축키를_알_수_없으면_목록은_보이고_확인하지_못했다고_알린다(string sql)
+    {
+        FakeToolFile.Execute(MenuPath, sql);
+
+        await _catalog.UseFolderAsync(Folder);
+
+        Assert.Equal("1", _view.Tools[0].Children[0].Children[1].Detail);
+        Assert.Contains("메뉴 단축키를 읽지 못해", _view.ErrorText);
+        Assert.Contains(ReadLog(), line => line.Contains("MenuShortcutReader"));
     }
 
     private void RenameTool(string name)

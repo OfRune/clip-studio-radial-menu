@@ -6,26 +6,41 @@ namespace PaletteNudge.Tools;
 internal sealed class ToolListViewModel : INotifyPropertyChanged
 {
     private readonly ToolCatalog _catalog;
+    private IReadOnlyList<Tool> _shownTools = [];
 
     public ToolListViewModel(ToolCatalog catalog)
     {
         _catalog = catalog;
-        // 이름이 비어 있으면 모든 속성이 바뀐 것으로 본다
-        catalog.Changed += (_, _) => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(string.Empty));
+        catalog.Changed += (_, _) => Update();
     }
 
     public event PropertyChangedEventHandler? PropertyChanged;
 
-    public IReadOnlyList<Tool> Tools => _catalog.Tools;
+    public IReadOnlyList<ToolTreeItem> Tools { get; private set; } = [];
 
     public bool CanReload => !_catalog.IsReading;
 
     public string ErrorText => _catalog switch
     {
+        { HasFailed: false, LastReadAt: not null, MenuKeys: null } =>
+            "CSP의 메뉴 단축키를 읽지 못해, 기준 키가 메뉴 명령이나 자동 동작과 겹치는지 확인하지 못했습니다",
         { HasFailed: false } => "",
         { Tools.Count: 0 } => "CSP의 도구 정보를 읽지 못했습니다",
         _ => "CSP의 도구 정보를 읽지 못했습니다. 앞서 읽은 목록을 보여 줍니다",
     };
 
     public string LastReadText => _catalog.LastReadAt is { } time ? $"마지막으로 읽은 시각: {time:yyyy-MM-dd HH:mm:ss}" : "아직 읽지 않았습니다";
+
+    private void Update()
+    {
+        // 목록을 새로 만들면 펼친 항목이 접히므로, 읽는 중이거나 실패했을 때는 그대로 둔다
+        if (_shownTools != _catalog.Tools)
+        {
+            _shownTools = _catalog.Tools;
+            Tools = ToolTreeItem.CreateAll(_shownTools, _catalog.MenuKeys);
+        }
+
+        // 이름이 비어 있으면 모든 속성이 바뀐 것으로 본다
+        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(string.Empty));
+    }
 }

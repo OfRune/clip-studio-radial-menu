@@ -1,7 +1,6 @@
 <Window x:Class="PaletteNudge.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        xmlns:tools="clr-namespace:PaletteNudge.Tools"
         Title="paletteNudge"
         Width="1200"
         Height="640"
@@ -105,17 +104,11 @@
                       Header="키 전송 시험"
                       Padding="12">
                 <StackPanel>
-                    <TextBlock Text="펜 그룹의 DOT PEN에 단축키 1을 지정한 상태에서 시험합니다. 버튼을 누른 뒤 30초 안에 CSP 창으로 바꾸면 1초 뒤에 키를 한 번 보냅니다."
+                    <TextBlock Text="도구 목록에서 고른 서브툴로 시험합니다. 버튼을 누른 뒤 30초 안에 CSP 창으로 바꾸면 1초 뒤에 키를 한 번 보냅니다."
                                TextWrapping="Wrap" />
+                    <TextBlock Margin="0,8,0,0" Text="{Binding SelectedText}" TextWrapping="Wrap" />
                     <StackPanel Margin="0,8,0,0" Orientation="Horizontal">
-                        <ComboBox Width="260"
-                                  AutomationProperties.Name="보낼 키 순서"
-                                  DisplayMemberPath="Name"
-                                  IsEnabled="{Binding CanSend}"
-                                  ItemsSource="{Binding Sequences}"
-                                  SelectedItem="{Binding Selected}" />
-                        <Button Margin="8,0,0,0"
-                                Padding="10,2"
+                        <Button Padding="10,2"
                                 Click="OnSendTestClick"
                                 Content="시험 전송"
                                 IsEnabled="{Binding CanSend}" />
@@ -155,22 +148,21 @@
                 <TreeView x:Name="ToolTree"
                           Margin="0,8,0,0"
                           AutomationProperties.Name="도구, 그룹, 서브툴 목록"
-                          ItemsSource="{Binding Tools}">
-                    <TreeView.Resources>
-                        <HierarchicalDataTemplate DataType="{x:Type tools:Tool}" ItemsSource="{Binding Groups}">
-                            <TextBlock Text="{Binding Name}" />
+                          ItemsSource="{Binding Tools}"
+                          SelectedItemChanged="OnToolSelected">
+                    <TreeView.ItemTemplate>
+                        <HierarchicalDataTemplate ItemsSource="{Binding Children}">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="{Binding Name}" />
+                                <!-- 색을 정하면 고른 줄의 배경에 묻히므로 글자색은 그대로 두고 옅게만 한다 -->
+                                <TextBlock Margin="12,0,0,0" Opacity="0.85" Text="{Binding Detail}" />
+                            </StackPanel>
                         </HierarchicalDataTemplate>
-                        <HierarchicalDataTemplate DataType="{x:Type tools:SubToolGroup}" ItemsSource="{Binding SubTools}">
-                            <TextBlock Text="{Binding Name}" />
-                        </HierarchicalDataTemplate>
-                        <DataTemplate DataType="{x:Type tools:SubTool}">
-                            <TextBlock Text="{Binding Name}" />
-                        </DataTemplate>
-                    </TreeView.Resources>
+                    </TreeView.ItemTemplate>
                     <TreeView.ItemContainerStyle>
                         <!-- 레코드의 긴 문자열 대신 이름을 화면 읽기 프로그램에 알린다 -->
                         <Style TargetType="TreeViewItem">
-                            <Setter Property="AutomationProperties.Name" Value="{Binding Name}" />
+                            <Setter Property="AutomationProperties.Name" Value="{Binding FullText}" />
                         </Style>
                     </TreeView.ItemContainerStyle>
                 </TreeView>

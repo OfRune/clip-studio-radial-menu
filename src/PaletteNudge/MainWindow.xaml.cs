@@ -57,7 +57,7 @@ public partial class MainWindow : Window
     {
         if (_cspStatus.CanDetect)
         {
-            await _tools.UseFileAsync(_cspStatus.CanReadTools ? _cspStatus.SelectedFolder?.ToolFilePath : null);
+            await _tools.UseFolderAsync(_cspStatus.CanReadTools ? _cspStatus.SelectedFolder?.FolderPath : null);
         }
     }
 
@@ -115,6 +115,9 @@ public partial class MainWindow : Window
             MessageBox.Show(this, $"로그 폴더를 열지 못했습니다.\n{_log.Folder}\n{error.Message}", Title);
         }
     }
+
+    private void OnToolSelected(object sender, RoutedPropertyChangedEventArgs<object> e) =>
+        _sendTest.Select((e.NewValue as ToolTreeItem)?.Keys);
 
     private async void OnReloadToolsClick(object sender, RoutedEventArgs e) => await _tools.ReloadAsync();
 

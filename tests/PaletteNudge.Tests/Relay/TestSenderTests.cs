@@ -6,7 +6,7 @@ namespace PaletteNudge.Tests.Relay;
 
 public sealed class TestSenderTests : IDisposable
 {
-    private static readonly KeySequence Keys = KeySequence.Samples[1];
+    private static readonly KeySequence Keys = new("리얼 G 펜", ['1', KeySequence.Period, KeySequence.Period]);
 
     private readonly string _root = Directory.CreateTempSubdirectory("paletteNudge-test-").FullName;
     private readonly LogService _log;
@@ -72,20 +72,27 @@ public sealed class TestSenderTests : IDisposable
     {
         var sendable = new List<bool>();
         var viewModel = new SendTestViewModel(Create(isActive: () => true), _log);
-        viewModel.PropertyChanged += (_, _) => sendable.Add(viewModel.CanSend);
+        await viewModel.SendAsync();
+        Assert.Empty(_sent);
+        Assert.False(viewModel.CanSend);
 
+        viewModel.Select(Keys);
+        Assert.Equal("보낼 키: 1 . .  →  리얼 G 펜", viewModel.SelectedText);
+        viewModel.PropertyChanged += (_, _) => sendable.Add(viewModel.CanSend);
         await viewModel.SendAsync();
 
         Assert.False(sendable[0]);
         Assert.True(viewModel.CanSend);
         Assert.StartsWith("보냈습니다", viewModel.StatusText);
-        Assert.Equal(KeySequence.Samples[0], Assert.Single(_sent).Keys);
+        Assert.Equal(Keys, Assert.Single(_sent).Keys);
     }
 
     [Fact]
     public async Task 시간이_지나_보내지_않으면_로그에_남긴다()
     {
-        await new SendTestViewModel(Create(isActive: () => false), _log).SendAsync();
+        var viewModel = new SendTestViewModel(Create(isActive: () => false), _log);
+        viewModel.Select(Keys);
+        await viewModel.SendAsync();
 
         _log.Dispose();
         Assert.Contains("\"kind\":\"skip\"", File.ReadAllText(Assert.Single(Directory.GetFiles(_root))));
