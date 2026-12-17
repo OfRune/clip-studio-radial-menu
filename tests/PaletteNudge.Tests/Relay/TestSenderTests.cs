@@ -90,6 +90,35 @@ public sealed class TestSenderTests : IDisposable
     }
 
     [Fact]
+    public async Task 반복하는_사이에_다른_창으로_바뀌면_그_창에_보내지_않는다()
+    {
+        var keysSent = 0;
+        var isActive = true;
+        var relay = new RelayService(
+            () => isActive,
+            _ =>
+            {
+                keysSent++;
+                return null;
+            },
+            _ => Task.CompletedTask,
+            _log);
+        var sender = new TestSender(
+            () => isActive,
+            keys => relay.SendAsync(keys, TestSender.Source),
+            () => _now,
+            time =>
+            {
+                _now += time;
+                isActive = time != TestSender.RepeatInterval;
+                return Task.CompletedTask;
+            });
+
+        Assert.Equal(SendResult.NotActive, await SendAsync(sender, count: 10));
+        Assert.Equal(1, keysSent);
+    }
+
+    [Fact]
     public async Task 기다리는_중에_취소하면_보내지_않는다()
     {
         using var cancel = new CancellationTokenSource();

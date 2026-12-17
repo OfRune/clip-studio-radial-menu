@@ -56,6 +56,7 @@ internal sealed class TestSender(
                 return SendResult.Canceled;
             }
 
+            // 기다리는 사이 다른 창으로 바뀌었는지는 send가 보내기 바로 전에 확인한다(RelayService)
             var result = await send(sequence);
             if (result != SendResult.Sent)
             {
