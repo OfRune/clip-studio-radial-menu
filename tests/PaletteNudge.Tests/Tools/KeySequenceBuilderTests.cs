@@ -87,6 +87,17 @@ public class KeySequenceBuilderTests
     }
 
     [Fact]
+    public void 기준_키가_메뉴_명령과_겹치면_쓰지_않는다()
+    {
+        var group = Group(("a", Key1), ("b", 0));
+        BaseResult FindBase(params string[] menuKeys) =>
+            new KeySequenceBuilder([new Tool("T", "도구", [group])], menuKeys.ToHashSet()).FindBase(group);
+
+        Assert.Contains("메뉴 명령", FindBase("1").Problem);
+        Assert.NotNull(FindBase("2", "F1").Base);
+    }
+
+    [Fact]
     public void 목록에_없는_서브툴이면_이유를_돌려준다()
     {
         var result = Build("없음", Group(("a", Key1)));
@@ -119,13 +130,14 @@ public class KeySequenceBuilderTests
     public void 목록에_기준_서브툴과_키_순서를_보이고_추정_값이면_표시한다()
     {
         var items = ToolTreeItem.CreateAll(
-            [new Tool("T", "펜", [Group(("a", 0), ("b", Key1)), Group(("c", Key2), ("d", 0)), Group(("e", 0))])]);
+            [new Tool("T", "펜", [Group(("a", 0), ("b", Key1)), Group(("c", Key2), ("d", 0)), Group(("e", 0))])],
+            menuKeys: null);
 
         var groups = Assert.Single(items).Children;
         Assert.Equal(["기준 2번째 b, 키 1", "기준 1번째 c, 키 2(추정)", "기준 키 없음"], groups.Select(group => group.Detail));
         Assert.Equal(["1 .", "1"], groups[0].Children.Select(subTool => subTool.Detail));
         Assert.Equal(["2 (추정)", "2 . (추정)"], groups[1].Children.Select(subTool => subTool.Detail));
-        Assert.Null(Assert.Single(groups[2].Children).Keys);
+        Assert.Equal(("기준 키 없음", null), (groups[2].Children[0].Detail, groups[2].Children[0].Keys));
         Assert.Equal("d, 2 . (추정)", groups[1].Children[1].FullText);
     }
 
@@ -134,5 +146,5 @@ public class KeySequenceBuilderTests
         new("G", "그룹", subTools.Select(subTool => new SubTool(subTool.Name, subTool.Name, subTool.Key)).ToList());
 
     private static SequenceResult Build(string target, params SubToolGroup[] groups) =>
-        new KeySequenceBuilder([new Tool("T", "도구", groups)]).Build(target);
+        new KeySequenceBuilder([new Tool("T", "도구", groups)], menuKeys: null).Build(target);
 }

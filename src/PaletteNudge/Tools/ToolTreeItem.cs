@@ -3,16 +3,16 @@ using PaletteNudge.Relay;
 namespace PaletteNudge.Tools;
 
 /// <summary>도구 목록의 한 줄.</summary>
-/// <param name="Detail">이름 옆에 보일 내용. 그룹은 기준 서브툴, 서브툴은 키 순서다.</param>
+/// <param name="Detail">이름 옆에 보일 내용. 그룹은 기준 서브툴, 서브툴은 키 순서다. 쓸 수 없으면 그 이유다.</param>
 /// <param name="Keys">서브툴을 고르는 키 순서. 서브툴이 아니거나 만들 수 없으면 null.</param>
 internal sealed record ToolTreeItem(string Name, string Detail, IReadOnlyList<ToolTreeItem> Children, KeySequence? Keys = null)
 {
     /// <summary>화면 읽기 프로그램에 알릴 이름.</summary>
     public string FullText => Detail == "" ? Name : $"{Name}, {Detail}";
 
-    public static List<ToolTreeItem> CreateAll(IReadOnlyList<Tool> tools)
+    public static List<ToolTreeItem> CreateAll(IReadOnlyList<Tool> tools, IReadOnlySet<string>? menuKeys)
     {
-        var builder = new KeySequenceBuilder(tools);
+        var builder = new KeySequenceBuilder(tools, menuKeys);
         return tools
             .Select(tool => new ToolTreeItem(tool.Name, "", tool.Groups.Select(group => Create(group, builder)).ToList()))
             .ToList();
@@ -31,7 +31,7 @@ internal sealed record ToolTreeItem(string Name, string Detail, IReadOnlyList<To
         subTool.Name,
         result switch
         {
-            { Keys: null } => "",
+            { Keys: null } => result.Problem,
             { Base.Key.IsConfirmed: false } => $"{result.Keys.KeysText} (추정)",
             _ => result.Keys.KeysText,
         },

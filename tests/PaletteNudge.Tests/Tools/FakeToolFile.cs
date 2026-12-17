@@ -21,6 +21,16 @@ internal static class FakeToolFile
         AddNode(path, 8, "사인펜");
     }
 
+    /// <summary>메뉴 단축키 파일을 만든다. 수정키는 CSP의 비트 값(Ctrl이 4)이고 없으면 0이다.</summary>
+    public static void CreateMenu(string path, params (string Key, int Modifier)[] shortcuts)
+    {
+        Execute(path, "CREATE TABLE shortcutmenu(menucommandtype TEXT, menucommand TEXT, shortcut TEXT, modifier INTEGER)");
+        foreach (var (key, modifier) in shortcuts)
+        {
+            Execute(path, $"INSERT INTO shortcutmenu VALUES ('advancedcommand', 'command', '{key}', {modifier})");
+        }
+    }
+
     public static void Create(string path) => Execute(
         path,
         $"""

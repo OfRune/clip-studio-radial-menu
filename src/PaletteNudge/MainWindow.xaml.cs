@@ -57,7 +57,7 @@ public partial class MainWindow : Window
     {
         if (_cspStatus.CanDetect)
         {
-            await _tools.UseFileAsync(_cspStatus.CanReadTools ? _cspStatus.SelectedFolder?.ToolFilePath : null);
+            await _tools.UseFolderAsync(_cspStatus.CanReadTools ? _cspStatus.SelectedFolder?.FolderPath : null);
         }
     }
 

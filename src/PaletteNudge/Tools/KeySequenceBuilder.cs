@@ -20,9 +20,12 @@ internal sealed class KeySequenceBuilder
 {
     private readonly List<SubToolGroup> _groups;
     private readonly HashSet<int> _sharedKeys;
+    private readonly IReadOnlySet<string>? _menuKeys;
 
-    public KeySequenceBuilder(IReadOnlyList<Tool> tools)
+    /// <param name="menuKeys">메뉴 명령과 자동 동작이 수정키 없이 쓰는 키의 이름. 모르면 null이고 겹침을 확인하지 않는다.</param>
+    public KeySequenceBuilder(IReadOnlyList<Tool> tools, IReadOnlySet<string>? menuKeys)
     {
+        _menuKeys = menuKeys;
         _groups = tools.SelectMany(tool => tool.Groups).ToList();
         _sharedKeys = _groups
             .SelectMany(group => group.SubTools)
@@ -44,8 +47,13 @@ internal sealed class KeySequenceBuilder
         }
 
         // 같은 키를 여러 서브툴이 가지면 누를 때마다 번갈아 선택되어 시작 위치를 알 수 없다
-        return _sharedKeys.Contains(key.CspValue)
-            ? new BaseResult(null, $"기준 키 {key.Digit}이(가) 다른 서브툴과 겹침")
+        if (_sharedKeys.Contains(key.CspValue))
+        {
+            return new BaseResult(null, $"기준 키 {key.Digit}: 다른 서브툴과 겹침");
+        }
+
+        return _menuKeys?.Contains($"{key.Digit}") == true
+            ? new BaseResult(null, $"기준 키 {key.Digit}: 메뉴 명령이나 자동 동작과 겹침")
             : new BaseResult(new BaseSubTool(found.subTool, found.index, key), "");
     }
 

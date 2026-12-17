@@ -22,6 +22,8 @@ internal sealed class ToolListViewModel : INotifyPropertyChanged
 
     public string ErrorText => _catalog switch
     {
+        { HasFailed: false, LastReadAt: not null, MenuKeys: null } =>
+            "CSP의 메뉴 단축키를 읽지 못해, 기준 키가 메뉴 명령이나 자동 동작과 겹치는지 확인하지 못했습니다",
         { HasFailed: false } => "",
         { Tools.Count: 0 } => "CSP의 도구 정보를 읽지 못했습니다",
         _ => "CSP의 도구 정보를 읽지 못했습니다. 앞서 읽은 목록을 보여 줍니다",
@@ -35,7 +37,7 @@ internal sealed class ToolListViewModel : INotifyPropertyChanged
         if (_shownTools != _catalog.Tools)
         {
             _shownTools = _catalog.Tools;
-            Tools = ToolTreeItem.CreateAll(_shownTools);
+            Tools = ToolTreeItem.CreateAll(_shownTools, _catalog.MenuKeys);
         }
 
         // 이름이 비어 있으면 모든 속성이 바뀐 것으로 본다
