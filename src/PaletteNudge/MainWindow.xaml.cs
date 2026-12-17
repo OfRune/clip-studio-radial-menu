@@ -1,6 +1,7 @@
 using System.Windows;
 using Microsoft.Win32;
 using PaletteNudge.Csp;
+using PaletteNudge.Relay;
 
 namespace PaletteNudge;
 
@@ -9,11 +10,13 @@ public partial class MainWindow : Window
     private readonly CspLocator _cspLocator = new(new WindowsCspInstallClues());
     private readonly CspSettingsLocator _settingsLocator = CspSettingsLocator.ForCurrentUser();
     private readonly CspStatusViewModel _cspStatus = new();
+    private readonly SendTestViewModel _sendTest = new(TestSender.ForWindows());
 
     public MainWindow()
     {
         InitializeComponent();
         DataContext = _cspStatus;
+        SendTestArea.DataContext = _sendTest;
         Loaded += async (_, _) => await DetectCspAsync();
     }
 
@@ -33,6 +36,8 @@ public partial class MainWindow : Window
             _cspStatus.ShowFailure(e.Message);
         }
     }
+
+    private async void OnSendTestClick(object sender, RoutedEventArgs e) => await _sendTest.SendAsync();
 
     private async void OnDetectAgainClick(object sender, RoutedEventArgs e) => await DetectCspAsync();
 
