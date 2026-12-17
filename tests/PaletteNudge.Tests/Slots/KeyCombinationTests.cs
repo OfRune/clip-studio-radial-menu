@@ -9,6 +9,8 @@ public class KeyCombinationTests
     [InlineData("Ctrl+F13", 0x7C, "Ctrl+F13")]
     [InlineData(" alt + shift+ctrl + z ", 'Z', "Ctrl+Shift+Alt+Z")]
     [InlineData("f5", 0x74, "F5")]
+    [InlineData("z", 'Z', "Z")]
+    [InlineData("Ctrl+Z", 'Z', "Ctrl+Z")]
     [InlineData("Ctrl+0", '0', "Ctrl+0")]
     [InlineData("Shift+delete", 0x2E, "Shift+Delete")]
     [InlineData("왼쪽", 0x25, "왼쪽")]
@@ -23,6 +25,8 @@ public class KeyCombinationTests
 
     [Theory]
     [InlineData("", "마지막에 키")]
+    [InlineData(" ", "마지막에 키")]
+    [InlineData("+", "마지막에 키")]
     [InlineData("Ctrl+", "마지막에 키")]
     [InlineData("Win+A", "Ctrl, Shift, Alt만")]
     [InlineData("A+B", "Ctrl, Shift, Alt만")]
