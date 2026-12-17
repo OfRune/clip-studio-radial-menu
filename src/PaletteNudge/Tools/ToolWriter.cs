@@ -55,7 +55,7 @@ internal sealed class ToolWriter(string backupRoot, Func<bool> isCspRunning, Log
     {
         var changes = plan.Items
             .Where(item => item.IsChange)
-            .Select(item => new Change(item.Base!.SubTool.Uuid, item.Base.SubTool.ShortcutKey, item.Base.Key.CspValue))
+            .Select(item => new Change(item.Base!.SubTool.Uuid, item.Base.Key.CspValue))
             .ToList();
         log.Write("setup", new
         {
@@ -122,6 +122,7 @@ internal sealed class ToolWriter(string backupRoot, Func<bool> isCspRunning, Log
 
         var backupFile = Path.Combine(backup, Path.GetFileName(toolFile));
         string reason;
+        var hasStartedWriting = false;
         try
         {
             var before = ToolFileSnapshot.Read(backupFile);
@@ -130,7 +131,21 @@ internal sealed class ToolWriter(string backupRoot, Func<bool> isCspRunning, Log
                 return new ToolWriteResult(ToolWriteStatus.Failed, CspRunning, backup);
             }
 
-            var expected = Write(toolFile, changes);
+            Dictionary<ToolFileCell, string?> expected;
+            using (var connection = OpenForWriting(toolFile))
+            using (var transaction = connection.BeginTransaction())
+            {
+                // 여기서부터는 다른 프로그램이 파일에 쓸 수 없다. 백업하는 동안 바뀐 것이 없을 때만 고친다
+                if (!HasSameContent(toolFile, backupFile) || !PlanAgain(settingsFolder, plan).IsSameAs(plan))
+                {
+                    return PlanChanged with { BackupFolder = backup };
+                }
+
+                hasStartedWriting = true;
+                expected = Write(connection, changes);
+                transaction.Commit();
+            }
+
             if (IsAsExpected(ToolFileSnapshot.Read(toolFile).DifferencesFrom(before), expected))
             {
                 return new ToolWriteResult(ToolWriteStatus.Applied, BackupFolder: backup);
@@ -139,16 +154,16 @@ internal sealed class ToolWriter(string backupRoot, Func<bool> isCspRunning, Log
             reason = "의도하지 않은 값이 바뀌어 고치기 전으로 되돌렸습니다";
             log.Write("error", new { call = "ToolWriter.Verify", code = "UnexpectedChange" });
         }
-        catch (PlanOutdatedException)
-        {
-            // 아직 아무것도 적지 않았다. 파일을 되돌리면 그사이 다른 곳에서 바꾼 내용이 없어진다
-            return PlanChanged with { BackupFolder = backup };
-        }
         catch (Exception e)
         {
             // 어떤 오류든 파일이 바뀐 채로 남지 않게 아래에서 확인하고 되돌린다
             reason = "도구 파일을 고치는 중 오류가 나서 고치지 않았습니다";
             log.WriteError("ToolWriter.Write", e);
+            if (!hasStartedWriting)
+            {
+                // 파일이 백업과 달라도 다른 곳에서 바꾼 것이므로 되돌리지 않는다
+                return new ToolWriteResult(ToolWriteStatus.Failed, reason, backup);
+            }
         }
 
         return RestoreIfChanged(toolFile, backupFile)
@@ -213,8 +228,7 @@ internal sealed class ToolWriter(string backupRoot, Func<bool> isCspRunning, Log
         return backup;
     }
 
-    /// <summary>트랜잭션 하나로 단축키 값을 고치고, 바뀌어야 하는 칸과 값을 돌려준다.</summary>
-    private static Dictionary<ToolFileCell, string?> Write(string toolFile, List<Change> changes)
+    private static SqliteConnection OpenForWriting(string toolFile)
     {
         var options = new SqliteConnectionStringBuilder
         {
@@ -223,45 +237,34 @@ internal sealed class ToolWriter(string backupRoot, Func<bool> isCspRunning, Log
             Pooling = false,
             DefaultTimeout = 1,
         };
-        using var connection = new SqliteConnection(options.ToString());
+        var connection = new SqliteConnection(options.ToString());
         connection.Open();
-        using var transaction = connection.BeginTransaction();
+        return connection;
+    }
+
+    /// <summary>단축키 값을 고치고, 바뀌어야 하는 칸과 값을 돌려준다.</summary>
+    private static Dictionary<ToolFileCell, string?> Write(SqliteConnection connection, List<Change> changes)
+    {
         var expected = new Dictionary<ToolFileCell, string?>();
         foreach (var change in changes)
         {
-            if (Scalar(connection, "SELECT COUNT(*) FROM Node WHERE NodeShortCutKey = $new", change) is not 0L
-                || Scalar(
-                    connection,
-                    "SELECT MIN(rowid) FROM Node WHERE NodeUuid = $uuid AND IFNULL(NodeShortCutKey, 0) = $old HAVING COUNT(*) = 1",
-                    change) is not long rowId)
+            using var find = connection.CreateCommand();
+            find.CommandText = "SELECT MIN(rowid) FROM Node WHERE NodeUuid = $uuid HAVING COUNT(*) = 1";
+            find.Parameters.AddWithValue("$uuid", Convert.FromHexString(change.Uuid));
+            if (find.ExecuteScalar() is not long rowId)
             {
-                throw new PlanOutdatedException();
+                throw new InvalidDataException("고칠 서브툴을 하나로 정할 수 없습니다");
             }
 
-            Scalar(connection, "UPDATE Node SET NodeShortCutKey = $new WHERE NodeUuid = $uuid", change);
+            using var update = connection.CreateCommand();
+            update.CommandText = "UPDATE Node SET NodeShortCutKey = $key WHERE rowid = $rowId";
+            update.Parameters.AddWithValue("$key", change.NewKey);
+            update.Parameters.AddWithValue("$rowId", rowId);
+            update.ExecuteNonQuery();
             expected[new ToolFileCell("Node", rowId, "NodeShortCutKey")] = ToolFileSnapshot.ToText((long)change.NewKey);
         }
 
-        transaction.Commit();
         return expected;
-    }
-
-    private static object? Scalar(SqliteConnection connection, string sql, Change change)
-    {
-        using var command = connection.CreateCommand();
-        command.CommandText = sql;
-        foreach (var (name, value) in new (string, object)[]
-                 {
-                     ("$uuid", Convert.FromHexString(change.Uuid)), ("$old", change.OldKey), ("$new", change.NewKey),
-                 })
-        {
-            if (sql.Contains(name))
-            {
-                command.Parameters.AddWithValue(name, value);
-            }
-        }
-
-        return command.ExecuteScalar();
     }
 
     private static bool IsAsExpected(Dictionary<ToolFileCell, string?> actual, Dictionary<ToolFileCell, string?> expected) =>
@@ -303,10 +306,16 @@ internal sealed class ToolWriter(string backupRoot, Func<bool> isCspRunning, Log
     private static string JournalOf(string toolFile) => toolFile + "-journal";
 
     private static bool HasSameContent(string first, string second) =>
-        File.ReadAllBytes(first).AsSpan().SequenceEqual(File.ReadAllBytes(second));
+        ReadAll(first).AsSpan().SequenceEqual(ReadAll(second));
 
-    private sealed record Change(string Uuid, int OldKey, int NewKey);
+    /// <summary>고치려고 열어 둔 파일도 읽을 수 있게 공유를 허용한다.</summary>
+    private static byte[] ReadAll(string path)
+    {
+        using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+        var content = new byte[stream.Length];
+        stream.ReadExactly(content);
+        return content;
+    }
 
-    /// <summary>계획을 세운 뒤 도구 파일의 내용이 바뀌었다.</summary>
-    private sealed class PlanOutdatedException : Exception;
+    private sealed record Change(string Uuid, int NewKey);
 }

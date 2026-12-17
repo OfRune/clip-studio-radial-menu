@@ -133,25 +133,34 @@ public sealed class ToolWriterTests : IDisposable
         AssertUnchanged(ToolWriteStatus.Refused, "읽지 못해", plan);
     }
 
-    [Fact]
-    public void 백업하는_동안_파일이_바뀌면_고치지_않고_바뀐_내용을_그대로_둔다()
+    [Theory]
+    [InlineData("UPDATE Node SET NodeShortCutKey = 5 WHERE NodeName = '사인펜'")] // 고칠 서브툴
+    [InlineData("UPDATE Node SET NodeName = '새 이름' WHERE NodeName = '둥근 펜'")] // 고치지 않는 서브툴
+    public void 백업하는_동안_도구_파일이_바뀌면_고치지_않고_바뀐_내용을_그대로_둔다(string change)
     {
-        var calls = 0;
-        bool ChangeFileOnSecondCall()
-        {
-            if (++calls == 2)
-            {
-                FakeToolFile.Execute(ToolFile, "UPDATE Node SET NodeShortCutKey = 5 WHERE NodeName = '사인펜'");
-            }
-
-            return false;
-        }
-
-        var result = Apply(Plan(), isCspRunning: ChangeFileOnSecondCall);
+        var (result, changed) = ApplyWhileChanging(() => FakeToolFile.Execute(ToolFile, change));
 
         Assert.Equal(ToolWriteStatus.PlanChanged, result.Status);
-        var groups = ToolReader.Read(ToolFile).Tools[0].Groups;
-        Assert.Equal([0, 28, 5], groups.SelectMany(group => group.SubTools).Select(subTool => subTool.ShortcutKey));
+        Assert.Equal(changed, File.ReadAllBytes(ToolFile));
+    }
+
+    [Fact]
+    public void 백업하는_동안_메뉴가_그_키를_쓰면_고치지_않는다()
+    {
+        var (result, unchanged) = ApplyWhileChanging(
+            () => FakeToolFile.Execute(MenuFile, "UPDATE shortcutmenu SET shortcut = 'F13'"));
+
+        Assert.Equal(ToolWriteStatus.PlanChanged, result.Status);
+        Assert.Equal(unchanged, File.ReadAllBytes(ToolFile));
+    }
+
+    [Fact]
+    public void 쓰기_전에_오류가_나면_다른_곳에서_바꾼_내용을_되돌리지_않는다()
+    {
+        var (result, changed) = ApplyWhileChanging(() => File.WriteAllText(ToolFile, "데이터베이스가 아닌 파일"));
+
+        Assert.Equal(ToolWriteStatus.Failed, result.Status);
+        Assert.Equal(changed, File.ReadAllBytes(ToolFile));
     }
 
     [Fact]
@@ -208,6 +217,24 @@ public sealed class ToolWriterTests : IDisposable
 
         Assert.Equal(ToolWriteStatus.RestoreFailed, result.Status);
         Assert.Equal(original, File.ReadAllBytes(Path.Combine(result.BackupFolder!, "EditImageTool.todb")));
+    }
+
+    /// <summary>백업을 마친 뒤 고치기 직전에 <paramref name="change"/>를 하고, 그때의 도구 파일 내용도 돌려준다.</summary>
+    private (ToolWriteResult Result, byte[] Changed) ApplyWhileChanging(Action change)
+    {
+        var calls = 0;
+        byte[] changed = [];
+        var result = Apply(Plan(), isCspRunning: () =>
+        {
+            if (++calls == 2)
+            {
+                change();
+                changed = File.ReadAllBytes(ToolFile);
+            }
+
+            return false;
+        });
+        return (result, changed);
     }
 
     private void AssertUnchanged(
