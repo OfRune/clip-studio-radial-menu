@@ -1,5 +1,6 @@
 using System.Windows;
 using System.Windows.Input;
+using System.Windows.Interop;
 using System.Windows.Threading;
 using Microsoft.Win32;
 using PaletteNudge.Csp;
@@ -23,6 +24,7 @@ public partial class MainWindow : Window
     private readonly RelayService _relay;
     private readonly SendTestViewModel _sendTest;
     private readonly ToolCatalog _tools;
+    private readonly HotkeyService _hotkeys;
 
     private readonly SettingsStore _settings;
     private readonly LogService _log;
@@ -44,6 +46,15 @@ public partial class MainWindow : Window
         var slots = new SlotListViewModel(settings.Current.Slots);
         slots.Changed += (_, _) => SaveSettings(_settings.Current with { Slots = slots.ToSettings() });
         SlotArea.DataContext = slots;
+        _hotkeys = new HotkeyService(
+            (id, key) => NativeMethods.RegisterKey(new WindowInteropHelper(this).Handle, id, key),
+            id => NativeMethods.UnregisterKey(new WindowInteropHelper(this).Handle, id));
+        // 슬롯 연결은 아직 없다. 만들 때 슬롯에 연결된 키 순서를 돌려준다
+        var receiver = new SlotKeyReceiver(slots, _hotkeys, _ => null, NativeMethods.IsMouseButtonDown, _relay.SendAsync, log);
+        var watcher = new ActiveWindowWatcher(ActiveWindow.IsCsp);
+        watcher.Changed += receiver.SetCspActive;
+        Loaded += (_, _) => watcher.Start();
+        Closed += (_, _) => watcher.Stop();
         SettingsNotice.Text = settings.LoadNotice;
         if (settings.LoadNotice != "")
         {
@@ -71,6 +82,23 @@ public partial class MainWindow : Window
         permissionTimer.Tick += async (_, _) => await CheckPermissionAsync();
         Loaded += (_, _) => permissionTimer.Start();
         Closed += (_, _) => permissionTimer.Stop();
+    }
+
+    protected override void OnSourceInitialized(EventArgs e)
+    {
+        base.OnSourceInitialized(e);
+        HwndSource.FromHwnd(new WindowInteropHelper(this).Handle).AddHook(OnWindowMessage);
+    }
+
+    private nint OnWindowMessage(nint window, int message, nint wParam, nint lParam, ref bool handled)
+    {
+        if (message == NativeMethods.HotkeyMessage)
+        {
+            _hotkeys.OnMessage((int)wParam);
+            handled = true;
+        }
+
+        return 0;
     }
 
     /// <summary>CSP의 권한이 앱보다 높으면 원인과 해결 방법을 알린다(FR-008).</summary>

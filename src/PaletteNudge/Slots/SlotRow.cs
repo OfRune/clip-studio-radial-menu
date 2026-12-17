@@ -11,6 +11,7 @@ internal sealed class SlotRow(int number, int? virtualKey, Func<SlotRow, int, st
 {
     private bool _isCapturing;
     private string _problem = "";
+    private bool _isKeyTaken;
 
     public event PropertyChangedEventHandler? PropertyChanged;
 
@@ -29,15 +30,32 @@ internal sealed class SlotRow(int number, int? virtualKey, Func<SlotRow, int, st
 
     public string KeyText => _isCapturing ? "키를 누르세요" : KeyName;
 
-    /// <summary>지정하지 못한 이유.</summary>
-    public string ProblemText => _problem;
+    /// <summary>지정하지 못했거나 지정한 키를 받지 못하는 이유.</summary>
+    public string ProblemText =>
+        _problem != "" ? _problem
+        : _isKeyTaken ? "다른 프로그램이 이 키를 쓰고 있습니다"
+        : "";
 
     /// <summary>지정한 키에 대한 안내. 이유를 보이는 동안에는 숨긴다.</summary>
-    public string NoticeText => _problem == "" && VirtualKey is { } key ? SlotKeyRules.Describe(key) : "";
+    public string NoticeText => ProblemText == "" && VirtualKey is { } key ? SlotKeyRules.Describe(key) : "";
 
     public bool CanClear => VirtualKey is not null;
 
     public bool IsCapturing => _isCapturing;
+
+    /// <summary>다른 프로그램이 먼저 등록해서 앱이 이 키를 받지 못하는지. 키를 바꾸면 지워진다.</summary>
+    public bool IsKeyTaken
+    {
+        get => _isKeyTaken;
+        set
+        {
+            if (value != _isKeyTaken)
+            {
+                _isKeyTaken = value;
+                Update(_isCapturing, _problem);
+            }
+        }
+    }
 
     private string KeyName => VirtualKey is { } key ? SlotKeyRules.NameOf(key) : "없음";
 
@@ -108,6 +126,7 @@ internal sealed class SlotRow(int number, int? virtualKey, Func<SlotRow, int, st
     {
         var isChanged = virtualKey != VirtualKey;
         VirtualKey = virtualKey;
+        _isKeyTaken &= !isChanged;
         Update(isCapturing: false, problem: "");
         if (isChanged)
         {

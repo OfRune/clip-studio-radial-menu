@@ -174,7 +174,7 @@
                         <TextBlock Text="CSP에서 쓸 슬롯 키를 정합니다. 칸을 누른 뒤 쓸 키를 누르세요. Esc나 Tab을 누르면 취소합니다."
                                    TextWrapping="Wrap" />
                         <TextBlock Margin="0,4,0,0"
-                                   Text="앱은 여기에서 정한 키만 받습니다. CSP에서 이미 쓰는 키인지는 아직 확인하지 않으니, CSP에서 비어 있는 키로 정해 주세요."
+                                   Text="앱은 CSP가 활성 창일 때 여기에서 정한 키만 받고, 그 키는 CSP로 가지 않습니다. 아직 서브툴을 연결할 수 없어서 눌러도 도구는 바뀌지 않습니다. CSP에서 이미 쓰는 키인지도 확인하지 않으니, CSP에서 비어 있는 키로 정해 주세요."
                                    TextWrapping="Wrap" />
                         <ItemsControl Margin="0,8,0,0" Focusable="False" ItemsSource="{Binding Slots}">
                             <ItemsControl.ItemTemplate>
