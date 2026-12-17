@@ -8,6 +8,9 @@ internal static class NativeMethods
     /// <summary>관리자 권한으로 실행된 프로세스에도 허용되는 가장 낮은 조회 권한.</summary>
     private const uint ProcessQueryLimitedInformation = 0x1000;
 
+    private const uint TokenQuery = 0x0008;
+    private const int TokenIntegrityLevel = 25;
+
     private const uint InputKeyboard = 1;
     private const uint KeyEventKeyUp = 0x0002;
 
@@ -39,6 +42,60 @@ internal static class NativeMethods
         finally
         {
             CloseHandle(process);
+        }
+    }
+
+    /// <summary>프로세스의 무결성 수준. 일반 실행보다 관리자 권한 실행이 크다. 조회할 수 없으면 null.</summary>
+    internal static uint? GetIntegrityLevel(int processId)
+    {
+        var process = OpenProcess(ProcessQueryLimitedInformation, false, (uint)processId);
+        if (process == 0)
+        {
+            return null;
+        }
+
+        try
+        {
+            if (!OpenProcessToken(process, TokenQuery, out var token))
+            {
+                return null;
+            }
+
+            try
+            {
+                return ReadIntegrityLevel(token);
+            }
+            finally
+            {
+                CloseHandle(token);
+            }
+        }
+        finally
+        {
+            CloseHandle(process);
+        }
+    }
+
+    private static uint? ReadIntegrityLevel(nint token)
+    {
+        // TOKEN_MANDATORY_LABEL과 그 뒤에 붙는 SID가 들어갈 크기
+        const int size = 256;
+        var label = Marshal.AllocHGlobal(size);
+        try
+        {
+            if (!GetTokenInformation(token, TokenIntegrityLevel, label, size, out _))
+            {
+                return null;
+            }
+
+            // 수준은 SID의 마지막 값이다
+            var sid = Marshal.ReadIntPtr(label);
+            var count = Marshal.ReadByte(GetSidSubAuthorityCount(sid));
+            return (uint)Marshal.ReadInt32(GetSidSubAuthority(sid, (uint)count - 1));
+        }
+        finally
+        {
+            Marshal.FreeHGlobal(label);
         }
     }
 
@@ -91,6 +148,20 @@ internal static class NativeMethods
     [DllImport("kernel32.dll", EntryPoint = "QueryFullProcessImageNameW", CharSet = CharSet.Unicode, SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]
     private static extern bool QueryFullProcessImageName(nint process, uint flags, [Out] char[] path, ref uint length);
+
+    [DllImport("advapi32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool OpenProcessToken(nint process, uint access, out nint token);
+
+    [DllImport("advapi32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool GetTokenInformation(nint token, int informationClass, nint information, int size, out int neededSize);
+
+    [DllImport("advapi32.dll")]
+    private static extern nint GetSidSubAuthorityCount(nint sid);
+
+    [DllImport("advapi32.dll")]
+    private static extern nint GetSidSubAuthority(nint sid, uint index);
 
     [DllImport("kernel32.dll", SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]

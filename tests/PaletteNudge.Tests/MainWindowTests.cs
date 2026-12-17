@@ -149,6 +149,22 @@ public sealed class MainWindowTests : IDisposable
         });
     }
 
+    [Fact]
+    public void CSP의_권한이_더_높을_때만_원인과_해결_방법을_보인다()
+    {
+        RunOnStaThread(() =>
+        {
+            var window = CreateWindow();
+            Assert.Equal("", window.PermissionNotice.Text);
+
+            window.ShowPermissionNotice(blocksKeys: true);
+            Assert.Contains("관리자 권한", window.PermissionNotice.Text);
+
+            window.ShowPermissionNotice(blocksKeys: false);
+            Assert.Equal("", window.PermissionNotice.Text);
+        });
+    }
+
     private MainWindow CreateWindow() => new(new SettingsStore(_root), _log);
 
     private static CspStatusViewModel StatusOf(MainWindow window) => (CspStatusViewModel)window.DataContext;

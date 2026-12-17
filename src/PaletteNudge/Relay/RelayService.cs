@@ -19,6 +19,9 @@ internal enum SendResult
 
     /// <summary>시험 전송에서 정해진 시간 안에 CSP가 활성 창이 되지 않아 보내지 않았다.</summary>
     TimedOut,
+
+    /// <summary>시험 전송을 사용자가 취소했다.</summary>
+    Canceled,
 }
 
 /// <summary>키 순서를 CSP로 보낸다(FR-006). 보내기 바로 전에 CSP가 활성 창인지 확인한다. 한 스레드에서만 부른다.</summary>

@@ -27,5 +27,13 @@ public class NativeMethodsTests
     public void 없는_프로세스면_null이다()
     {
         Assert.Null(NativeMethods.GetProcessImagePath(uint.MaxValue));
+        Assert.Null(NativeMethods.GetIntegrityLevel(-1));
+    }
+
+    [Fact]
+    public void 프로세스의_무결성_수준을_읽는다()
+    {
+        // 0x2000 일반 실행, 0x3000 관리자 권한, 0x4000 시스템
+        Assert.InRange(NativeMethods.GetIntegrityLevel(Environment.ProcessId) ?? 0, 0x2000u, 0x4000u);
     }
 }

@@ -13,6 +13,7 @@ namespace PaletteNudge;
 public partial class MainWindow : Window
 {
     private static readonly TimeSpan ToolFileCheckInterval = TimeSpan.FromSeconds(2);
+    private static readonly TimeSpan PermissionCheckInterval = TimeSpan.FromSeconds(2);
 
     private readonly CspLocator _cspLocator = new(new WindowsCspInstallClues());
     private readonly CspSettingsLocator _settingsLocator = CspSettingsLocator.ForCurrentUser();
@@ -31,7 +32,7 @@ public partial class MainWindow : Window
         _log = log;
         _relay = RelayService.ForWindows(log);
         _relay.GapMs = settings.Current.InterKeyDelayMs;
-        _sendTest = new SendTestViewModel(TestSender.ForWindows(_relay), _relay, log);
+        _sendTest = new SendTestViewModel(TestSender.ForWindows(_relay), _relay, CspProcess.IsRunning, log);
         _sendTest.GapChanged += (_, _) => SaveSettings(_settings.Current with { InterKeyDelayMs = _relay.GapMs });
         _tools = new ToolCatalog(log);
         InitializeComponent();
@@ -60,7 +61,24 @@ public partial class MainWindow : Window
         toolFileTimer.Tick += async (_, _) => await _tools.ReloadIfChangedAsync();
         Loaded += (_, _) => toolFileTimer.Start();
         Closed += (_, _) => toolFileTimer.Stop();
+
+        var permissionTimer = new DispatcherTimer { Interval = PermissionCheckInterval };
+        permissionTimer.Tick += async (_, _) => await CheckPermissionAsync();
+        Loaded += (_, _) => permissionTimer.Start();
+        Closed += (_, _) => permissionTimer.Stop();
     }
+
+    /// <summary>CSP의 권한이 앱보다 높으면 원인과 해결 방법을 알린다(FR-008).</summary>
+    private async Task CheckPermissionAsync()
+    {
+        // 프로세스 목록을 읽는 동안 화면과 키 전송이 멈추지 않게 한다
+        ShowPermissionNotice(await Task.Run(CspProcess.BlocksKeys));
+    }
+
+    internal void ShowPermissionNotice(bool blocksKeys) =>
+        PermissionNotice.Text = blocksKeys
+            ? "CSP가 관리자 권한으로 실행 중이라 이 앱이 보낸 키를 받지 못합니다. CSP를 일반 권한으로 다시 실행하거나, 이 앱도 관리자 권한으로 실행해 주세요"
+            : "";
 
     /// <summary>찾거나 고른 설정 폴더의 도구 파일을 읽는다. 찾는 중에는 결과를 기다린다.</summary>
     private async Task UseSelectedToolFileAsync()
@@ -194,6 +212,8 @@ public partial class MainWindow : Window
     private void OnSetupClick(object sender, RoutedEventArgs e) => OpenSetup();
 
     private async void OnSendTestClick(object sender, RoutedEventArgs e) => await _sendTest.SendAsync();
+
+    private void OnCancelSendTestClick(object sender, RoutedEventArgs e) => _sendTest.Cancel();
 
     private void OnOpenLogFolderClick(object sender, RoutedEventArgs e) => FolderOpener.Open(this, _log.Folder);
 

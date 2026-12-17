@@ -19,6 +19,10 @@
                        AutomationProperties.LiveSetting="Polite"
                        Foreground="#B00020"
                        TextWrapping="Wrap" />
+            <TextBlock x:Name="PermissionNotice"
+                       AutomationProperties.LiveSetting="Polite"
+                       Foreground="#B00020"
+                       TextWrapping="Wrap" />
             <GroupBox Header="CSP 상태" Padding="12">
                 <Grid>
                     <Grid.ColumnDefinitions>
@@ -110,7 +114,7 @@
                       Header="키 전송 시험"
                       Padding="12">
                 <StackPanel>
-                    <TextBlock Text="도구 목록에서 고른 서브툴로 시험합니다. 버튼을 누른 뒤 30초 안에 CSP 창으로 바꾸면 1초 뒤에 키를 한 번 보냅니다."
+                    <TextBlock Text="도구 목록에서 고른 서브툴로 시험합니다. 버튼을 누른 뒤 30초 안에 CSP 창으로 바꾸면 1초 뒤에 키를 보냅니다. 보내는 동안 Ctrl, Alt, 마우스 버튼을 누르고 있으면 도구가 바뀌지 않을 수 있습니다."
                                TextWrapping="Wrap" />
                     <TextBlock Margin="0,8,0,0" Text="{Binding SelectedText}" TextWrapping="Wrap" />
                     <StackPanel Margin="0,8,0,0" Orientation="Horizontal">
@@ -122,12 +126,26 @@
                                   ItemsSource="{Binding Gaps}"
                                   SelectedItem="{Binding GapMs}"
                                   ToolTip="0이면 한 번에 보냅니다. 빠지는 키가 있을 때만 늘려 주세요" />
+                        <TextBlock Margin="24,0,0,0" VerticalAlignment="Center" Text="반복 횟수(1~100)" />
+                        <TextBox Width="48"
+                                 Margin="8,0,0,0"
+                                 VerticalContentAlignment="Center"
+                                 AutomationProperties.Name="반복 횟수(1~100)"
+                                 IsEnabled="{Binding CanSend}"
+                                 MaxLength="3"
+                                 Text="{Binding RepeatText, UpdateSourceTrigger=PropertyChanged}" />
                     </StackPanel>
                     <StackPanel Margin="0,8,0,0" Orientation="Horizontal">
                         <Button Padding="10,2"
                                 Click="OnSendTestClick"
                                 Content="시험 전송"
                                 IsEnabled="{Binding CanSend}" />
+                        <Button Margin="8,0,0,0"
+                                Padding="10,2"
+                                AutomationProperties.Name="시험 전송 취소"
+                                Click="OnCancelSendTestClick"
+                                Content="취소"
+                                IsEnabled="{Binding CanCancel}" />
                         <Button Margin="8,0,0,0"
                                 Padding="10,2"
                                 Click="OnOpenLogFolderClick"
