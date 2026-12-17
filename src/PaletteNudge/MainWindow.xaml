@@ -114,6 +114,16 @@
                                TextWrapping="Wrap" />
                     <TextBlock Margin="0,8,0,0" Text="{Binding SelectedText}" TextWrapping="Wrap" />
                     <StackPanel Margin="0,8,0,0" Orientation="Horizontal">
+                        <TextBlock VerticalAlignment="Center" Text="키 사이 간격(ms)" />
+                        <ComboBox x:Name="GapList"
+                                  Width="72"
+                                  Margin="8,0,0,0"
+                                  AutomationProperties.Name="키 사이 간격(ms)"
+                                  ItemsSource="{Binding Gaps}"
+                                  SelectedItem="{Binding GapMs}"
+                                  ToolTip="0이면 한 번에 보냅니다. 빠지는 키가 있을 때만 늘려 주세요" />
+                    </StackPanel>
+                    <StackPanel Margin="0,8,0,0" Orientation="Horizontal">
                         <Button Padding="10,2"
                                 Click="OnSendTestClick"
                                 Content="시험 전송"

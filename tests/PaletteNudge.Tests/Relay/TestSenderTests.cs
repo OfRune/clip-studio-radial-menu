@@ -59,9 +59,9 @@ public sealed class TestSenderTests : IDisposable
     }
 
     [Fact]
-    public async Task Windows가_받아들이지_않으면_다시_보내지_않고_알린다()
+    public async Task 보내지_못하면_다시_보내지_않고_이유를_돌려준다()
     {
-        var result = await Create(isActive: () => true, accepted: false).SendAsync(Keys, _ => { });
+        var result = await Create(isActive: () => true, SendResult.Rejected).SendAsync(Keys, _ => { });
 
         Assert.Equal(SendResult.Rejected, result);
         Assert.Single(_sent);
@@ -71,7 +71,7 @@ public sealed class TestSenderTests : IDisposable
     public async Task 화면은_보내는_동안_버튼을_막고_끝나면_결과를_알린다()
     {
         var sendable = new List<bool>();
-        var viewModel = new SendTestViewModel(Create(isActive: () => true), _log);
+        var viewModel = CreateView(isActive: () => true);
         await viewModel.SendAsync();
         Assert.Empty(_sent);
         Assert.False(viewModel.CanSend);
@@ -90,7 +90,7 @@ public sealed class TestSenderTests : IDisposable
     [Fact]
     public async Task 시간이_지나_보내지_않으면_로그에_남긴다()
     {
-        var viewModel = new SendTestViewModel(Create(isActive: () => false), _log);
+        var viewModel = CreateView(isActive: () => false);
         viewModel.Select(Keys);
         await viewModel.SendAsync();
 
@@ -98,12 +98,32 @@ public sealed class TestSenderTests : IDisposable
         Assert.Contains("\"kind\":\"skip\"", File.ReadAllText(Assert.Single(Directory.GetFiles(_root))));
     }
 
-    private TestSender Create(Func<bool> isActive, bool accepted = true) => new(
+    [Fact]
+    public void 간격을_바꾸면_전송에_반영하고_저장하도록_알린다()
+    {
+        var relay = CreateRelay();
+        relay.GapMs = 7;
+        var viewModel = new SendTestViewModel(Create(isActive: () => true), relay, _log);
+        var changed = 0;
+        viewModel.GapChanged += (_, _) => changed++;
+        Assert.Equal([0, 5, 7, 10, 20, 30, 50, 100], viewModel.Gaps);
+
+        viewModel.GapMs = 20;
+        viewModel.GapMs = 20;
+
+        Assert.Equal((20, 1), (relay.GapMs, changed));
+    }
+
+    private SendTestViewModel CreateView(Func<bool> isActive) => new(Create(isActive), CreateRelay(), _log);
+
+    private RelayService CreateRelay() => new(() => false, _ => null, _ => Task.CompletedTask, _log);
+
+    private TestSender Create(Func<bool> isActive, SendResult result = SendResult.Sent) => new(
         isActive,
         keys =>
         {
             _sent.Add((_now, keys));
-            return accepted;
+            return Task.FromResult(result);
         },
         () => _now,
         time =>
