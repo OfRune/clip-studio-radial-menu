@@ -26,7 +26,7 @@ public sealed class RelayServiceTests : IDisposable
             () => _isActive(),
             keys =>
             {
-                _sent.Add([.. keys]);
+                _sent.Add([.. keys.Modifiers, .. keys.VirtualKeys]);
                 return _errorCode();
             },
             time =>
@@ -67,6 +67,19 @@ public sealed class RelayServiceTests : IDisposable
         Assert.Equal([[F13], [KeySequence.Period], [KeySequence.Period]], _sent);
         Assert.Equal([20, 20], _delays);
         Assert.Contains("\"gapMs\":20", Assert.Single(ReadLog()));
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(20)]
+    public async Task 수정키는_간격과_상관없이_키와_한_번에_보내고_로그에_남긴다(int gapMs)
+    {
+        _relay.GapMs = gapMs;
+
+        await _relay.SendAsync(new KeySequence("Ctrl+F13", [F13]) { Modifiers = [KeySequence.Ctrl] }, "slot1");
+
+        Assert.Equal([KeySequence.Ctrl, F13], Assert.Single(_sent));
+        Assert.Contains("\"keys\":[17,124]", Assert.Single(ReadLog()));
     }
 
     [Fact]

@@ -75,13 +75,14 @@ internal sealed class SlotRow(int number, int? virtualKey, SlotLink? link, Func<
     /// <summary>연결이 있는데 쓸 수 없는 이유.</summary>
     public string LinkProblemText { get; private set; } = "";
 
-    /// <summary>실제로 연결된 CSP의 서브툴과 보낼 키. 사용자가 정한 표시 이름은 옆의 입력칸(<see cref="Label"/>)에 보인다.</summary>
+    /// <summary>실제로 연결된 CSP의 서브툴과 보낼 키, 또는 키 조합. 사용자가 정한 표시 이름은 옆의 입력칸(<see cref="Label"/>)에 보인다.</summary>
     public string LinkText =>
         Link is null ? "연결 없음"
+        : Link.Combination is not null ? $"키 {Link.Name}"
         : Keys is null ? Link.Name
         : $"{Link.Name}  ({Keys.KeysText})";
 
-    public string LinkButtonName => $"고른 서브툴을 슬롯 {number}에 연결";
+    public string LinkButtonName => $"슬롯 {number}에 연결";
 
     public string UnlinkButtonName => $"슬롯 {number} 연결 지우기";
 

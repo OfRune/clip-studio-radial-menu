@@ -67,6 +67,28 @@ public sealed class ToolCatalogTests : IDisposable
     }
 
     [Fact]
+    public async Task 이름으로_찾으면_맞는_서브툴만_펼쳐_보이고_비우면_모두_보인다()
+    {
+        await _catalog.UseFolderAsync(Folder);
+        var all = _view.Tools;
+        var target = all[0].Children[^1].Children[^1];
+
+        _view.SearchText = $" {target.Name} ";
+        var tool = Assert.Single(_view.Tools);
+        Assert.True(tool.IsExpanded);
+        Assert.Contains(target, tool.Children.SelectMany(group => group.Children));
+        Assert.All(tool.Children.SelectMany(group => group.Children), item => Assert.Contains(target.Name, item.Name));
+
+        _view.SearchText = "없는 이름";
+        Assert.Empty(_view.Tools);
+        Assert.Equal("찾는 서브툴이 없습니다", _view.SearchResultText);
+
+        _view.SearchText = "";
+        Assert.Same(all, _view.Tools);
+        Assert.Equal("", _view.SearchResultText);
+    }
+
+    [Fact]
     public async Task 사용자가_요청하면_바뀌지_않았어도_다시_읽는다()
     {
         await _catalog.UseFolderAsync(Folder);

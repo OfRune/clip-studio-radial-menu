@@ -5,10 +5,28 @@ public class NativeMethodsTests
     [Fact]
     public void 키마다_누름과_뗌을_순서대로_만든다()
     {
-        var inputs = NativeMethods.CreateKeyInputs([0x31, 0xBC]);
+        var inputs = NativeMethods.CreateKeyInputs([0x31, 0xBC], []);
 
         Assert.Equal([(0x31, 0u), (0x31, 2u), (0xBC, 0u), (0xBC, 2u)], inputs.Select(input => ((int)input.VirtualKey, input.Flags)));
         Assert.All(inputs, input => Assert.NotEqual(0, input.ScanCode));
+    }
+
+    [Fact]
+    public void 수정키는_키를_보내는_동안_누르고_있다가_반대_순서로_뗀다()
+    {
+        var inputs = NativeMethods.CreateKeyInputs([0x7C], [0x11, 0x10]);
+
+        Assert.Equal(
+            [(0x11, 0u), (0x10, 0u), (0x7C, 0u), (0x7C, 2u), (0x10, 2u), (0x11, 2u)],
+            inputs.Select(input => ((int)input.VirtualKey, input.Flags)));
+    }
+
+    [Fact]
+    public void 방향키와_Delete는_키패드의_키와_구분해서_보낸다()
+    {
+        var inputs = NativeMethods.CreateKeyInputs([0x25, 0x2E], []);
+
+        Assert.Equal([1u, 3u, 1u, 3u], inputs.Select(input => input.Flags));
     }
 
     [Fact]

@@ -18,6 +18,7 @@ internal static class NativeMethods
     internal const int HotkeyMessage = 0x0312;
 
     private const uint InputKeyboard = 1;
+    private const uint KeyEventExtendedKey = 0x0001;
     private const uint KeyEventKeyUp = 0x0002;
 
     /// <summary>활성 창의 핸들. 활성 창이 없으면 0.</summary>
@@ -119,13 +120,28 @@ internal static class NativeMethods
     }
 
     /// <summary>
-    /// 키를 차례로 눌렀다 떼는 입력을 활성 창에 보낸다. 다른 입력이 사이에 끼지 않도록 한 번에 보낸다(FR-006).
+    /// 수정키를 누른 채 키를 차례로 눌렀다 떼는 입력을 활성 창에 보낸다. 다른 입력이 사이에 끼지 않도록 한 번에 보낸다(FR-006).
     /// Windows가 모두 받아들였으면 true.
     /// </summary>
-    internal static bool SendKeys(IReadOnlyList<ushort> virtualKeys)
+    internal static bool SendKeys(IReadOnlyList<ushort> virtualKeys, IReadOnlyList<ushort> modifiers)
     {
-        var inputs = CreateKeyInputs(virtualKeys);
-        return SendInput((uint)inputs.Length, inputs, Marshal.SizeOf<KeyInput>()) == inputs.Length;
+        var inputs = CreateKeyInputs(virtualKeys, modifiers);
+        var sent = SendInput((uint)inputs.Length, inputs, Marshal.SizeOf<KeyInput>());
+        if (sent == inputs.Length)
+        {
+            return true;
+        }
+
+        if (sent > 0 && modifiers.Count > 0)
+        {
+            // 일부만 들어갔으면 수정키가 눌린 채로 남을 수 있다. 원래 실패의 오류 코드는 지킨다
+            var errorCode = Marshal.GetLastPInvokeError();
+            var releases = inputs[^modifiers.Count..];
+            SendInput((uint)releases.Length, releases, Marshal.SizeOf<KeyInput>());
+            Marshal.SetLastPInvokeError(errorCode);
+        }
+
+        return false;
     }
 
     /// <summary>지금 키보드 배열에서 키가 입력하는 글자. 글자 키가 아니면 null.</summary>
@@ -136,15 +152,23 @@ internal static class NativeMethods
         return character > ' ' ? character : null;
     }
 
-    internal static KeyInput[] CreateKeyInputs(IReadOnlyList<ushort> virtualKeys) =>
+    internal static KeyInput[] CreateKeyInputs(IReadOnlyList<ushort> virtualKeys, IReadOnlyList<ushort> modifiers) =>
     [
-        .. virtualKeys.SelectMany(key =>
-        {
-            var scanCode = (ushort)MapVirtualKey(key, 0);
-            KeyInput Event(uint flags) => new() { Type = InputKeyboard, VirtualKey = key, ScanCode = scanCode, Flags = flags };
-            return new[] { Event(0), Event(KeyEventKeyUp) };
-        }),
+        .. modifiers.Select(key => CreateKeyInput(key, 0)),
+        .. virtualKeys.SelectMany(key => new[] { CreateKeyInput(key, 0), CreateKeyInput(key, KeyEventKeyUp) }),
+        .. modifiers.Reverse().Select(key => CreateKeyInput(key, KeyEventKeyUp)),
     ];
+
+    private static KeyInput CreateKeyInput(ushort key, uint flags) => new()
+    {
+        Type = InputKeyboard,
+        VirtualKey = key,
+        ScanCode = (ushort)MapVirtualKey(key, 0),
+        Flags = flags | (IsExtended(key) ? KeyEventExtendedKey : 0),
+    };
+
+    /// <summary>방향키와 Home, Delete 같은 키. 표시하지 않으면 키패드의 같은 키로 들어간다.</summary>
+    private static bool IsExtended(ushort key) => key is >= 0x21 and <= 0x28 or 0x2D or 0x2E or 0x6F;
 
     /// <summary>INPUT 구조체의 키보드 입력. 크기와 위치는 64비트 Windows 기준이다.</summary>
     [StructLayout(LayoutKind.Explicit, Size = 40)]

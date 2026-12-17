@@ -12,6 +12,8 @@ internal sealed class SlotListViewModel : INotifyPropertyChanged
 
     private readonly LogService _log;
     private ToolTreeItem? _selected;
+    private bool _usesCombination;
+    private string _combinationText = "";
 
     /// <summary>마지막으로 읽은 도구 정보로 만든 계산기. 아직 읽지 못했으면 null.</summary>
     private KeySequenceBuilder? _builder;
@@ -26,16 +28,20 @@ internal sealed class SlotListViewModel : INotifyPropertyChanged
             var slot = saved.FirstOrDefault(slot => slot?.No == number);
             var key = slot?.Key?.Vk;
             var isUsable = key is { } value && SlotKeyRules.FindProblem(value) is null && rows.All(row => row.VirtualKey != value);
-            var link = slot?.Link is { Type: SlotLinkSettings.SubToolType, SubtoolUuid: not "" } target
-                ? (SlotLink.Create(target.SubtoolUuid, target.SubtoolName) with { Description = target.Description }).WithLabel(target.Label)
-                : null;
+            var link = slot?.Link is { } target ? FromSettings(target) : null;
             rows.Add(new SlotRow(number, isUsable ? key : null, link, FindProblem));
         }
 
         Slots = rows;
         foreach (var row in rows)
         {
-            row.KeyChanged += (_, _) => Changed?.Invoke(this, EventArgs.Empty);
+            row.KeyChanged += (_, _) =>
+            {
+                // 설정 파일에서 슬롯 키와 겹쳐 막아 둔 키 조합이 풀릴 수 있다
+                rows.ForEach(slot => Resolve(slot, slot.Link));
+                Changed?.Invoke(this, EventArgs.Empty);
+                NotifyAll();
+            };
             row.LabelChanged += (_, _) => Changed?.Invoke(this, EventArgs.Empty);
             Resolve(row, row.Link);
         }
@@ -48,32 +54,48 @@ internal sealed class SlotListViewModel : INotifyPropertyChanged
 
     public IReadOnlyList<SlotRow> Slots { get; }
 
-    /// <summary>도구 목록에서 슬롯에 연결할 수 있는 서브툴을 골랐는지.</summary>
-    public bool CanLink => _selected is { SubToolUuid: not null, Keys: not null };
-
-    public string SelectedText => _selected switch
+    /// <summary>서브툴 대신 글자로 적은 키 조합을 연결한다.</summary>
+    public bool UsesCombination
     {
-        { Keys: { } keys } => $"고른 서브툴: {_selected.Name}  ({keys.KeysText})",
-        { SubToolUuid: not null } =>
-            $"{_selected.Name}: 연결할 수 없습니다({_selected.Detail}). \"CSP 연결\" 탭의 \"기준 키 지정...\"에서 그룹의 기준 키를 정해 주세요",
-        _ => "오른쪽 도구 목록에서 서브툴을 고른 뒤, 연결할 슬롯의 \"연결\"을 누르세요",
-    };
+        get => _usesCombination;
+        set
+        {
+            _usesCombination = value;
+            NotifyAll();
+        }
+    }
+
+    public string CombinationText
+    {
+        get => _combinationText;
+        set
+        {
+            _combinationText = value;
+            NotifyAll();
+        }
+    }
+
+    /// <summary>슬롯의 "연결"을 누르면 쓸 서브툴이나 키 조합이 정해졌는지.</summary>
+    public bool CanLink => FindLink().Link is not null;
+
+    /// <summary>연결할 수 없는 이유나 방법.</summary>
+    public string GuideText => FindLink().Guide;
 
     /// <summary>도구 목록에서 고른 줄이 바뀌었다.</summary>
     public void Select(ToolTreeItem? item)
     {
         _selected = item;
-        // 이름이 비어 있으면 모든 속성이 바뀐 것으로 본다
-        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(string.Empty));
+        NotifyAll();
     }
 
-    /// <summary>고른 서브툴을 슬롯에 연결한다. 다음 슬롯 키 입력부터 쓴다(FR-004).</summary>
+    /// <summary>고른 서브툴이나 적은 키 조합을 슬롯에 연결한다. 다음 슬롯 키 입력부터 쓴다(FR-004).</summary>
     public void LinkSelected(SlotRow slot)
     {
-        // 이미 연결한 서브툴이면 사용자가 정한 표시 이름을 지키도록 그대로 둔다
-        if (_selected is { SubToolUuid: { } uuid, Keys: not null } && uuid != slot.Link?.SubToolUuid)
+        // 이미 같은 것에 연결했으면 사용자가 정한 표시 이름을 지키도록 그대로 둔다
+        if (FindLink().Link is { } link
+            && (link.SubToolUuid, link.Combination) != (slot.Link?.SubToolUuid, slot.Link?.Combination))
         {
-            ChangeLink(slot, SlotLink.Create(uuid, _selected.Name));
+            ChangeLink(slot, link);
         }
     }
 
@@ -108,13 +130,55 @@ internal sealed class SlotListViewModel : INotifyPropertyChanged
         }),
     ];
 
+    private static SlotLink? FromSettings(SlotLinkSettings saved)
+    {
+        var link = saved switch
+        {
+            { Type: SlotLinkSettings.SubToolType, SubtoolUuid: not "" } => SlotLink.Create(saved.SubtoolUuid, saved.SubtoolName),
+            { Type: SlotLinkSettings.KeysType } when KeyCombination.Parse(saved.Keys, out _) is { } keys => SlotLink.Create(keys),
+            _ => null,
+        };
+        return link is null ? null : (link with { Description = saved.Description }).WithLabel(saved.Label);
+    }
+
     private static SlotLinkSettings ToSettings(SlotLink link) => new()
     {
+        Type = link.Combination is null ? SlotLinkSettings.SubToolType : SlotLinkSettings.KeysType,
         Label = link.Label,
         Description = link.Description,
-        SubtoolUuid = link.SubToolUuid,
-        SubtoolName = link.Name,
+        SubtoolUuid = link.SubToolUuid ?? "",
+        SubtoolName = link.Combination is null ? link.Name : "",
+        Keys = link.Combination?.Text ?? "",
     };
+
+    private (SlotLink? Link, string Guide) FindLink()
+    {
+        if (_usesCombination)
+        {
+            if (_combinationText.Trim() == "")
+            {
+                return (null, "CSP에서 기능에 지정한 단축키를 적어 주세요. 예: Ctrl+F13, Shift+F14, Ctrl+Z");
+            }
+
+            return KeyCombination.Parse(_combinationText, out var problem) is not { } keys ? (null, problem)
+                : FindSlotUsing(keys) is { } used ? (null, DescribeLoop(used))
+                : (SlotLink.Create(keys), "연결할 슬롯의 \"연결\"을 누르세요");
+        }
+
+        return _selected switch
+        {
+            { SubToolUuid: { } uuid, Keys: { } keys } => (SlotLink.Create(uuid, _selected.Name), $"고른 서브툴: {_selected.Name}  ({keys.KeysText})"),
+            { SubToolUuid: not null } =>
+                (null, $"{_selected.Name}: 연결할 수 없습니다({_selected.Detail}). \"CSP 연결\" 탭의 \"기준 키 지정...\"에서 그룹의 기준 키를 정해 주세요"),
+            _ => (null, "오른쪽 도구 목록에서 서브툴을 고른 뒤, 연결할 슬롯의 \"연결\"을 누르세요"),
+        };
+    }
+
+    /// <summary>이 키를 보내면 앱이 다시 받게 되는 슬롯. 수정키가 있으면 슬롯 키로 받지 않는다.</summary>
+    private SlotRow? FindSlotUsing(KeyCombination keys) =>
+        keys.HasModifier ? null : Slots.FirstOrDefault(slot => slot.VirtualKey == keys.VirtualKey);
+
+    private static string DescribeLoop(SlotRow slot) => $"{slot.Title}의 슬롯 키와 같아서 보낼 수 없습니다";
 
     private void ChangeLink(SlotRow slot, SlotLink? link)
     {
@@ -133,11 +197,16 @@ internal sealed class SlotListViewModel : INotifyPropertyChanged
         {
             slot.SetLink(null, null, "");
         }
+        else if (link.Combination is { } keys)
+        {
+            var used = FindSlotUsing(keys);
+            slot.SetLink(link, used is null ? keys.ToSequence() : null, used is null ? "" : DescribeLoop(used));
+        }
         else if (_builder is null)
         {
             slot.SetLink(link, null, "CSP의 도구 정보를 아직 읽지 못했습니다");
         }
-        else if (_builder.Find(link.SubToolUuid) is not { } subTool)
+        else if (_builder.Find(link.SubToolUuid!) is not { } subTool)
         {
             // 잠시 숨긴 서브툴일 수 있으므로 연결을 지우지 않는다
             slot.SetLink(link, null, "연결이 끊겼습니다. CSP에서 지웠거나 숨긴 서브툴입니다");
@@ -149,9 +218,21 @@ internal sealed class SlotListViewModel : INotifyPropertyChanged
         }
     }
 
-    private string? FindProblem(SlotRow slot, int virtualKey) =>
-        SlotKeyRules.FindProblem(virtualKey)
-        ?? (Slots.FirstOrDefault(other => other != slot && other.VirtualKey == virtualKey) is { } used
-            ? $"{SlotKeyRules.NameOf(virtualKey)}은(는) {used.Title}에서 쓰고 있습니다"
-            : null);
+    private string? FindProblem(SlotRow slot, int virtualKey)
+    {
+        if (SlotKeyRules.FindProblem(virtualKey) is { } problem)
+        {
+            return problem;
+        }
+
+        var name = SlotKeyRules.NameOf(virtualKey);
+        return Slots.FirstOrDefault(other => other != slot && other.VirtualKey == virtualKey) is { } used
+            ? $"{name}은(는) {used.Title}에서 쓰고 있습니다"
+            : Slots.FirstOrDefault(other => other.Link?.Combination is { HasModifier: false } keys && keys.VirtualKey == virtualKey) is { } linked
+                ? $"{name}은(는) {linked.Title}에 연결한 키라서 쓸 수 없습니다"
+                : null;
+    }
+
+    // 이름이 비어 있으면 모든 속성이 바뀐 것으로 본다
+    private void NotifyAll() => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(string.Empty));
 }

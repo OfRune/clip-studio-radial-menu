@@ -1,17 +1,22 @@
 namespace PaletteNudge.Slots;
 
-/// <summary>슬롯에 연결한 서브툴. 고유 ID로 찾고 이름은 화면에만 쓴다(FR-003, FR-027).</summary>
-/// <param name="Name">CSP의 서브툴 이름.</param>
+/// <summary>슬롯에 연결한 서브툴이나 키 조합(FR-003). 서브툴은 고유 ID로 찾고 이름은 화면에만 쓴다(FR-027).</summary>
+/// <param name="SubToolUuid">서브툴의 고유 ID. 키 조합이면 null.</param>
+/// <param name="Combination">보낼 키 조합. 서브툴이면 null.</param>
+/// <param name="Name">CSP의 서브툴 이름이나 키 조합을 적은 글자.</param>
 /// <param name="Label">사용자가 정하는 표시 이름. 1~20자.</param>
 /// <param name="Description">연결에 대한 설명. 입력하는 화면은 없고 저장된 값을 지킨다.</param>
-internal sealed record SlotLink(string SubToolUuid, string Name, string Label, string Description)
+internal sealed record SlotLink(string? SubToolUuid, KeyCombination? Combination, string Name, string Label, string Description)
 {
     public const int MaxLabelLength = 20;
 
     /// <summary>표시 이름을 서브툴 이름으로 정한 새 연결.</summary>
-    public static SlotLink Create(string subToolUuid, string name) => new(subToolUuid, name, LabelFrom(name), "");
+    public static SlotLink Create(string subToolUuid, string name) => new(subToolUuid, null, name, LabelFrom(name), "");
 
-    /// <summary>표시 이름을 바꾼다. 비우면 서브툴 이름으로 되돌린다.</summary>
+    public static SlotLink Create(KeyCombination combination) =>
+        new(null, combination, combination.Text, LabelFrom(combination.Text), "");
+
+    /// <summary>표시 이름을 바꾼다. 비우면 서브툴 이름이나 키 조합으로 되돌린다.</summary>
     public SlotLink WithLabel(string label) => this with { Label = LabelFrom(string.IsNullOrWhiteSpace(label) ? Name : label) };
 
     /// <summary>CSP에서 바뀐 이름을 따라간다. 사용자가 따로 정한 표시 이름은 그대로 둔다.</summary>

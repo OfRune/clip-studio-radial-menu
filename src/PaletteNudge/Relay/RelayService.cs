@@ -25,10 +25,10 @@ internal enum SendResult
 }
 
 /// <summary>키 순서를 CSP로 보낸다(FR-006). 보내기 바로 전에 CSP가 활성 창인지 확인한다. 한 스레드에서만 부른다.</summary>
-/// <param name="send">가상 키를 차례로 눌렀다 뗀다. 모두 받아들였으면 null, 아니면 Windows 오류 코드를 돌려준다.</param>
+/// <param name="send">키 순서를 한 번에 보낸다. 모두 받아들였으면 null, 아니면 Windows 오류 코드를 돌려준다.</param>
 internal sealed class RelayService(
     Func<bool> isCspActive,
-    Func<IReadOnlyList<ushort>, int?> send,
+    Func<KeySequence, int?> send,
     Func<TimeSpan, Task> delay,
     LogService log)
 {
@@ -73,7 +73,7 @@ internal sealed class RelayService(
         var start = Stopwatch.GetTimestamp();
         var keys = sequence.VirtualKeys;
         // 한 번에 보내야 다른 입력이 사이에 끼지 않는다. 간격을 둘 때만 키마다 나눈다
-        var parts = gapMs == 0 ? [keys] : keys.Select(key => (IReadOnlyList<ushort>)[key]).ToList();
+        var parts = gapMs == 0 ? [sequence] : keys.Select(key => sequence with { VirtualKeys = [key] }).ToList();
         for (var index = 0; index < parts.Count; index++)
         {
             if (index > 0)
@@ -96,14 +96,14 @@ internal sealed class RelayService(
         }
 
         var elapsed = Stopwatch.GetElapsedTime(start).TotalMilliseconds;
-        log.Write("relay", new { source, target = sequence.Name, keys, gapMs, ms = Math.Round(elapsed, 3) });
+        log.Write("relay", new { source, target = sequence.Name, keys = sequence.Modifiers.Concat(keys), gapMs, ms = Math.Round(elapsed, 3) });
         return SendResult.Sent;
     }
 
     private void LogSkip(KeySequence sequence, string source, string reason, int unsentKeys) =>
         log.Write("skip", new { source, target = sequence.Name, reason, unsentKeys });
 
-    private static int? SendKeys(IReadOnlyList<ushort> virtualKeys) =>
+    private static int? SendKeys(KeySequence sequence) =>
         // 다른 호출이 오류 코드를 덮어쓰기 전에 바로 읽는다
-        NativeMethods.SendKeys(virtualKeys) ? null : Marshal.GetLastPInvokeError();
+        NativeMethods.SendKeys(sequence.VirtualKeys, sequence.Modifiers) ? null : Marshal.GetLastPInvokeError();
 }
