@@ -4,7 +4,7 @@ using PaletteNudge.Logging;
 namespace PaletteNudge.Relay;
 
 /// <summary>키 전송 시험 영역의 상태.</summary>
-internal sealed class SendTestViewModel(TestSender sender, ActionLog log) : INotifyPropertyChanged
+internal sealed class SendTestViewModel(TestSender sender, LogService log) : INotifyPropertyChanged
 {
     public event PropertyChangedEventHandler? PropertyChanged;
 
@@ -44,7 +44,7 @@ internal sealed class SendTestViewModel(TestSender sender, ActionLog log) : INot
         }
         catch (Exception e)
         {
-            log.Write("error", new { call = nameof(TestSender), message = e.Message });
+            log.WriteError(nameof(TestSender), e);
             // 시험 중 오류로 앱이 꺼지지 않게 알리고 다시 시도할 수 있게 한다
             Update(canSend: true, $"보내는 중 오류가 났습니다: {e.Message}");
         }

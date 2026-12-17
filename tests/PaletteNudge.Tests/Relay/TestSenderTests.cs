@@ -9,11 +9,11 @@ public sealed class TestSenderTests : IDisposable
     private static readonly KeySequence Keys = KeySequence.Samples[1];
 
     private readonly string _root = Directory.CreateTempSubdirectory("paletteNudge-test-").FullName;
-    private readonly ActionLog _log;
+    private readonly LogService _log;
     private readonly List<(TimeSpan At, KeySequence Keys)> _sent = [];
     private TimeSpan _now;
 
-    public TestSenderTests() => _log = new ActionLog(_root);
+    public TestSenderTests() => _log = new LogService(_root);
 
     public void Dispose()
     {

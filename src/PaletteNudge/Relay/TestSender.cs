@@ -29,7 +29,7 @@ internal sealed class TestSender(
 
     private static readonly TimeSpan PollInterval = TimeSpan.FromMilliseconds(50);
 
-    public static TestSender ForWindows(ActionLog log)
+    public static TestSender ForWindows(LogService log)
     {
         var clock = Stopwatch.StartNew();
         return new TestSender(ActiveWindow.IsCsp, sequence => Send(sequence, log), () => clock.Elapsed, Task.Delay);
@@ -60,7 +60,7 @@ internal sealed class TestSender(
         return SendResult.TimedOut;
     }
 
-    private static bool Send(KeySequence sequence, ActionLog log)
+    private static bool Send(KeySequence sequence, LogService log)
     {
         var start = Stopwatch.GetTimestamp();
         var accepted = NativeMethods.SendKeys(sequence.VirtualKeys);

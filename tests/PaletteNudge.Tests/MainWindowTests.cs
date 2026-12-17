@@ -11,9 +11,9 @@ public sealed class MainWindowTests : IDisposable
 {
     private readonly string _root = Directory.CreateTempSubdirectory("paletteNudge-test-").FullName;
 
-    private readonly ActionLog _log;
+    private readonly LogService _log;
 
-    public MainWindowTests() => _log = new ActionLog(Path.Combine(_root, "logs"));
+    public MainWindowTests() => _log = new LogService(Path.Combine(_root, "logs"));
 
     public void Dispose()
     {

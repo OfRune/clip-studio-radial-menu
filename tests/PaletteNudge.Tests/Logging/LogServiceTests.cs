@@ -4,7 +4,7 @@ using PaletteNudge.Logging;
 
 namespace PaletteNudge.Tests.Logging;
 
-public sealed class ActionLogTests : IDisposable
+public sealed class LogServiceTests : IDisposable
 {
     private readonly string _root = Directory.CreateTempSubdirectory("paletteNudge-test-").FullName;
 
@@ -31,6 +31,18 @@ public sealed class ActionLogTests : IDisposable
         Assert.Equal("relay", first.RootElement.GetProperty("kind").GetString());
         Assert.Equal(190, first.RootElement.GetProperty("data").GetProperty("keys")[1].GetInt32());
         Assert.Contains("\"kind\":\"csp\"", lines[1]);
+    }
+
+    [Fact]
+    public void 오류는_호출_이름과_코드만_남기고_문구는_남기지_않는다()
+    {
+        WriteLines(log => log.WriteError("호출", new FileNotFoundException("비밀 그림.clip을 찾을 수 없습니다")));
+
+        var line = Assert.Single(File.ReadAllLines(Assert.Single(Files())));
+        Assert.Contains("호출", line);
+        Assert.Contains("FileNotFoundException", line);
+        Assert.Contains("0x80070002", line);
+        Assert.DoesNotContain("비밀 그림", line);
     }
 
     [Fact]
@@ -86,7 +98,7 @@ public sealed class ActionLogTests : IDisposable
     [Fact]
     public void 끝낸_뒤에_쓰거나_다시_끝내도_오류가_나지_않는다()
     {
-        var log = new ActionLog(Folder);
+        var log = new LogService(Folder);
         log.Dispose();
 
         log.Write("csp", 1);
@@ -95,9 +107,9 @@ public sealed class ActionLogTests : IDisposable
         Assert.False(Directory.Exists(Folder));
     }
 
-    private void WriteLines(Action<ActionLog> write, long maxFileBytes = 1024)
+    private void WriteLines(Action<LogService> write, long maxFileBytes = 1024)
     {
-        using var log = new ActionLog(Folder, maxFileBytes);
+        using var log = new LogService(Folder, maxFileBytes);
         write(log);
     }
 

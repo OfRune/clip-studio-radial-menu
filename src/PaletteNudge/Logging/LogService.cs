@@ -10,11 +10,14 @@ namespace PaletteNudge.Logging;
 /// 동작 로그를 사용자 PC의 파일에 한 줄 JSON으로 쓴다(FR-049). 쓰기는 별도 작업에서 하고, 실패해도 앱은 계속 동작한다.
 /// 슬롯 키가 아닌 키 입력과 그림 파일의 이름은 넣지 않는다.
 /// </summary>
-internal sealed class ActionLog : IDisposable
+internal sealed class LogService : IDisposable
 {
     private const string FilePrefix = "log-";
     private const string FileExtension = ".jsonl";
     private const int MaxFiles = 5;
+
+    /// <summary>쓰기를 기다릴 수 있는 줄 수. 디스크가 막혀 넘치면 새 줄을 버려 메모리가 계속 늘지 않게 한다.</summary>
+    private const int MaxPending = 10_000;
 
     private static readonly TimeSpan ExitTimeout = TimeSpan.FromSeconds(2);
 
@@ -25,13 +28,13 @@ internal sealed class ActionLog : IDisposable
         Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
     };
 
-    private readonly Channel<Entry> _entries =
-        Channel.CreateUnbounded<Entry>(new UnboundedChannelOptions { SingleReader = true });
+    private readonly Channel<Entry> _entries = Channel.CreateBounded<Entry>(
+        new BoundedChannelOptions(MaxPending) { SingleReader = true, FullMode = BoundedChannelFullMode.DropWrite });
 
     private readonly long _maxFileBytes;
     private readonly Task _writer;
 
-    public ActionLog(string folder, long maxFileBytes = 10 * 1024 * 1024)
+    public LogService(string folder, long maxFileBytes = 10 * 1024 * 1024)
     {
         Folder = folder;
         _maxFileBytes = maxFileBytes;
@@ -40,13 +43,17 @@ internal sealed class ActionLog : IDisposable
 
     public string Folder { get; }
 
-    public static ActionLog ForCurrentUser() => new(
+    public static LogService ForCurrentUser() => new(
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "paletteNudge", "logs"));
 
     /// <summary>한 줄을 남긴다. 파일에 쓰기를 기다리지 않는다.</summary>
     /// <param name="kind">일의 종류(relay, skip, csp, error 등).</param>
     /// <param name="data">관련 값. 넘긴 뒤에는 바꾸지 않아야 한다.</param>
     public void Write(string kind, object data) => _entries.Writer.TryWrite(new Entry(DateTimeOffset.Now, kind, data));
+
+    /// <summary>실패한 호출의 이름과 오류 코드를 남긴다. 오류 문구에는 파일 이름 같은 값이 섞일 수 있어 넣지 않는다.</summary>
+    public void WriteError(string call, Exception error) =>
+        Write("error", new { call, type = error.GetType().Name, code = $"0x{error.HResult:X8}" });
 
     /// <summary>남은 줄을 쓰고 끝낸다. 디스크가 느려도 앱 종료를 오래 막지 않는다.</summary>
     public void Dispose()

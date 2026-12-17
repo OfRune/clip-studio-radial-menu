@@ -18,9 +18,9 @@ public partial class MainWindow : Window
     private readonly SendTestViewModel _sendTest;
 
     private readonly SettingsStore _settings;
-    private readonly ActionLog _log;
+    private readonly LogService _log;
 
-    internal MainWindow(SettingsStore settings, ActionLog log)
+    internal MainWindow(SettingsStore settings, LogService log)
     {
         _settings = settings;
         _log = log;
@@ -31,7 +31,7 @@ public partial class MainWindow : Window
         SettingsNotice.Text = settings.LoadNotice;
         if (settings.LoadNotice != "")
         {
-            _log.Write("error", new { call = "SettingsStore.Load", message = settings.LoadNotice });
+            _log.Write("error", new { call = "SettingsStore.Load" });
         }
 
         _cspStatus.RestoreManual(settings.Current.Csp.ExePath, settings.Current.Csp.SettingsDir);
@@ -75,7 +75,7 @@ public partial class MainWindow : Window
         {
             // 예상한 조회 실패는 찾는 쪽에서 건너뛴다. 그 밖의 오류도 앱을 끄지 않고 알려서 다시 찾거나 직접 지정할 수 있게 한다
             _cspStatus.ShowFailure(e.Message);
-            _log.Write("error", new { call = nameof(DetectCspAsync), message = e.Message });
+            _log.WriteError(nameof(DetectCspAsync), e);
         }
     }
 

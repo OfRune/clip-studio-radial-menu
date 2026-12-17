@@ -6,7 +6,7 @@ namespace PaletteNudge;
 
 public partial class App : Application
 {
-    private readonly ActionLog _log = ActionLog.ForCurrentUser();
+    private readonly LogService _log = LogService.ForCurrentUser();
 
     protected override void OnStartup(StartupEventArgs e)
     {
