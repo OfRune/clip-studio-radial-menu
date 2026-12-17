@@ -46,13 +46,16 @@ public sealed class ToolCatalogTests : IDisposable
     {
         await _catalog.UseFileAsync(FilePath);
         var first = _catalog.Tools;
+        var shown = _view.Tools;
 
         await _catalog.ReloadIfChangedAsync();
         Assert.Same(first, _catalog.Tools);
+        Assert.Same(shown, _view.Tools);
 
         RenameTool("새 펜");
         await _catalog.ReloadIfChangedAsync();
         Assert.Equal("새 펜", _catalog.Tools[0].Name);
+        Assert.Equal("새 펜", _view.Tools[0].Name);
     }
 
     [Fact]

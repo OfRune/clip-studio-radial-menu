@@ -116,6 +116,9 @@ public partial class MainWindow : Window
         }
     }
 
+    private void OnToolSelected(object sender, RoutedPropertyChangedEventArgs<object> e) =>
+        _sendTest.Select((e.NewValue as ToolTreeItem)?.Keys);
+
     private async void OnReloadToolsClick(object sender, RoutedEventArgs e) => await _tools.ReloadAsync();
 
     private async void OnDetectAgainClick(object sender, RoutedEventArgs e) => await DetectCspAsync();

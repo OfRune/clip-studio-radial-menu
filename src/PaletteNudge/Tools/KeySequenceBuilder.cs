@@ -1,0 +1,80 @@
+using PaletteNudge.Relay;
+
+namespace PaletteNudge.Tools;
+
+/// <summary>그룹에서 이동을 시작하는 서브툴.</summary>
+/// <param name="Index">그룹 안의 순서. 0부터 센다.</param>
+internal sealed record BaseSubTool(SubTool SubTool, int Index, DigitKey Key);
+
+/// <param name="Base">쓸 수 있는 기준 서브툴. 없으면 null.</param>
+/// <param name="Problem">기준 서브툴을 쓸 수 없는 이유. 쓸 수 있으면 빈 문자열.</param>
+internal sealed record BaseResult(BaseSubTool? Base, string Problem);
+
+/// <param name="Keys">보낼 키 순서. 만들 수 없으면 null.</param>
+/// <param name="Base">이동을 시작하는 기준 서브툴.</param>
+/// <param name="Problem">키 순서를 만들 수 없는 이유. 만들었으면 빈 문자열.</param>
+internal sealed record SequenceResult(KeySequence? Keys, BaseSubTool? Base, string Problem);
+
+/// <summary>읽은 도구 목록에서 기준 서브툴과, 목표 서브툴까지 보낼 키 순서를 계산한다(FR-028, FR-029).</summary>
+internal sealed class KeySequenceBuilder
+{
+    private readonly List<SubToolGroup> _groups;
+    private readonly HashSet<int> _sharedKeys;
+
+    public KeySequenceBuilder(IReadOnlyList<Tool> tools)
+    {
+        _groups = tools.SelectMany(tool => tool.Groups).ToList();
+        _sharedKeys = _groups
+            .SelectMany(group => group.SubTools)
+            .GroupBy(subTool => subTool.ShortcutKey)
+            .Where(sameKey => sameKey.Count() > 1)
+            .Select(sameKey => sameKey.Key)
+            .ToHashSet();
+    }
+
+    /// <summary>숫자 단축키가 있는 서브툴 중 그룹에서 가장 앞의 것을 찾는다.</summary>
+    public BaseResult FindBase(SubToolGroup group)
+    {
+        var found = group.SubTools
+            .Select((subTool, index) => (subTool, index, key: KeyValueTable.FindDigit(subTool.ShortcutKey)))
+            .FirstOrDefault(item => item.key is not null);
+        if (found.key is not { } key)
+        {
+            return new BaseResult(null, "기준 키 없음");
+        }
+
+        // 같은 키를 여러 서브툴이 가지면 누를 때마다 번갈아 선택되어 시작 위치를 알 수 없다
+        return _sharedKeys.Contains(key.CspValue)
+            ? new BaseResult(null, $"기준 키 {key.Digit}이(가) 다른 서브툴과 겹침")
+            : new BaseResult(new BaseSubTool(found.subTool, found.index, key), "");
+    }
+
+    /// <param name="targetUuid">고르려는 서브툴의 고유 ID.</param>
+    public SequenceResult Build(string targetUuid)
+    {
+        foreach (var group in _groups)
+        {
+            var target = group.SubTools.ToList().FindIndex(subTool => subTool.Uuid == targetUuid);
+            if (target >= 0)
+            {
+                var (start, problem) = FindBase(group);
+                return start is null
+                    ? new SequenceResult(null, null, problem)
+                    : new SequenceResult(Build(group.SubTools, start, target), start, "");
+            }
+        }
+
+        return new SequenceResult(null, null, "CSP에 없는 서브툴");
+    }
+
+    private static KeySequence Build(IReadOnlyList<SubTool> subTools, BaseSubTool start, int target)
+    {
+        // 그룹의 끝에서 반대쪽 끝으로 이어지므로 앞뒤 중 가까운 쪽으로 간다. 거리가 같으면 앞으로 간다
+        var forward = (target - start.Index + subTools.Count) % subTools.Count;
+        var backward = subTools.Count - forward;
+        var moves = forward <= backward
+            ? Enumerable.Repeat(KeySequence.Period, forward)
+            : Enumerable.Repeat(KeySequence.Comma, backward);
+        return new KeySequence(subTools[target].Name, [start.Key.VirtualKey, .. moves]);
+    }
+}
