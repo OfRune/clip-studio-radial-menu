@@ -133,6 +133,22 @@ public sealed class MainWindowTests : IDisposable
         });
     }
 
+    [Fact]
+    public void 키_사이_간격을_저장하고_다음_실행에_되살린다()
+    {
+        RunOnStaThread(() =>
+        {
+            var window = CreateWindow();
+            UpdateBindings();
+            Assert.Equal(0, window.GapList.SelectedItem);
+            window.GapList.SelectedItem = 20;
+
+            var next = CreateWindow();
+            UpdateBindings();
+            Assert.Equal(20, next.GapList.SelectedItem);
+        });
+    }
+
     private MainWindow CreateWindow() => new(new SettingsStore(_root), _log);
 
     private static CspStatusViewModel StatusOf(MainWindow window) => (CspStatusViewModel)window.DataContext;

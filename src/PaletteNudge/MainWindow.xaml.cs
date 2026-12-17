@@ -17,6 +17,7 @@ public partial class MainWindow : Window
     private readonly CspLocator _cspLocator = new(new WindowsCspInstallClues());
     private readonly CspSettingsLocator _settingsLocator = CspSettingsLocator.ForCurrentUser();
     private readonly CspStatusViewModel _cspStatus = new();
+    private readonly RelayService _relay;
     private readonly SendTestViewModel _sendTest;
     private readonly ToolCatalog _tools;
 
@@ -28,7 +29,10 @@ public partial class MainWindow : Window
     {
         _settings = settings;
         _log = log;
-        _sendTest = new SendTestViewModel(TestSender.ForWindows(log), log);
+        _relay = RelayService.ForWindows(log);
+        _relay.GapMs = settings.Current.InterKeyDelayMs;
+        _sendTest = new SendTestViewModel(TestSender.ForWindows(_relay), _relay, log);
+        _sendTest.GapChanged += (_, _) => SaveSettings(_settings.Current with { InterKeyDelayMs = _relay.GapMs });
         _tools = new ToolCatalog(log);
         InitializeComponent();
         DataContext = _cspStatus;
