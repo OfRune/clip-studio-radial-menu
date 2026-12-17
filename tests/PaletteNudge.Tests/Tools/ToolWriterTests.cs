@@ -21,11 +21,15 @@ public sealed class ToolWriterTests : IDisposable
         // 펜 그룹에는 기준 키 대신 숫자 1만 있다
         FakeToolFile.Execute(ToolFile, "UPDATE Node SET NodeShortCutKey = 28 WHERE NodeName = '둥근 펜'");
         File.WriteAllText(Path.Combine(Path.GetDirectoryName(ToolFile)!, "default.tgm"), "배치");
+        Directory.CreateDirectory(Path.GetDirectoryName(MenuFile)!);
+        FakeToolFile.CreateMenu(MenuFile, ("F1", 0));
     }
 
     private string Settings => Path.Combine(_root, "settings");
 
     private string ToolFile => CspSettingsFolder.ToolFilePathIn(Settings);
+
+    private string MenuFile => CspSettingsFolder.MenuShortcutPathIn(Settings);
 
     private string Backups => Path.Combine(_root, "backups");
 
@@ -91,13 +95,63 @@ public sealed class ToolWriterTests : IDisposable
     [Theory]
     [InlineData("UPDATE Node SET NodeShortCutKey = 5 WHERE NodeName = 'G펜'")] // 고칠 서브툴에 키가 생김
     [InlineData("UPDATE Node SET NodeShortCutKey = 49 WHERE NodeName = '숨김'")] // 지정할 키를 다른 서브툴이 씀
-    [InlineData("DELETE FROM Node WHERE NodeName = '사인펜'")] // 고칠 서브툴이 없어짐
+    [InlineData("UPDATE Node SET NodeHidden = 1 WHERE NodeName = '사인펜'")] // 고칠 서브툴이 목록에서 없어짐
+    [InlineData("UPDATE Node SET NodeName = '새 이름' WHERE NodeName = '둥근 펜'")] // 고치지 않는 서브툴만 바뀜
     public void 계획한_뒤_파일이_바뀌었으면_고치지_않는다(string change)
     {
         var plan = Plan();
         FakeToolFile.Execute(ToolFile, change);
 
-        AssertUnchanged(ToolWriteStatus.Failed, "도구 정보가 바뀌어", plan);
+        AssertUnchanged(ToolWriteStatus.PlanChanged, "도구 정보가 바뀌어", plan);
+        Assert.False(Directory.Exists(Backups));
+    }
+
+    [Fact]
+    public void 계획한_뒤_메뉴가_그_키를_쓰면_고치지_않는다()
+    {
+        var plan = Plan();
+        FakeToolFile.Execute(MenuFile, "UPDATE shortcutmenu SET shortcut = 'F13'");
+
+        AssertUnchanged(ToolWriteStatus.PlanChanged, "도구 정보가 바뀌어", plan);
+    }
+
+    [Fact]
+    public void 계획한_뒤_도구_항목의_연결이_끊겼으면_고치지_않는다()
+    {
+        var plan = Plan();
+        FakeToolFile.Execute(ToolFile, "DELETE FROM Node WHERE NodeName = '사인펜'");
+
+        AssertUnchanged(ToolWriteStatus.Refused, "일부를 읽지 못해", plan);
+    }
+
+    [Fact]
+    public void 메뉴_단축키를_읽지_못하면_고치지_않는다()
+    {
+        var plan = Plan();
+        File.Delete(MenuFile);
+
+        AssertUnchanged(ToolWriteStatus.Refused, "읽지 못해", plan);
+    }
+
+    [Fact]
+    public void 백업하는_동안_파일이_바뀌면_고치지_않고_바뀐_내용을_그대로_둔다()
+    {
+        var calls = 0;
+        bool ChangeFileOnSecondCall()
+        {
+            if (++calls == 2)
+            {
+                FakeToolFile.Execute(ToolFile, "UPDATE Node SET NodeShortCutKey = 5 WHERE NodeName = '사인펜'");
+            }
+
+            return false;
+        }
+
+        var result = Apply(Plan(), isCspRunning: ChangeFileOnSecondCall);
+
+        Assert.Equal(ToolWriteStatus.PlanChanged, result.Status);
+        var groups = ToolReader.Read(ToolFile).Tools[0].Groups;
+        Assert.Equal([0, 28, 5], groups.SelectMany(group => group.SubTools).Select(subTool => subTool.ShortcutKey));
     }
 
     [Fact]
@@ -175,7 +229,7 @@ public sealed class ToolWriterTests : IDisposable
     {
         var read = ToolReader.Read(ToolFile);
         var groups = read.Tools.SelectMany(tool => tool.Groups).Select(group => group.Uuid).ToHashSet();
-        return BaseKeyPlanner.Plan(read, new HashSet<string>(), groups);
+        return BaseKeyPlanner.Plan(read, MenuShortcutReader.Read(MenuFile), groups);
     }
 
     private string[] ReadLog()

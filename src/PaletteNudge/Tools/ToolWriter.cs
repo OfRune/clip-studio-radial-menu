@@ -17,6 +17,9 @@ internal enum ToolWriteStatus
     /// <summary>고칠 수 있는 상태가 아니라서 시작하지 않았다.</summary>
     Refused,
 
+    /// <summary>확인한 뒤 CSP의 도구 정보가 바뀌어 고치지 않았다. 새 계획을 사용자가 다시 확인해야 한다.</summary>
+    PlanChanged,
+
     /// <summary>고치지 못했고, 도구 파일은 고치기 전과 같다.</summary>
     Failed,
 
@@ -36,6 +39,9 @@ internal sealed record ToolWriteResult(ToolWriteStatus Status, string Reason = "
 internal sealed class ToolWriter(string backupRoot, Func<bool> isCspRunning, LogService log)
 {
     private const string CspRunning = "CSP가 실행 중입니다. CSP를 완전히 종료해 주세요";
+
+    private static readonly ToolWriteResult PlanChanged =
+        new(ToolWriteStatus.PlanChanged, "확인한 뒤 CSP의 도구 정보가 바뀌어 고치지 않았습니다. 바뀐 계획을 다시 확인해 주세요");
 
     public static ToolWriter ForWindows(LogService log) => new(
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "paletteNudge", "backups"),
@@ -65,17 +71,37 @@ internal sealed class ToolWriter(string backupRoot, Func<bool> isCspRunning, Log
             }).ToList(),
         });
 
-        var result = Apply(install, CspSettingsFolder.ToolFilePathIn(settingsFolder), plan, changes);
+        var result = Apply(install, settingsFolder, plan, changes);
         log.Write("setup", new { step = "result", status = result.Status.ToString(), backup = result.BackupFolder });
         return result;
     }
 
-    private ToolWriteResult Apply(CspInstall? install, string toolFile, BaseKeyPlan plan, List<Change> changes)
+    private ToolWriteResult Apply(CspInstall? install, string settingsFolder, BaseKeyPlan plan, List<Change> changes)
     {
+        var toolFile = CspSettingsFolder.ToolFilePathIn(settingsFolder);
         var refusal = FindRefusal(install, toolFile, plan);
         if (refusal != "")
         {
             return new ToolWriteResult(ToolWriteStatus.Refused, refusal);
+        }
+
+        try
+        {
+            var current = PlanAgain(settingsFolder, plan);
+            if (current.Problem != "")
+            {
+                return new ToolWriteResult(ToolWriteStatus.Refused, current.Problem);
+            }
+
+            if (!current.IsSameAs(plan))
+            {
+                return PlanChanged;
+            }
+        }
+        catch (Exception e)
+        {
+            log.WriteError("ToolWriter.PlanAgain", e);
+            return new ToolWriteResult(ToolWriteStatus.Refused, "CSP의 도구 정보나 메뉴 단축키를 읽지 못해 고치지 않았습니다");
         }
 
         if (changes.Count == 0)
@@ -113,12 +139,15 @@ internal sealed class ToolWriter(string backupRoot, Func<bool> isCspRunning, Log
             reason = "의도하지 않은 값이 바뀌어 고치기 전으로 되돌렸습니다";
             log.Write("error", new { call = "ToolWriter.Verify", code = "UnexpectedChange" });
         }
+        catch (PlanOutdatedException)
+        {
+            // 아직 아무것도 적지 않았다. 파일을 되돌리면 그사이 다른 곳에서 바꾼 내용이 없어진다
+            return PlanChanged with { BackupFolder = backup };
+        }
         catch (Exception e)
         {
             // 어떤 오류든 파일이 바뀐 채로 남지 않게 아래에서 확인하고 되돌린다
-            reason = e is PlanOutdatedException
-                ? "확인한 뒤 CSP의 도구 정보가 바뀌어 고치지 않았습니다"
-                : "도구 파일을 고치는 중 오류가 나서 고치지 않았습니다";
+            reason = "도구 파일을 고치는 중 오류가 나서 고치지 않았습니다";
             log.WriteError("ToolWriter.Write", e);
         }
 
@@ -157,6 +186,12 @@ internal sealed class ToolWriter(string backupRoot, Func<bool> isCspRunning, Log
             ? "CSP가 도구 파일 저장을 마치지 못했습니다. CSP를 한 번 켰다가 종료한 뒤 다시 해 주세요"
             : "";
     }
+
+    /// <summary>같은 그룹으로 지금 파일의 계획을 다시 계산한다. CSP는 끝날 때 파일을 저장하므로 확인한 때와 다를 수 있다.</summary>
+    private static BaseKeyPlan PlanAgain(string settingsFolder, BaseKeyPlan plan) => BaseKeyPlanner.Plan(
+        ToolReader.Read(CspSettingsFolder.ToolFilePathIn(settingsFolder)),
+        MenuShortcutReader.Read(CspSettingsFolder.MenuShortcutPathIn(settingsFolder)),
+        plan.Items.Select(item => item.Group.Uuid).ToHashSet());
 
     private string BackUp(string toolFolder)
     {
