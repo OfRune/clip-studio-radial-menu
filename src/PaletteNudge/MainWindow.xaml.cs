@@ -2,6 +2,7 @@ using System.Windows;
 using Microsoft.Win32;
 using PaletteNudge.Csp;
 using PaletteNudge.Relay;
+using PaletteNudge.Settings;
 
 namespace PaletteNudge;
 
@@ -12,12 +13,26 @@ public partial class MainWindow : Window
     private readonly CspStatusViewModel _cspStatus = new();
     private readonly SendTestViewModel _sendTest = new(TestSender.ForWindows());
 
-    public MainWindow()
+    private readonly SettingsStore _settings;
+
+    internal MainWindow(SettingsStore settings)
     {
+        _settings = settings;
         InitializeComponent();
         DataContext = _cspStatus;
         SendTestArea.DataContext = _sendTest;
+        SettingsNotice.Text = settings.LoadNotice;
+        _cspStatus.RestoreManual(settings.Current.Csp.ExePath, settings.Current.Csp.SettingsDir);
+        _cspStatus.ManualChanged += (_, _) => SaveManualPaths();
         Loaded += async (_, _) => await DetectCspAsync();
+    }
+
+    private void SaveManualPaths()
+    {
+        var csp = new CspSettings { ExePath = _cspStatus.ManualExePath, SettingsDir = _cspStatus.ManualFolder };
+        SettingsNotice.Text = _settings.Save(_settings.Current with { Csp = csp })
+            ? ""
+            : "설정을 저장하지 못했습니다. 바꾼 설정은 앱을 끄면 사라집니다";
     }
 
     private async Task DetectCspAsync()

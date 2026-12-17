@@ -12,6 +12,9 @@ internal sealed class CspStatusViewModel : INotifyPropertyChanged
 
     public event PropertyChangedEventHandler? PropertyChanged;
 
+    /// <summary>사용자가 직접 지정을 바꾸거나 취소했다.</summary>
+    public event EventHandler? ManualChanged;
+
     /// <summary>찾은 CSP. 없으면 null.</summary>
     public CspInstall? Install { get; private set; }
 
@@ -72,6 +75,7 @@ internal sealed class CspStatusViewModel : INotifyPropertyChanged
             ManualFolder = value.FolderPath;
             FolderErrorText = "";
             NotifyAll();
+            ManualChanged?.Invoke(this, EventArgs.Empty);
         }
     }
 
@@ -101,6 +105,14 @@ internal sealed class CspStatusViewModel : INotifyPropertyChanged
         { } install => $"{install.PresetFiles.Count}개 찾음",
     };
 
+    /// <summary>저장해 둔 직접 지정을 되살린다. 쓸 수 있는지는 찾을 때 확인한다.</summary>
+    public void RestoreManual(string? exePath, string? folder)
+    {
+        ManualExePath = exePath;
+        ManualFolder = folder;
+        NotifyAll();
+    }
+
     /// <summary>실행 파일을 직접 지정한다. 쓸 수 없으면 이유를 보이고 지금 지정을 그대로 둔다.</summary>
     public bool TrySetManualExe(string path)
     {
@@ -110,6 +122,7 @@ internal sealed class CspStatusViewModel : INotifyPropertyChanged
         if (ExeErrorText == "")
         {
             ManualExePath = path;
+            ManualChanged?.Invoke(this, EventArgs.Empty);
         }
 
         NotifyAll();
@@ -125,6 +138,7 @@ internal sealed class CspStatusViewModel : INotifyPropertyChanged
         if (FolderErrorText == "")
         {
             ManualFolder = path;
+            ManualChanged?.Invoke(this, EventArgs.Empty);
         }
 
         NotifyAll();
@@ -137,6 +151,7 @@ internal sealed class CspStatusViewModel : INotifyPropertyChanged
         ManualExePath = null;
         ManualFolder = null;
         NotifyAll();
+        ManualChanged?.Invoke(this, EventArgs.Empty);
     }
 
     public void StartDetecting()
