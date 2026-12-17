@@ -1,13 +1,19 @@
 using System.ComponentModel;
 using System.Windows.Input;
+using PaletteNudge.Relay;
 
 namespace PaletteNudge.Slots;
 
-/// <summary>슬롯 한 줄의 상태와 슬롯 키 입력(FR-001, FR-041).</summary>
+/// <summary>슬롯에 연결한 서브툴. 고유 ID로 찾고 이름은 화면에만 쓴다(FR-027).</summary>
+internal sealed record SlotLink(string SubToolUuid, string Name);
+
+/// <summary>슬롯 한 줄의 상태와 슬롯 키 입력(FR-001, FR-041), 연결(FR-003).</summary>
 /// <param name="number">슬롯 번호(1~5).</param>
 /// <param name="virtualKey">저장된 슬롯 키. 없으면 null.</param>
+/// <param name="link">저장된 연결. 없으면 null.</param>
 /// <param name="findProblem">이 슬롯에 쓸 수 없는 키면 이유를, 쓸 수 있으면 null을 돌려준다.</param>
-internal sealed class SlotRow(int number, int? virtualKey, Func<SlotRow, int, string?> findProblem) : INotifyPropertyChanged
+internal sealed class SlotRow(int number, int? virtualKey, SlotLink? link, Func<SlotRow, int, string?> findProblem)
+    : INotifyPropertyChanged
 {
     private bool _isCapturing;
     private string _problem = "";
@@ -40,6 +46,25 @@ internal sealed class SlotRow(int number, int? virtualKey, Func<SlotRow, int, st
     public string NoticeText => ProblemText == "" && VirtualKey is { } key ? SlotKeyRules.Describe(key) : "";
 
     public bool CanClear => VirtualKey is not null;
+
+    public SlotLink? Link { get; private set; } = link;
+
+    /// <summary>슬롯 키를 누르면 보낼 키 순서. 연결이 없거나 쓸 수 없으면 null.</summary>
+    public KeySequence? Keys { get; private set; }
+
+    /// <summary>연결이 있는데 쓸 수 없는 이유.</summary>
+    public string LinkProblemText { get; private set; } = "";
+
+    public string LinkText =>
+        Link is null ? "연결 없음"
+        : Keys is null ? Link.Name
+        : $"{Link.Name}  ({Keys.KeysText})";
+
+    public string LinkButtonName => $"고른 서브툴을 슬롯 {number}에 연결";
+
+    public string UnlinkButtonName => $"슬롯 {number} 연결 지우기";
+
+    public bool CanUnlink => Link is not null;
 
     public bool IsCapturing => _isCapturing;
 
@@ -122,6 +147,13 @@ internal sealed class SlotRow(int number, int? virtualKey, Func<SlotRow, int, st
 
     public void Clear() => Set(null);
 
+    /// <summary>연결과, 그 연결로 보낼 키 순서 또는 쓸 수 없는 이유를 함께 바꾼다.</summary>
+    public void SetLink(SlotLink? link, KeySequence? keys, string problem)
+    {
+        (Link, Keys, LinkProblemText) = (link, keys, problem);
+        NotifyAll();
+    }
+
     private void Set(int? virtualKey)
     {
         var isChanged = virtualKey != VirtualKey;
@@ -138,7 +170,9 @@ internal sealed class SlotRow(int number, int? virtualKey, Func<SlotRow, int, st
     {
         _isCapturing = isCapturing;
         _problem = problem;
-        // 이름이 비어 있으면 모든 속성이 바뀐 것으로 본다
-        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(string.Empty));
+        NotifyAll();
     }
+
+    // 이름이 비어 있으면 모든 속성이 바뀐 것으로 본다
+    private void NotifyAll() => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(string.Empty));
 }

@@ -35,6 +35,9 @@ internal sealed class KeySequenceBuilder
             .ToHashSet();
     }
 
+    /// <summary>목록에 보이는 서브툴을 고유 ID로 찾는다. 지웠거나 숨긴 서브툴이면 null.</summary>
+    public SubTool? Find(string uuid) => _groups.SelectMany(group => group.SubTools).FirstOrDefault(subTool => subTool.Uuid == uuid);
+
     /// <summary>단축키가 F13~F24인 서브툴 중 그룹에서 가장 앞의 것을 찾는다.</summary>
     public BaseResult FindBase(SubToolGroup group)
     {

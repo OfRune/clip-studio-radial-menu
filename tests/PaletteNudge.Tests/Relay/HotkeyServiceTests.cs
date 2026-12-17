@@ -60,6 +60,7 @@ public class HotkeyServiceTests
         _hotkeys.SetKey(1, F5);
         _hotkeys.SetActive(true);
 
+        _hotkeys.SetKey(1, F5);
         _hotkeys.SetKey(1, F6);
         _hotkeys.SetKey(1, null);
 

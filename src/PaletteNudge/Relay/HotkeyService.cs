@@ -25,6 +25,12 @@ internal sealed class HotkeyService(Func<int, int, int?> register, Action<int> u
     /// <param name="virtualKey">받을 키. 받지 않으려면 null.</param>
     public void SetKey(int id, int? virtualKey)
     {
+        // 연결만 바뀌어도 불리므로, 같은 키면 등록을 풀었다 다시 하지 않는다
+        if (virtualKey == (_keys.TryGetValue(id, out var current) ? current : null))
+        {
+            return;
+        }
+
         if (_registered.Remove(id))
         {
             unregister(id);

@@ -1,34 +1,100 @@
+using System.ComponentModel;
+using PaletteNudge.Logging;
 using PaletteNudge.Settings;
+using PaletteNudge.Tools;
 
 namespace PaletteNudge.Slots;
 
-/// <summary>슬롯 5개의 상태. 슬롯 키는 서로 겹칠 수 없다.</summary>
-internal sealed class SlotListViewModel
+/// <summary>슬롯 5개의 상태. 슬롯 키는 서로 겹칠 수 없지만, 같은 서브툴을 여러 슬롯에 연결할 수는 있다.</summary>
+internal sealed class SlotListViewModel : INotifyPropertyChanged
 {
     public const int SlotCount = 5;
 
-    public SlotListViewModel(IReadOnlyList<SlotSettings?> saved)
+    private readonly LogService _log;
+    private ToolTreeItem? _selected;
+
+    /// <summary>마지막으로 읽은 도구 정보로 만든 계산기. 아직 읽지 못했으면 null.</summary>
+    private KeySequenceBuilder? _builder;
+
+    public SlotListViewModel(IReadOnlyList<SlotSettings?> saved, LogService log)
     {
+        _log = log;
         var rows = new List<SlotRow>();
         for (var number = 1; number <= SlotCount; number++)
         {
             // 설정 파일을 직접 고쳐 빈 항목, 쓸 수 없는 키, 겹치는 키가 들어 있을 수 있다. 그런 슬롯은 비워 둔다
-            var key = saved.FirstOrDefault(slot => slot?.No == number)?.Key?.Vk;
+            var slot = saved.FirstOrDefault(slot => slot?.No == number);
+            var key = slot?.Key?.Vk;
             var isUsable = key is { } value && SlotKeyRules.FindProblem(value) is null && rows.All(row => row.VirtualKey != value);
-            rows.Add(new SlotRow(number, isUsable ? key : null, FindProblem));
+            var link = slot?.Link is { Type: SlotLinkSettings.SubToolType, SubtoolUuid: not "" } target
+                ? new SlotLink(target.SubtoolUuid, target.SubtoolName)
+                : null;
+            rows.Add(new SlotRow(number, isUsable ? key : null, link, FindProblem));
         }
 
         Slots = rows;
         foreach (var row in rows)
         {
             row.KeyChanged += (_, _) => Changed?.Invoke(this, EventArgs.Empty);
+            Resolve(row, row.Link);
         }
     }
+
+    public event PropertyChangedEventHandler? PropertyChanged;
 
     /// <summary>저장할 값이 바뀌었다.</summary>
     public event EventHandler? Changed;
 
     public IReadOnlyList<SlotRow> Slots { get; }
+
+    /// <summary>도구 목록에서 슬롯에 연결할 수 있는 서브툴을 골랐는지.</summary>
+    public bool CanLink => _selected is { SubToolUuid: not null, Keys: not null };
+
+    public string SelectedText => _selected switch
+    {
+        { Keys: { } keys } => $"고른 서브툴: {_selected.Name}  ({keys.KeysText})",
+        { SubToolUuid: not null } =>
+            $"{_selected.Name}: 연결할 수 없습니다({_selected.Detail}). \"CSP 연결\" 탭의 \"기준 키 지정...\"에서 그룹의 기준 키를 정해 주세요",
+        _ => "오른쪽 도구 목록에서 서브툴을 고른 뒤, 연결할 슬롯의 \"연결\"을 누르세요",
+    };
+
+    /// <summary>도구 목록에서 고른 줄이 바뀌었다.</summary>
+    public void Select(ToolTreeItem? item)
+    {
+        _selected = item;
+        // 이름이 비어 있으면 모든 속성이 바뀐 것으로 본다
+        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(string.Empty));
+    }
+
+    /// <summary>고른 서브툴을 슬롯에 연결한다. 다음 슬롯 키 입력부터 쓴다(FR-004).</summary>
+    public void LinkSelected(SlotRow slot)
+    {
+        if (_selected is { SubToolUuid: { } uuid, Keys: not null })
+        {
+            ChangeLink(slot, new SlotLink(uuid, _selected.Name));
+        }
+    }
+
+    public void Unlink(SlotRow slot) => ChangeLink(slot, null);
+
+    /// <summary>다시 읽은 도구 정보로 연결을 확인하고 키 순서를 다시 계산한다.</summary>
+    /// <param name="builder">읽지 못했으면 null.</param>
+    public void UseTools(KeySequenceBuilder? builder)
+    {
+        _builder = builder;
+        var isRenamed = false;
+        foreach (var slot in Slots)
+        {
+            var name = slot.Link?.Name;
+            Resolve(slot, slot.Link);
+            isRenamed |= slot.Link?.Name != name;
+        }
+
+        if (isRenamed)
+        {
+            Changed?.Invoke(this, EventArgs.Empty);
+        }
+    }
 
     public IReadOnlyList<SlotSettings> ToSettings() =>
     [
@@ -36,8 +102,42 @@ internal sealed class SlotListViewModel
         {
             No = slot.Number,
             Key = slot.VirtualKey is { } key ? new SlotKeySettings { Vk = key, Name = SlotKeyRules.NameOf(key) } : null,
+            Link = slot.Link is { } link ? new SlotLinkSettings { SubtoolUuid = link.SubToolUuid, SubtoolName = link.Name } : null,
         }),
     ];
+
+    private void ChangeLink(SlotRow slot, SlotLink? link)
+    {
+        var before = slot.Link;
+        Resolve(slot, link);
+        if (slot.Link != before)
+        {
+            _log.Write("link", new { slot = slot.Number, before = before?.Name, after = slot.Link?.Name, by = "user" });
+            Changed?.Invoke(this, EventArgs.Empty);
+        }
+    }
+
+    private void Resolve(SlotRow slot, SlotLink? link)
+    {
+        if (link is null)
+        {
+            slot.SetLink(null, null, "");
+        }
+        else if (_builder is null)
+        {
+            slot.SetLink(link, null, "CSP의 도구 정보를 아직 읽지 못했습니다");
+        }
+        else if (_builder.Find(link.SubToolUuid) is not { } subTool)
+        {
+            // 잠시 숨긴 서브툴일 수 있으므로 연결을 지우지 않는다
+            slot.SetLink(link, null, "연결이 끊겼습니다. CSP에서 지웠거나 숨긴 서브툴입니다");
+        }
+        else
+        {
+            var result = _builder.Build(subTool.Uuid);
+            slot.SetLink(link with { Name = subTool.Name }, result.Keys, result.Problem);
+        }
+    }
 
     private string? FindProblem(SlotRow slot, int virtualKey) =>
         SlotKeyRules.FindProblem(virtualKey)
