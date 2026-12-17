@@ -6,7 +6,7 @@ namespace PaletteNudge.Tests.Relay;
 
 public sealed class TestSenderTests : IDisposable
 {
-    private static readonly KeySequence Keys = new("리얼 G 펜", ['1', KeySequence.Period, KeySequence.Period]);
+    private static readonly KeySequence Keys = new("리얼 G 펜", [0x7C, KeySequence.Period, KeySequence.Period]);
 
     private readonly string _root = Directory.CreateTempSubdirectory("paletteNudge-test-").FullName;
     private readonly LogService _log;
@@ -77,7 +77,7 @@ public sealed class TestSenderTests : IDisposable
         Assert.False(viewModel.CanSend);
 
         viewModel.Select(Keys);
-        Assert.Equal("보낼 키: 1 . .  →  리얼 G 펜", viewModel.SelectedText);
+        Assert.Equal("보낼 키: F13 . .  →  리얼 G 펜", viewModel.SelectedText);
         viewModel.PropertyChanged += (_, _) => sendable.Add(viewModel.CanSend);
         await viewModel.SendAsync();
 

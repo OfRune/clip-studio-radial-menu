@@ -15,7 +15,7 @@ internal static class FakeToolFile
         AddNode(path, 2, "펜", firstChild: 3);
         AddNode(path, 3, "펜", next: 4, firstChild: 7);
         AddNode(path, 4, "마커", firstChild: 8);
-        AddNode(path, 5, "둥근 펜", shortcutKey: 28);
+        AddNode(path, 5, "둥근 펜", shortcutKey: 49);
         AddNode(path, 6, "숨김", next: 5, isHidden: true);
         AddNode(path, 7, "G펜", next: 6);
         AddNode(path, 8, "사인펜");

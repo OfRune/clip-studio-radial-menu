@@ -22,12 +22,12 @@ public sealed class ToolReaderTests : IDisposable
 
         Assert.False(result.HasBrokenLinks);
         // 숨긴 서브툴의 키도 이미 쓰는 키다
-        Assert.Equal([28, 30], result.UsedKeys.Order());
+        Assert.Equal([30, 49], result.UsedKeys.Order());
         var tool = Assert.Single(result.Tools);
         Assert.Equal("펜", tool.Name);
         Assert.Equal(["펜", "마커"], tool.Groups.Select(group => group.Name));
         Assert.Equal(
-            [new SubTool($"{7:X32}", "G펜", 0), new SubTool($"{5:X32}", "둥근 펜", 28)],
+            [new SubTool($"{7:X32}", "G펜", 0), new SubTool($"{5:X32}", "둥근 펜", 49)],
             tool.Groups[0].SubTools);
         Assert.Equal(["사인펜"], tool.Groups[1].SubTools.Select(subTool => subTool.Name));
     }

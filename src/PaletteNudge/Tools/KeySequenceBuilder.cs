@@ -4,7 +4,7 @@ namespace PaletteNudge.Tools;
 
 /// <summary>그룹에서 이동을 시작하는 서브툴.</summary>
 /// <param name="Index">그룹 안의 순서. 0부터 센다.</param>
-internal sealed record BaseSubTool(SubTool SubTool, int Index, DigitKey Key);
+internal sealed record BaseSubTool(SubTool SubTool, int Index, BaseKey Key);
 
 /// <param name="Base">쓸 수 있는 기준 서브툴. 없으면 null.</param>
 /// <param name="Problem">기준 서브툴을 쓸 수 없는 이유. 쓸 수 있으면 빈 문자열.</param>
@@ -35,11 +35,11 @@ internal sealed class KeySequenceBuilder
             .ToHashSet();
     }
 
-    /// <summary>숫자 단축키가 있는 서브툴 중 그룹에서 가장 앞의 것을 찾는다.</summary>
+    /// <summary>단축키가 F13~F24인 서브툴 중 그룹에서 가장 앞의 것을 찾는다.</summary>
     public BaseResult FindBase(SubToolGroup group)
     {
         var found = group.SubTools
-            .Select((subTool, index) => (subTool, index, key: KeyValueTable.FindDigit(subTool.ShortcutKey)))
+            .Select((subTool, index) => (subTool, index, key: KeyValueTable.FindBaseKey(subTool.ShortcutKey)))
             .FirstOrDefault(item => item.key is not null);
         if (found.key is not { } key)
         {
@@ -49,11 +49,11 @@ internal sealed class KeySequenceBuilder
         // 같은 키를 여러 서브툴이 가지면 누를 때마다 번갈아 선택되어 시작 위치를 알 수 없다
         if (_sharedKeys.Contains(key.CspValue))
         {
-            return new BaseResult(null, $"기준 키 {key.Digit}: 다른 서브툴과 겹침");
+            return new BaseResult(null, $"기준 키 {key.Name}: 다른 서브툴과 겹침");
         }
 
-        return _menuKeys?.Contains($"{key.Digit}") == true
-            ? new BaseResult(null, $"기준 키 {key.Digit}: 메뉴 명령이나 자동 동작과 겹침")
+        return _menuKeys?.Contains(key.Name) == true
+            ? new BaseResult(null, $"기준 키 {key.Name}: 메뉴 명령이나 자동 동작과 겹침")
             : new BaseResult(new BaseSubTool(found.subTool, found.index, key), "");
     }
 
