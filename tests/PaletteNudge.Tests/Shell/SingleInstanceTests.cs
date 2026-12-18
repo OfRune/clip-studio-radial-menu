@@ -80,8 +80,20 @@ public sealed class SingleInstanceTests
             return crashed.WaitOne(TimeSpan.Zero);
         });
 
-        using var next = new SingleInstance(_name);
-        Assert.True(next.IsFirst);
+        // Join은 OS 스레드가 완전히 끝나기 전에 돌아올 수 있어, 버려진 표시가 생길 때까지 잠깐 다시 시도한다
+        var deadline = DateTime.UtcNow + TimeSpan.FromSeconds(5);
+        var next = new SingleInstance(_name);
+        while (!next.IsFirst && DateTime.UtcNow < deadline)
+        {
+            next.Dispose();
+            Thread.Sleep(10);
+            next = new SingleInstance(_name);
+        }
+
+        using (next)
+        {
+            Assert.True(next.IsFirst);
+        }
     }
 
     [Fact]
