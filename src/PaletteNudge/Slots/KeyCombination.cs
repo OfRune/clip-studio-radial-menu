@@ -1,4 +1,5 @@
 using PaletteNudge.Relay;
+using PaletteNudge.Strings;
 
 namespace PaletteNudge.Slots;
 
@@ -30,9 +31,9 @@ internal sealed record KeyCombination(bool Ctrl, bool Shift, bool Alt, ushort Vi
     {
         var parts = text.Split('+', StringSplitOptions.TrimEntries);
         var modifiers = parts[..^1].Select(part => part.ToUpperInvariant()).ToList();
-        problem = parts[^1] == "" ? "Ctrl+F13처럼 마지막에 키 하나를 적어 주세요"
-            : modifiers.Any(part => part is not ("CTRL" or "SHIFT" or "ALT")) ? "키 앞에는 Ctrl, Shift, Alt만 붙일 수 있습니다"
-            : modifiers.Distinct().Count() != modifiers.Count ? "같은 수정키를 두 번 적었습니다"
+        problem = parts[^1] == "" ? Ui.Get("combination.problem.noKey")
+            : modifiers.Any(part => part is not ("CTRL" or "SHIFT" or "ALT")) ? Ui.Get("combination.problem.modifier")
+            : modifiers.Distinct().Count() != modifiers.Count ? Ui.Get("combination.problem.duplicate")
             : "";
         if (problem != "")
         {
@@ -41,7 +42,7 @@ internal sealed record KeyCombination(bool Ctrl, bool Shift, bool Alt, ushort Vi
 
         if (FindKey(parts[^1]) is not { } key)
         {
-            problem = $"\"{parts[^1]}\"은(는) 알 수 없는 키입니다";
+            problem = Ui.Format("combination.problem.unknownKey", parts[^1]);
             return null;
         }
 
