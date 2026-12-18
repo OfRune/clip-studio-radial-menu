@@ -93,8 +93,6 @@
                                               ItemsSource="{Binding Folders}"
                                               SelectedItem="{Binding SelectedFolder}" />
                                 </StackPanel>
-                                <TextBlock Grid.Row="8" Grid.Column="0" Margin="0,6,0,0" Text="기본 단축키" />
-                                <TextBlock Grid.Row="8" Grid.Column="1" Margin="0,6,0,0" Text="{Binding PresetText}" TextWrapping="Wrap" />
                                 <StackPanel Grid.Row="9"
                                             Grid.Column="1"
                                             Margin="0,12,0,0"

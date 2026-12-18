@@ -98,13 +98,6 @@ internal sealed class CspStatusViewModel : INotifyPropertyChanged
         _ => "",
     };
 
-    public string PresetText => Install switch
-    {
-        null => "-",
-        { PresetFiles.Count: 0 } => "찾지 못했습니다",
-        { } install => $"{install.PresetFiles.Count}개 찾음",
-    };
-
     /// <summary>저장해 둔 직접 지정을 되살린다. 쓸 수 있는지는 찾을 때 확인한다.</summary>
     public void RestoreManual(string? exePath, string? folder)
     {
