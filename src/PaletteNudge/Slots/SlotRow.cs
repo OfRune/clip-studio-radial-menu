@@ -42,14 +42,13 @@ internal sealed class SlotRow(int number, int? virtualKey, SlotLink? link, Func<
     public string ProblemText =>
         _problem != "" ? _problem
         : _isKeyTaken ? "다른 프로그램이 이 키를 쓰고 있습니다"
-        : _cspConflict != "" ? $"{_cspConflict}. CSP에서 이 키를 쓰려면 슬롯 키를 바꿔 주세요"
         : "";
 
     public bool HasProblem => ProblemText != "";
 
-    /// <summary>지정한 키에 대한 안내. 이유를 보이는 동안에는 숨긴다.</summary>
+    /// <summary>지정한 키에 대한 안내. CSP 단축키와 겹쳐도 막지 않고 여기에서 알린다(FR-002). 이유를 보이는 동안에는 숨긴다.</summary>
     public string NoticeText => ProblemText == "" && VirtualKey is { } key
-        ? string.Join(". ", new[] { SlotKeyRules.Describe(key), _cspNotice }.Where(text => text != ""))
+        ? string.Join(". ", new[] { SlotKeyRules.Describe(key), _cspConflict, _cspNotice }.Where(text => text != ""))
         : "";
 
     public bool CanClear => VirtualKey is not null;

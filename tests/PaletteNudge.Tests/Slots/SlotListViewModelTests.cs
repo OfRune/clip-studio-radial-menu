@@ -326,7 +326,7 @@ public sealed class SlotListViewModelTests : IDisposable
     }
 
     [Fact]
-    public void CSP_단축키와_겹치는_키는_지정하지_않고_이유를_보인다()
+    public void CSP_단축키와_겹치는_키도_지정하고_쓸_수_없게_되는_단축키를_알린다()
     {
         var list = Create();
         list.UseShortcuts(Checker());
@@ -334,22 +334,21 @@ public sealed class SlotListViewModelTests : IDisposable
         slot.StartCapture();
 
         slot.Press(0x71, hasModifier: false);
-        Assert.Equal((null, "CSP의 메뉴 명령 \"cut\"과(와) 겹칩니다", true), (slot.VirtualKey, slot.ProblemText, slot.HasProblem));
 
-        slot.Press('A', hasModifier: false);
-        Assert.Equal(('A', false, ""), (slot.VirtualKey, slot.HasProblem, slot.NoticeText.Replace("CSP가 활성인 동안 이 키로 글자나 숫자를 입력할 수 없습니다", "")));
+        Assert.Equal((0x71, false, ""), (slot.VirtualKey, slot.HasProblem, slot.ProblemText));
+        Assert.Equal("CSP의 메뉴 명령 \"cut\"과(와) 겹칩니다. 앱이 켜져 있는 동안 CSP에서 이 단축키는 쓸 수 없습니다", slot.NoticeText);
     }
 
     [Fact]
-    public void 지정한_뒤_CSP에서_쓰게_된_키는_지우지_않고_알리며_읽기_전과_확인_불가도_알린다()
+    public void 지정한_뒤_CSP에서_쓰게_된_키는_지우지_않고_알리며_읽기_전에도_알린다()
     {
         var list = Create(Saved(1, 0x71), Saved(2, F5));
         Assert.Equal(ShortcutConflictChecker.NotReadNotice, list.Slots[1].NoticeText);
 
         list.UseShortcuts(Checker());
 
-        Assert.Equal(0x71, list.Slots[0].VirtualKey);
-        Assert.StartsWith("CSP의 메뉴 명령 \"cut\"과(와) 겹칩니다. CSP에서 이 키를 쓰려면", list.Slots[0].ProblemText);
+        Assert.Equal((0x71, ""), (list.Slots[0].VirtualKey, list.Slots[0].ProblemText));
+        Assert.StartsWith("CSP의 메뉴 명령 \"cut\"과(와) 겹칩니다", list.Slots[0].NoticeText);
         Assert.Equal("", list.Slots[1].NoticeText);
 
         list.Slots[0].Clear();

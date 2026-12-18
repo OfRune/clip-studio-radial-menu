@@ -27,7 +27,7 @@ public class ShortcutConflictCheckerTests
     [InlineData(0x78, "CSP의 \"에어브러시\"과(와) 겹칩니다")]
     public void 메뉴_명령이나_도구가_쓰는_키는_겹친다고_알린다(int key, string conflict)
     {
-        Assert.Equal((conflict, ""), new ShortcutConflictChecker(ToolKeys, MenuCommands).Check(key));
+        Assert.Equal(($"{conflict}. 앱이 켜져 있는 동안 CSP에서 이 단축키는 쓸 수 없습니다", ""), new ShortcutConflictChecker(ToolKeys, MenuCommands).Check(key));
     }
 
     [Theory]
@@ -47,6 +47,6 @@ public class ShortcutConflictCheckerTests
         var checker = new ShortcutConflictChecker(ToolKeys, menuCommands: null);
 
         Assert.Equal((null, "CSP의 메뉴 단축키를 읽지 못해 메뉴와 겹치는지는 확인하지 못했습니다"), checker.Check('A'));
-        Assert.Equal("CSP의 \"펜\"과(와) 겹칩니다", checker.Check('P').Conflict);
+        Assert.StartsWith("CSP의 \"펜\"과(와) 겹칩니다", checker.Check('P').Conflict);
     }
 }

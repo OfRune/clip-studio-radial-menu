@@ -3,7 +3,7 @@ using System.Text.RegularExpressions;
 namespace PaletteNudge.Slots;
 
 /// <summary>
-/// 슬롯 키가 CSP의 단축키와 겹치는지 확인한다(FR-002). 수정키가 붙은 CSP 단축키는 겹치지 않는 것으로 본다.
+/// 슬롯 키가 CSP의 단축키와 겹치는지 확인한다(FR-002). 겹쳐도 막지 않고 알리기만 한다. 수정키가 붙은 CSP 단축키는 겹치지 않는 것으로 본다.
 /// CSP가 키를 적는 방법을 모르는 키는 그 부분을 확인하지 못했다고 알리고 지정은 막지 않는다.
 /// </summary>
 /// <param name="toolKeys">도구와 서브툴이 쓰는 CSP 키 번호와 그 이름.</param>
@@ -22,12 +22,12 @@ internal sealed partial class ShortcutConflictChecker(
         var toolValue = ToolValueOf(virtualKey);
         if (menuName is not null && menuCommands?.TryGetValue(menuName, out var command) == true)
         {
-            return ($"CSP의 {DescribeCommand(command)}과(와) 겹칩니다", "");
+            return (Describe(DescribeCommand(command)), "");
         }
 
         if (toolValue is { } value && toolKeys.TryGetValue(value, out var name))
         {
-            return ($"CSP의 {(name.Trim() == "" ? UnknownFunction : $"\"{name}\"")}과(와) 겹칩니다", "");
+            return (Describe(name.Trim() == "" ? UnknownFunction : $"\"{name}\""), "");
         }
 
         var isMenuUnknown = menuName is null || menuCommands is null;
@@ -66,6 +66,9 @@ internal sealed partial class ShortcutConflictChecker(
         >= 0x70 and <= 0x87 => virtualKey - 0x70 + 37,
         _ => null,
     };
+
+    private static string Describe(string function) =>
+        $"CSP의 {function}과(와) 겹칩니다. 앱이 켜져 있는 동안 CSP에서 이 단축키는 쓸 수 없습니다";
 
     private static string DescribeCommand(string command) =>
         command.Trim() == "" ? UnknownFunction

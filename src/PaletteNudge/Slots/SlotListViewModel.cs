@@ -125,7 +125,7 @@ internal sealed class SlotListViewModel : INotifyPropertyChanged
         }
     }
 
-    /// <summary>다시 읽은 CSP 단축키로 지정된 슬롯 키가 겹치는지 다시 확인한다. 겹쳐도 지우지 않고 알린다.</summary>
+    /// <summary>다시 읽은 CSP 단축키로 지정된 슬롯 키가 겹치는지 다시 확인한다. 겹쳐도 막거나 지우지 않고 알린다(FR-002).</summary>
     /// <param name="checker">읽지 못했으면 null.</param>
     public void UseShortcuts(ShortcutConflictChecker? checker)
     {
@@ -244,7 +244,7 @@ internal sealed class SlotListViewModel : INotifyPropertyChanged
 
     private string? FindProblem(SlotRow slot, int virtualKey)
     {
-        if ((SlotKeyRules.FindProblem(virtualKey) ?? _checker?.Check(virtualKey).Conflict) is { } problem)
+        if (SlotKeyRules.FindProblem(virtualKey) is { } problem)
         {
             return problem;
         }

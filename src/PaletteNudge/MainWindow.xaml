@@ -172,7 +172,7 @@
                         <TextBlock Text="CSP에서 쓸 슬롯 키를 정합니다. 칸을 누른 뒤 쓸 키를 누르세요. Esc나 Tab을 누르면 취소합니다."
                                    TextWrapping="Wrap" />
                         <TextBlock Margin="0,4,0,0"
-                                   Text="앱은 CSP가 활성 창일 때 여기에서 정한 키만 받고, 그 키는 CSP로 가지 않습니다. CSP에서 수정키 없이 이미 쓰는 키는 정할 수 없습니다. CSP에서 방금 바꾼 단축키는 CSP가 파일에 저장한 뒤에 반영되니, 맞지 않으면 오른쪽의 &quot;도구 정보 다시 읽기&quot;를 눌러 주세요."
+                                   Text="앱은 CSP가 활성 창일 때 여기에서 정한 키만 받고, 그 키는 CSP로 가지 않습니다. CSP에서 이미 쓰는 키도 정할 수 있지만, 앱이 켜져 있는 동안 CSP에서 그 단축키는 쓸 수 없어 칸 옆에 알립니다. CSP에서 방금 바꾼 단축키는 CSP가 파일에 저장한 뒤에 반영되니, 맞지 않으면 오른쪽의 &quot;도구 정보 다시 읽기&quot;를 눌러 주세요."
                                    TextWrapping="Wrap" />
                         <StackPanel Margin="0,8,0,0" Orientation="Horizontal">
                             <TextBlock VerticalAlignment="Center" Text="연결할 것" />
