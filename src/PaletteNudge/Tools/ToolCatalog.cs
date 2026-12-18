@@ -6,7 +6,7 @@ using PaletteNudge.Logging;
 namespace PaletteNudge.Tools;
 
 /// <summary>읽은 도구 목록을 들고 있다가 파일이 바뀌거나 요청을 받으면 다시 읽는다(FR-030). 한 스레드에서만 부른다.</summary>
-internal sealed class ToolCatalog(LogService log)
+internal sealed class ToolCatalog(ILog log)
 {
     private string? _folder;
     private (DateTime?, DateTime?) _fileTimes;

@@ -10,7 +10,7 @@ namespace PaletteNudge.Logging;
 /// 동작 로그를 사용자 PC의 파일에 한 줄 JSON으로 쓴다(FR-049). 쓰기는 별도 작업에서 하고, 실패해도 앱은 계속 동작한다.
 /// 슬롯 키가 아닌 키 입력과 그림 파일의 이름은 넣지 않는다.
 /// </summary>
-internal sealed class LogService : IDisposable
+internal sealed class LogService : ILog, IDisposable
 {
     private const string FilePrefix = "log-";
     private const string FileExtension = ".jsonl";
@@ -46,12 +46,10 @@ internal sealed class LogService : IDisposable
     public static LogService ForCurrentUser() => new(
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "paletteNudge", "logs"));
 
-    /// <summary>한 줄을 남긴다. 파일에 쓰기를 기다리지 않는다.</summary>
-    /// <param name="kind">일의 종류(relay, skip, csp, error 등).</param>
-    /// <param name="data">관련 값. 넘긴 뒤에는 바꾸지 않아야 한다.</param>
+    /// <inheritdoc />
     public void Write(string kind, object data) => _entries.Writer.TryWrite(new Entry(DateTimeOffset.Now, kind, data));
 
-    /// <summary>실패한 호출의 이름과 오류 코드를 남긴다. 오류 문구에는 파일 이름 같은 값이 섞일 수 있어 넣지 않는다.</summary>
+    /// <inheritdoc />
     public void WriteError(string call, Exception error) =>
         Write("error", new { call, type = error.GetType().Name, code = $"0x{error.HResult:X8}" });
 

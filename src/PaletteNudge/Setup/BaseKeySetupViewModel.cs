@@ -28,7 +28,7 @@ internal sealed class BaseKeySetupViewModel : INotifyPropertyChanged
     private readonly Func<(ToolReadResult Read, IReadOnlySet<string> MenuKeys)> _readAgain;
     private readonly Func<bool> _isCspRunning;
     private readonly Func<BaseKeyPlan, ToolWriteResult> _apply;
-    private readonly LogService _log;
+    private readonly ILog _log;
 
     private ToolReadResult _read;
     private IReadOnlySet<string>? _menuKeys;
@@ -45,7 +45,7 @@ internal sealed class BaseKeySetupViewModel : INotifyPropertyChanged
         Func<(ToolReadResult Read, IReadOnlySet<string> MenuKeys)> readAgain,
         Func<bool> isCspRunning,
         Func<BaseKeyPlan, ToolWriteResult> apply,
-        LogService log)
+        ILog log)
     {
         (_readAgain, _isCspRunning, _apply, _log) = (readAgain, isCspRunning, apply, log);
         (_read, _menuKeys) = (read, menuKeys);

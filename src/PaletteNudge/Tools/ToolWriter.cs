@@ -36,14 +36,14 @@ internal sealed record ToolWriteResult(ToolWriteStatus Status, string Reason = "
 /// 도구 폴더를 백업하고 단축키 값만 고친 뒤 파일 전체를 비교해, 다른 값이 바뀌었으면 백업으로 되돌린다.
 /// </summary>
 /// <param name="backupRoot">백업을 모아 둘 폴더.</param>
-internal sealed class ToolWriter(string backupRoot, Func<bool> isCspRunning, LogService log)
+internal sealed class ToolWriter(string backupRoot, Func<bool> isCspRunning, ILog log)
 {
     private const string CspRunning = "CSP가 실행 중입니다. CSP를 완전히 종료해 주세요";
 
     private static readonly ToolWriteResult PlanChanged =
         new(ToolWriteStatus.PlanChanged, "확인한 뒤 CSP의 도구 정보가 바뀌어 고치지 않았습니다. 바뀐 계획을 다시 확인해 주세요");
 
-    public static ToolWriter ForWindows(LogService log) => new(
+    public static ToolWriter ForWindows(ILog log) => new(
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "paletteNudge", "backups"),
         CspProcess.IsRunning,
         log);

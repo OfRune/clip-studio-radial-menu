@@ -31,10 +31,10 @@ public partial class MainWindow : Window
     private readonly SlotListViewModel _slots;
 
     private readonly SettingsStore _settings;
-    private readonly LogService _log;
+    private readonly ILog _log;
     private bool _isSetupOpen;
 
-    internal MainWindow(SettingsStore settings, LogService log)
+    internal MainWindow(SettingsStore settings, ILog log, string logFolder)
     {
         _settings = settings;
         _log = log;
@@ -48,7 +48,7 @@ public partial class MainWindow : Window
         CspArea.SendTestArea.DataContext = _sendTest;
         CspArea.DetectRequested += async (_, _) => await DetectCspAsync();
         CspArea.SetupRequested += (_, _) => OpenSetup();
-        CspArea.OpenLogFolderRequested += (_, _) => FolderOpener.Open(this, _log.Folder);
+        CspArea.OpenLogFolderRequested += (_, _) => FolderOpener.Open(this, logFolder);
         ToolArea.DataContext = new ToolListViewModel(_tools);
         ToolArea.ReloadRequested += async (_, _) => await _tools.ReloadAsync();
         var withDefaults = SlotKeyDefaults.Apply(settings.Current);
