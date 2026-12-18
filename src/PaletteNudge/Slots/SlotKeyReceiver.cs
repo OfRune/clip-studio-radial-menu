@@ -10,7 +10,7 @@ internal sealed class SlotKeyReceiver
     private readonly HotkeyService _hotkeys;
     private readonly Func<bool> _isMouseButtonDown;
     private readonly Func<KeySequence, string, Task<SendResult>> _send;
-    private readonly LogService _log;
+    private readonly ILog _log;
 
     /// <param name="isMouseButtonDown">마우스 버튼이 지금 눌려 있는지.</param>
     /// <param name="send">키 순서를 보낸다. 두 번째 값은 로그에 남길 요청한 곳이다.</param>
@@ -19,7 +19,7 @@ internal sealed class SlotKeyReceiver
         HotkeyService hotkeys,
         Func<bool> isMouseButtonDown,
         Func<KeySequence, string, Task<SendResult>> send,
-        LogService log)
+        ILog log)
     {
         (_slots, _hotkeys, _isMouseButtonDown, _send, _log) = (slots, hotkeys, isMouseButtonDown, send, log);
         hotkeys.RegistrationTried += ShowRegistration;

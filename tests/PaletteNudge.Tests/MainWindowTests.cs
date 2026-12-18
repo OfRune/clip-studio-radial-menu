@@ -184,7 +184,7 @@ public sealed class MainWindowTests : IDisposable
 
     private static IReadOnlyList<SlotRow> SlotsOf(MainWindow window) => ((SlotListViewModel)window.SlotArea.DataContext).Slots;
 
-    private MainWindow CreateWindow() => new(new SettingsStore(_root), _log);
+    private MainWindow CreateWindow() => new(new SettingsStore(_root), _log, _log.Folder);
 
     private static CspStatusViewModel StatusOf(MainWindow window) => (CspStatusViewModel)window.DataContext;
 

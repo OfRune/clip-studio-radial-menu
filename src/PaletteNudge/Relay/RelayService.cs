@@ -30,7 +30,7 @@ internal sealed class RelayService(
     Func<bool> isCspActive,
     Func<KeySequence, int?> send,
     Func<TimeSpan, Task> delay,
-    LogService log)
+    ILog log)
 {
     public const int MaxGapMs = 1000;
 
@@ -44,7 +44,7 @@ internal sealed class RelayService(
         set => _gapMs = Math.Clamp(value, 0, MaxGapMs);
     }
 
-    public static RelayService ForWindows(LogService log) => new(ActiveWindow.IsCsp, SendKeys, Task.Delay, log);
+    public static RelayService ForWindows(ILog log) => new(ActiveWindow.IsCsp, SendKeys, Task.Delay, log);
 
     /// <summary>키 순서를 한 번 보낸다. 간격이 0이면 기다리지 않고 바로 보낸다.</summary>
     /// <param name="source">로그에 남길 요청한 곳.</param>

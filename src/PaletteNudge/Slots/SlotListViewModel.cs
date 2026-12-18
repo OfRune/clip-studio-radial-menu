@@ -10,7 +10,7 @@ internal sealed class SlotListViewModel : INotifyPropertyChanged
 {
     public const int SlotCount = 5;
 
-    private readonly LogService _log;
+    private readonly ILog _log;
     private ToolTreeItem? _selected;
     private bool _usesCombination;
     private string _combinationText = "";
@@ -21,7 +21,7 @@ internal sealed class SlotListViewModel : INotifyPropertyChanged
     /// <summary>CSP 단축키와의 겹침 확인. 아직 읽지 못했으면 null.</summary>
     private ShortcutConflictChecker? _checker;
 
-    public SlotListViewModel(IReadOnlyList<SlotSettings?> saved, LogService log)
+    public SlotListViewModel(IReadOnlyList<SlotSettings?> saved, ILog log)
     {
         _log = log;
         var rows = new List<SlotRow>();

@@ -4,7 +4,7 @@ using PaletteNudge.Logging;
 namespace PaletteNudge.Relay;
 
 /// <summary>키 전송 시험 영역의 상태.</summary>
-internal sealed class SendTestViewModel(TestSender sender, RelayService relay, Func<bool> isCspRunning, LogService log)
+internal sealed class SendTestViewModel(TestSender sender, RelayService relay, Func<bool> isCspRunning, ILog log)
     : INotifyPropertyChanged
 {
     private static readonly int[] UsualGaps = [0, 5, 10, 20, 30, 50, 100];
