@@ -4,7 +4,6 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Threading;
-using Microsoft.Win32;
 using PaletteNudge.Csp;
 using PaletteNudge.Logging;
 using PaletteNudge.Relay;
@@ -46,12 +45,21 @@ public partial class MainWindow : Window
         _tools = new ToolCatalog(log);
         InitializeComponent();
         DataContext = _cspStatus;
-        SendTestArea.DataContext = _sendTest;
+        CspArea.SendTestArea.DataContext = _sendTest;
+        CspArea.DetectRequested += async (_, _) => await DetectCspAsync();
+        CspArea.SetupRequested += (_, _) => OpenSetup();
+        CspArea.OpenLogFolderRequested += (_, _) => FolderOpener.Open(this, _log.Folder);
         ToolArea.DataContext = new ToolListViewModel(_tools);
+        ToolArea.ReloadRequested += async (_, _) => await _tools.ReloadAsync();
         var withDefaults = SlotKeyDefaults.Apply(settings.Current);
         _slots = new SlotListViewModel(withDefaults.Slots, log);
         _slots.Changed += (_, _) => SaveSettings(_settings.Current with { Slots = _slots.ToSettings() });
         SlotArea.DataContext = _slots;
+        ToolArea.Selected += item =>
+        {
+            _sendTest.Select(item?.Keys);
+            _slots.Select(item);
+        };
         _hotkeys = new HotkeyService(
             (id, key) => NativeMethods.RegisterKey(new WindowInteropHelper(this).Handle, id, key),
             id => NativeMethods.UnregisterKey(new WindowInteropHelper(this).Handle, id));
@@ -211,8 +219,8 @@ public partial class MainWindow : Window
     private void UpdateSetupButton()
     {
         var problem = FindSetupProblem();
-        SetupButton.IsEnabled = problem == "";
-        SetupButton.ToolTip = problem == "" ? "서브툴을 고를 때 쓸 F13~F24를 CSP에 지정합니다" : problem;
+        CspArea.SetupButton.IsEnabled = problem == "";
+        CspArea.SetupButton.ToolTip = problem == "" ? "서브툴을 고를 때 쓸 F13~F24를 CSP에 지정합니다" : problem;
     }
 
     /// <summary>첫 실행에서 CSP를 찾고 도구를 읽으면 기준 키 지정 화면을 한 번만 연다(FR-031).</summary>
@@ -270,78 +278,6 @@ public partial class MainWindow : Window
         if (!_settings.Current.FirstRunSetupDone)
         {
             SaveSettings(_settings.Current with { FirstRunSetupDone = true });
-        }
-    }
-
-    private void OnSetupClick(object sender, RoutedEventArgs e) => OpenSetup();
-
-    private async void OnSendTestClick(object sender, RoutedEventArgs e) => await _sendTest.SendAsync();
-
-    private void OnCancelSendTestClick(object sender, RoutedEventArgs e) => _sendTest.Cancel();
-
-    private void OnOpenLogFolderClick(object sender, RoutedEventArgs e) => FolderOpener.Open(this, _log.Folder);
-
-    private void OnToolSelected(object sender, RoutedPropertyChangedEventArgs<object> e)
-    {
-        var item = e.NewValue as ToolTreeItem;
-        _sendTest.Select(item?.Keys);
-        _slots.Select(item);
-    }
-
-    private static SlotRow SlotOf(object sender) => (SlotRow)((FrameworkElement)sender).DataContext;
-
-    private void OnSlotKeyClick(object sender, RoutedEventArgs e) => SlotOf(sender).StartCapture();
-
-    private void OnClearSlotKeyClick(object sender, RoutedEventArgs e) => SlotOf(sender).Clear();
-
-    private void OnLinkClick(object sender, RoutedEventArgs e) => _slots.LinkSelected(SlotOf(sender));
-
-    private void OnUnlinkClick(object sender, RoutedEventArgs e) => _slots.Unlink(SlotOf(sender));
-
-    private void OnSlotKeyLostFocus(object sender, KeyboardFocusChangedEventArgs e) => SlotOf(sender).CancelCapture();
-
-    /// <summary>키를 받는 동안에는 Enter, Alt, F10처럼 창이 쓰는 키도 슬롯 키 입력으로 다룬다(FR-041).</summary>
-    private void OnSlotKeyDown(object sender, KeyEventArgs e)
-    {
-        var key = e.Key switch
-        {
-            Key.System => e.SystemKey,
-            Key.ImeProcessed => e.ImeProcessedKey,
-            Key.DeadCharProcessed => e.DeadCharProcessedKey,
-            _ => e.Key,
-        };
-        e.Handled = SlotOf(sender).HandleKey(key, Keyboard.Modifiers != ModifierKeys.None, e.IsRepeat);
-    }
-
-    private async void OnReloadToolsClick(object sender, RoutedEventArgs e) => await _tools.ReloadAsync();
-
-    private async void OnDetectAgainClick(object sender, RoutedEventArgs e) => await DetectCspAsync();
-
-    private async void OnDetectAutomaticallyClick(object sender, RoutedEventArgs e)
-    {
-        _cspStatus.ClearManual();
-        await DetectCspAsync();
-    }
-
-    private async void OnChooseExeClick(object sender, RoutedEventArgs e)
-    {
-        var dialog = new OpenFileDialog
-        {
-            Title = "CSP 실행 파일 고르기",
-            Filter = $"CSP 실행 파일|{CspLocator.ExeName}|실행 파일|*.exe",
-        };
-        if (dialog.ShowDialog(this) == true && _cspStatus.TrySetManualExe(dialog.FileName))
-        {
-            await DetectCspAsync();
-        }
-    }
-
-    private async void OnChooseFolderClick(object sender, RoutedEventArgs e)
-    {
-        var dialog = new OpenFolderDialog { Title = "CSP 설정 폴더 고르기(안에 Tool 폴더가 있는 폴더)" };
-        if (dialog.ShowDialog(this) == true && _cspStatus.TrySetManualFolder(dialog.FolderName))
-        {
-            await DetectCspAsync();
         }
     }
 }
