@@ -6,6 +6,7 @@ namespace PaletteNudge.Strings;
 
 /// <summary>
 /// 화면 문구를 문구 파일(CSV)에서 찾는다(FR-024). 첫 열은 항목 키, 나머지 열은 언어별 문구이고 지금은 한국어(ko) 열만 쓴다.
+/// 파일은 엑셀에서 바로 열리도록 BOM이 있는 UTF-8로 둔다. BOM이 없어도 UTF-8이면 읽는다.
 /// 파일에 없거나 비어 있는 항목은 앱에 내장한 한국어 문구로 보인다. 항목 키는 화면에 보이지 않는다.
 /// </summary>
 internal sealed class StringTable
@@ -13,6 +14,9 @@ internal sealed class StringTable
     public const string FileName = "strings.csv";
 
     private const string KeyColumn = "key";
+
+    /// <summary>UTF-8이 아닌 파일(엑셀에서 "CSV"로 저장한 CP949 등)은 글자가 깨져 보이지 않도록 깨진 파일로 본다.</summary>
+    private static readonly Encoding StrictUtf8 = new UTF8Encoding(encoderShouldEmitUTF8Identifier: true, throwOnInvalidBytes: true);
     private const string LanguageColumn = "ko";
 
     private readonly IReadOnlyDictionary<string, string> _builtIn;
@@ -36,14 +40,14 @@ internal sealed class StringTable
     {
         try
         {
-            using var reader = new StreamReader(path, Encoding.UTF8);
+            using var reader = new StreamReader(path, StrictUtf8);
             return new StringTable(BuiltIn._builtIn, Parse(reader), "");
         }
         catch (FileNotFoundException)
         {
             return BuiltIn;
         }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException or FormatException)
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or FormatException or DecoderFallbackException)
         {
             return new StringTable(BuiltIn._builtIn, new Dictionary<string, string>(), e.GetType().Name);
         }

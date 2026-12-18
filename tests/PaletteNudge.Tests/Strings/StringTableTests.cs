@@ -72,6 +72,42 @@ public sealed partial class StringTableTests : IDisposable
     }
 
     [Fact]
+    public void BOM이_있든_없든_UTF8_파일을_읽는다()
+    {
+        var path = Path.Combine(_root, "strings.csv");
+        foreach (var bom in new[] { true, false })
+        {
+            File.WriteAllText(path, "key,ko\nslot.clear,비우기\n", new UTF8Encoding(bom));
+
+            var table = StringTable.Load(path);
+
+            Assert.Equal("", table.Problem);
+            Assert.Equal("비우기", table.Get("slot.clear"));
+        }
+    }
+
+    [Fact]
+    public void UTF8이_아닌_파일은_깨진_글자를_보이지_않고_내장_문구로_시작한다()
+    {
+        var path = Path.Combine(_root, "strings.csv");
+        // 엑셀에서 "CSV(쉼표로 분리)"로 저장하면 한국어 Windows에서는 CP949가 된다. "비우기"의 CP949 바이트
+        File.WriteAllBytes(path, [.. "key,ko\nslot.clear,"u8, 0xBA, 0xF1, 0xBF, 0xEC, 0xB1, 0xE2, (byte)'\n']);
+
+        var table = StringTable.Load(path);
+
+        Assert.NotEqual("", table.Problem);
+        Assert.Equal("지우기", table.Get("slot.clear"));
+    }
+
+    [Fact]
+    public void 문구_파일은_엑셀에서_바로_열리도록_BOM이_있다()
+    {
+        var bytes = File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, StringTable.FileName));
+
+        Assert.Equal([0xEF, 0xBB, 0xBF], bytes[..3]);
+    }
+
+    [Fact]
     public void 실행_파일_옆의_문구_파일은_내장_문구와_같다()
     {
         var table = StringTable.Load(Path.Combine(AppContext.BaseDirectory, StringTable.FileName));
