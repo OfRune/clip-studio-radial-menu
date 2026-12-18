@@ -180,7 +180,7 @@ public sealed class SlotListViewModelTests : IDisposable
         list.LinkSelected(list.Slots[0]);
 
         Assert.False(list.CanLink);
-        Assert.Contains("기준 키 없음", list.SelectedText);
+        Assert.Contains("기준 키 없음", list.GuideText);
         Assert.Null(list.Slots[0].Link);
     }
 
@@ -270,6 +270,59 @@ public sealed class SlotListViewModelTests : IDisposable
 
         Assert.Equal((new string('가', 20), "선화용"), (link.Label, link.Description));
         Assert.Equal(new string('a', 19), SlotLink.Create("G", new string('a', 19) + "🖌️").Label);
+    }
+
+    [Fact]
+    public void 키_조합을_연결하고_저장하며_도구_정보가_없어도_쓴다()
+    {
+        var list = Create();
+        list.UsesCombination = true;
+        Assert.False(list.CanLink);
+        list.CombinationText = "Ctrl+";
+        Assert.Equal((false, true), (list.CanLink, list.GuideText.Contains("마지막에 키")));
+
+        list.CombinationText = "ctrl+f13";
+        list.LinkSelected(list.Slots[0]);
+        list.Slots[0].Label = "색조 보정";
+
+        var restored = Create([.. list.ToSettings()]).Slots[0];
+        Assert.Equal(("키 Ctrl+F13", "색조 보정", ""), (restored.LinkText, restored.Label, restored.LinkProblemText));
+        Assert.Equal([KeySequence.Ctrl], restored.Keys!.Modifiers);
+        Assert.Equal("keys", list.ToSettings()[0].Link!.Type);
+    }
+
+    [Fact]
+    public void 슬롯_키와_같은_키는_연결할_수_없고_연결한_키는_슬롯_키로_쓸_수_없다()
+    {
+        var list = Create(Saved(2, F5));
+        list.UsesCombination = true;
+        list.CombinationText = "F5";
+        Assert.Equal((false, "슬롯 2의 슬롯 키와 같아서 보낼 수 없습니다"), (list.CanLink, list.GuideText));
+        list.CombinationText = "Ctrl+F5";
+        Assert.True(list.CanLink);
+
+        list.CombinationText = "F6";
+        list.LinkSelected(list.Slots[0]);
+        list.Slots[2].StartCapture();
+        list.Slots[2].Press(F6, hasModifier: false);
+
+        Assert.Contains("슬롯 1에 연결한 키", list.Slots[2].ProblemText);
+        Assert.Null(list.Slots[2].VirtualKey);
+    }
+
+    [Fact]
+    public void 설정_파일에서_슬롯_키와_겹친_키_조합은_보내지_않고_슬롯_키를_지우면_다시_쓴다()
+    {
+        var keys = new SlotSettings { No = 1, Link = new SlotLinkSettings { Type = "keys", Keys = "F5" } };
+        var broken = new SlotSettings { No = 3, Link = new SlotLinkSettings { Type = "keys", Keys = "Ctrl+" } };
+        var list = Create(keys, Saved(2, F5), broken);
+        Assert.Null(list.Slots[0].Keys);
+        Assert.Contains("슬롯 2", list.Slots[0].LinkProblemText);
+        Assert.Null(list.Slots[2].Link);
+
+        list.Slots[1].Clear();
+
+        Assert.NotNull(list.Slots[0].Keys);
     }
 
     private SlotListViewModel Create(params SlotSettings?[] saved) => new(saved, _log);

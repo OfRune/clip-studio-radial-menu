@@ -34,8 +34,9 @@ internal sealed record SlotSettings
 internal sealed record SlotLinkSettings
 {
     public const string SubToolType = "subtool";
+    public const string KeysType = "keys";
 
-    /// <summary>연결 방법. 지금은 서브툴만 있다.</summary>
+    /// <summary>연결 방법.</summary>
     public string Type { get; init; } = SubToolType;
 
     /// <summary>사용자가 정한 표시 이름(1~20자).</summary>
@@ -49,6 +50,9 @@ internal sealed record SlotLinkSettings
 
     /// <summary>CSP의 서브툴 이름. CSP에서 바뀌면 따라 바뀐다.</summary>
     public string SubtoolName { get; init; } = "";
+
+    /// <summary>보낼 키 조합. 예: Ctrl+F13. 서브툴이면 빈 문자열.</summary>
+    public string Keys { get; init; } = "";
 }
 
 internal sealed record SlotKeySettings

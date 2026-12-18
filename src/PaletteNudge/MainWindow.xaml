@@ -176,9 +176,27 @@
                         <TextBlock Margin="0,4,0,0"
                                    Text="앱은 CSP가 활성 창일 때 여기에서 정한 키만 받고, 그 키는 CSP로 가지 않습니다. CSP에서 이미 쓰는 키인지는 아직 확인하지 않으니, CSP에서 비어 있는 키로 정해 주세요."
                                    TextWrapping="Wrap" />
-                        <TextBlock Margin="0,8,0,0"
+                        <StackPanel Margin="0,8,0,0" Orientation="Horizontal">
+                            <TextBlock VerticalAlignment="Center" Text="연결할 것" />
+                            <RadioButton Margin="12,0,0,0"
+                                         VerticalAlignment="Center"
+                                         Content="고른 서브툴"
+                                         GroupName="LinkKind"
+                                         IsChecked="True" />
+                            <RadioButton Margin="12,0,0,0"
+                                         VerticalAlignment="Center"
+                                         Content="키 조합"
+                                         GroupName="LinkKind"
+                                         IsChecked="{Binding UsesCombination}" />
+                            <TextBox Width="150"
+                                     Margin="8,0,0,0"
+                                     AutomationProperties.Name="연결할 키 조합"
+                                     IsEnabled="{Binding UsesCombination}"
+                                     Text="{Binding CombinationText, UpdateSourceTrigger=PropertyChanged}" />
+                        </StackPanel>
+                        <TextBlock Margin="0,4,0,0"
                                    AutomationProperties.LiveSetting="Polite"
-                                   Text="{Binding SelectedText}"
+                                   Text="{Binding GuideText}"
                                    TextWrapping="Wrap" />
                         <ItemsControl Margin="0,8,0,0" Focusable="False" ItemsSource="{Binding Slots}">
                             <ItemsControl.ItemTemplate>
@@ -226,7 +244,7 @@
                                                     AutomationProperties.Name="{Binding LinkButtonName}"
                                                     Click="OnLinkClick"
                                                     Content="연결"
-                                                    IsEnabled="{Binding DataContext.CanLink, ElementName=SlotArea}" />
+                                                    IsEnabled="{Binding DataContext.CanLink, RelativeSource={RelativeSource AncestorType=ItemsControl}}" />
                                             <Button Margin="8,0,0,0"
                                                     Padding="10,2"
                                                     VerticalAlignment="Center"
@@ -279,6 +297,17 @@
                            Foreground="#B00020"
                            Text="{Binding ErrorText}"
                            TextWrapping="Wrap" />
+                <DockPanel Margin="0,8,0,0" DockPanel.Dock="Top">
+                    <TextBlock VerticalAlignment="Center" Text="이름 검색" />
+                    <TextBox Margin="8,0,0,0"
+                             AutomationProperties.Name="서브툴 이름 검색"
+                             Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}" />
+                </DockPanel>
+                <TextBlock Margin="0,4,0,0"
+                           AutomationProperties.LiveSetting="Polite"
+                           DockPanel.Dock="Top"
+                           Style="{StaticResource HiddenWhenEmpty}"
+                           Text="{Binding SearchResultText}" />
                 <TreeView x:Name="ToolTree"
                           Margin="0,8,0,0"
                           AutomationProperties.Name="도구, 그룹, 서브툴 목록"
@@ -297,6 +326,7 @@
                         <!-- 레코드의 긴 문자열 대신 이름을 화면 읽기 프로그램에 알린다 -->
                         <Style TargetType="TreeViewItem">
                             <Setter Property="AutomationProperties.Name" Value="{Binding FullText}" />
+                            <Setter Property="IsExpanded" Value="{Binding IsExpanded, Mode=OneTime}" />
                         </Style>
                     </TreeView.ItemContainerStyle>
                 </TreeView>
