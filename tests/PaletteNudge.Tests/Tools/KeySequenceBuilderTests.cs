@@ -143,7 +143,7 @@ public class KeySequenceBuilderTests
     [InlineData(26, "Z")]
     [InlineData(27, "0(추정)")]
     [InlineData(Digit1, "1")]
-    [InlineData(29, "2(추정)")]
+    [InlineData(29, "2")]
     [InlineData(36, "9")]
     [InlineData(37, "F1(추정)")]
     [InlineData(48, "F12(추정)")]

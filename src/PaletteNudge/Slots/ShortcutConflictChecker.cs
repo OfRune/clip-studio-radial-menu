@@ -62,8 +62,7 @@ internal sealed partial class ShortcutConflictChecker(
     private static int? ToolValueOf(int virtualKey) => virtualKey switch
     {
         >= 'A' and <= 'Z' => virtualKey - 'A' + 1,
-        '1' => 28,
-        '9' => 36,
+        >= '1' and <= '9' => virtualKey - '1' + 28,
         >= 0x7C and <= 0x87 => virtualKey - 0x7C + 49,
         _ => null,
     };
