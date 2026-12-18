@@ -17,6 +17,8 @@ namespace PaletteNudge;
 
 public partial class MainWindow : Window
 {
+    private const string SaveFailedNotice = "설정을 저장하지 못했습니다. 바꾼 설정은 앱을 끄면 사라집니다";
+
     private static readonly TimeSpan ToolFileCheckInterval = TimeSpan.FromSeconds(2);
     private static readonly TimeSpan PermissionCheckInterval = TimeSpan.FromSeconds(2);
 
@@ -46,7 +48,8 @@ public partial class MainWindow : Window
         DataContext = _cspStatus;
         SendTestArea.DataContext = _sendTest;
         ToolArea.DataContext = new ToolListViewModel(_tools);
-        _slots = new SlotListViewModel(settings.Current.Slots, log);
+        var withDefaults = SlotKeyDefaults.Apply(settings.Current);
+        _slots = new SlotListViewModel(withDefaults.Slots, log);
         _slots.Changed += (_, _) => SaveSettings(_settings.Current with { Slots = _slots.ToSettings() });
         SlotArea.DataContext = _slots;
         _hotkeys = new HotkeyService(
@@ -61,6 +64,13 @@ public partial class MainWindow : Window
         if (settings.LoadNotice != "")
         {
             _log.Write("error", new { call = "SettingsStore.Load" });
+        }
+
+        // 읽기 알림(깨진 파일 등)을 지우지 않도록, 저장에 실패했을 때만 알림을 덧붙인다
+        if (withDefaults != settings.Current && !_settings.Save(withDefaults))
+        {
+            SettingsNotice.Text = string.Join(" ", new[] { settings.LoadNotice, SaveFailedNotice }.Where(text => text != ""));
+            _log.Write("error", new { call = "SettingsStore.Save" });
         }
 
         _cspStatus.RestoreManual(settings.Current.Csp.ExePath, settings.Current.Csp.SettingsDir);
@@ -157,7 +167,7 @@ public partial class MainWindow : Window
             return;
         }
 
-        SettingsNotice.Text = "설정을 저장하지 못했습니다. 바꾼 설정은 앱을 끄면 사라집니다";
+        SettingsNotice.Text = SaveFailedNotice;
         _log.Write("error", new { call = "SettingsStore.Save" });
     }
 

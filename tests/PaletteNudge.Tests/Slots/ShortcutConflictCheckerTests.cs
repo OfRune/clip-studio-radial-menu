@@ -38,7 +38,8 @@ public class ShortcutConflictCheckerTests
     [InlineData(0xBA, "CSP의 단축키와 겹치는지 확인하지 못했습니다(확인 불가)")]
     public void 겹치지_않으면_확인하지_못한_부분만_알린다(int key, string notice)
     {
-        Assert.Equal((null, notice), new ShortcutConflictChecker(ToolKeys, MenuCommands).Check(key));
+        var expected = notice == "" ? "" : $"{notice}. {ShortcutConflictChecker.CheckInCsp}";
+        Assert.Equal((null, expected), new ShortcutConflictChecker(ToolKeys, MenuCommands).Check(key));
     }
 
     [Fact]
@@ -46,7 +47,7 @@ public class ShortcutConflictCheckerTests
     {
         var checker = new ShortcutConflictChecker(ToolKeys, menuCommands: null);
 
-        Assert.Equal((null, "CSP의 메뉴 단축키를 읽지 못해 메뉴와 겹치는지는 확인하지 못했습니다"), checker.Check('A'));
+        Assert.Equal((null, "CSP의 메뉴 단축키를 읽지 못해 메뉴와 겹치는지는 확인하지 못했습니다. CSP의 [파일] → [단축키 설정]에서 이 키를 쓰는지 확인해 주세요"), checker.Check('A'));
         Assert.StartsWith("CSP의 \"펜\"과(와) 겹칩니다", checker.Check('P').Conflict);
     }
 }
