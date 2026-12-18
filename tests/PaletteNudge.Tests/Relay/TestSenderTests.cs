@@ -151,7 +151,7 @@ public sealed class TestSenderTests : IDisposable
         Assert.Equal(2, _sent.Count);
         Assert.Equal("취소했습니다. 그 전에 2번 보냈습니다", viewModel.StatusText);
         Assert.Equal((true, false), (viewModel.CanSend, viewModel.CanCancel));
-        _log.Dispose();
+        Assert.True(_log.Close(TimeSpan.FromSeconds(30)));
         Assert.Contains("사용자가 취소함", File.ReadAllText(Assert.Single(Directory.GetFiles(_root))));
     }
 
@@ -210,7 +210,7 @@ public sealed class TestSenderTests : IDisposable
         viewModel.Select(Keys);
         await viewModel.SendAsync();
 
-        _log.Dispose();
+        Assert.True(_log.Close(TimeSpan.FromSeconds(30)));
         Assert.Contains("\"kind\":\"skip\"", File.ReadAllText(Assert.Single(Directory.GetFiles(_root))));
     }
 

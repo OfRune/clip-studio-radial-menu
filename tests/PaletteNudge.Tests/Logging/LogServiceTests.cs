@@ -109,8 +109,9 @@ public sealed class LogServiceTests : IDisposable
 
     private void WriteLines(Action<LogService> write, long maxFileBytes = 1024)
     {
-        using var log = new LogService(Folder, maxFileBytes);
+        var log = new LogService(Folder, maxFileBytes);
         write(log);
+        Assert.True(log.Close(TimeSpan.FromSeconds(30)));
     }
 
     private IEnumerable<string> Files() => Directory.GetFiles(Folder).Order(StringComparer.Ordinal);

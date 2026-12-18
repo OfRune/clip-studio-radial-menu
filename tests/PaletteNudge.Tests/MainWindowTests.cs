@@ -100,7 +100,7 @@ public sealed class MainWindowTests : IDisposable
             Assert.Equal(0x74, SlotsOf(window)[0].VirtualKey);
         });
 
-        _log.Dispose();
+        Assert.True(_log.Close(TimeSpan.FromSeconds(30)));
         Assert.Contains("SettingsStore.Load", File.ReadAllText(Assert.Single(Directory.GetFiles(_log.Folder))));
     }
 

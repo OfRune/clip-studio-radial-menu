@@ -54,10 +54,17 @@ internal sealed class LogService : ILog, IDisposable
         Write("error", new { call, type = error.GetType().Name, code = $"0x{error.HResult:X8}" });
 
     /// <summary>남은 줄을 쓰고 끝낸다. 디스크가 느려도 앱 종료를 오래 막지 않는다.</summary>
-    public void Dispose()
+    public void Dispose() => _ = Close(ExitTimeout);
+
+    /// <summary>
+    /// 남은 줄을 다 쓸 때까지 기다리며 끝낸다. 시험에서 로그를 읽기 전에 쓴다.
+    /// 느린 PC에서는 첫 줄을 쓰는 데 <see cref="ExitTimeout"/>보다 오래 걸릴 수 있다.
+    /// </summary>
+    /// <returns>제한 시간 안에 남은 줄을 다 썼으면 true.</returns>
+    internal bool Close(TimeSpan timeout)
     {
         _entries.Writer.TryComplete();
-        _writer.Wait(ExitTimeout);
+        return _writer.Wait(timeout);
     }
 
     private async Task WriteAllAsync()

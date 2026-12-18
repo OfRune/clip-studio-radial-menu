@@ -136,7 +136,7 @@ public sealed class SlotKeyReceiverTests : IDisposable
 
     private string ReadLog()
     {
-        _log.Dispose();
+        Assert.True(_log.Close(TimeSpan.FromSeconds(30)));
         return File.ReadAllText(Assert.Single(Directory.GetFiles(_root)));
     }
 }

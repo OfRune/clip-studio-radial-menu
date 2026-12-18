@@ -116,7 +116,7 @@ public sealed class BaseKeySetupViewModelTests : IDisposable
         Assert.Single(_applied);
         Assert.True(setup is { IsFinished: true, IsApplied: true, CanRetry: false, HasBackup: true });
         Assert.Equal(["도구 › 펜: 1번째 펜0에 F13 지정"], setup.AppliedItems);
-        _log.Dispose();
+        Assert.True(_log.Close(TimeSpan.FromSeconds(30)));
         Assert.Contains(
             "\"step\":\"confirm\"",
             Assert.Single(File.ReadAllLines(Assert.Single(Directory.GetFiles(_log.Folder)))));

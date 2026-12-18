@@ -184,7 +184,7 @@ public sealed class ToolCatalogTests : IDisposable
 
     private string[] ReadLog()
     {
-        _log.Dispose();
+        Assert.True(_log.Close(TimeSpan.FromSeconds(30)));
         return File.ReadAllLines(Assert.Single(Directory.GetFiles(_log.Folder)));
     }
 }
