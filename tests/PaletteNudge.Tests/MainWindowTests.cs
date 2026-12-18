@@ -182,6 +182,30 @@ public sealed class MainWindowTests : IDisposable
         });
     }
 
+    [Fact]
+    public void 다시_실행한_앱의_요청으로_최소화한_창을_되돌린다()
+    {
+        RunOnStaThread(() =>
+        {
+            var window = CreateWindow();
+            try
+            {
+                window.ShowActivated = false;
+                window.Show();
+                window.WindowState = System.Windows.WindowState.Minimized;
+
+                window.BringToFront();
+
+                Assert.Equal(System.Windows.WindowState.Normal, window.WindowState);
+                Assert.True(window.IsVisible);
+            }
+            finally
+            {
+                window.Close();
+            }
+        });
+    }
+
     private static IReadOnlyList<SlotRow> SlotsOf(MainWindow window) => ((SlotListViewModel)window.SlotArea.DataContext).Slots;
 
     private MainWindow CreateWindow() => new(new SettingsStore(_root), _log, _log.Folder);

@@ -105,6 +105,18 @@ public partial class MainWindow : Window
         Closed += (_, _) => permissionTimer.Stop();
     }
 
+    /// <summary>다시 실행한 앱의 요청으로 창을 앞으로 가져온다(FR-032). 최소화했으면 되돌린다.</summary>
+    internal void BringToFront()
+    {
+        if (WindowState == WindowState.Minimized)
+        {
+            WindowState = WindowState.Normal;
+        }
+
+        Show();
+        Activate();
+    }
+
     /// <summary>표시 이름은 칸을 벗어날 때 저장하므로, 입력하던 채로 창을 닫아도 남긴다.</summary>
     protected override void OnClosing(CancelEventArgs e)
     {
