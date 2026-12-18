@@ -165,7 +165,7 @@ public sealed class SlotListViewModelTests : IDisposable
 
         list.Unlink(slot);
         Assert.Equal((null, null, 2), (slot.Link, slot.Keys, changed));
-        _log.Dispose();
+        Assert.True(_log.Close(TimeSpan.FromSeconds(30)));
         var log = File.ReadAllText(Assert.Single(Directory.GetFiles(_root)));
         Assert.Contains("\"kind\":\"link\",\"data\":{\"slot\":1,\"before\":null,\"after\":\"둥근 펜\",\"by\":\"user\"}", log);
         Assert.Contains("\"before\":\"둥근 펜\",\"after\":null", log);
