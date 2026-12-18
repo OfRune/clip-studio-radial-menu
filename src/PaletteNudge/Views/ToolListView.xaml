@@ -1,0 +1,64 @@
+<UserControl x:Class="PaletteNudge.Views.ToolListView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <UserControl.Resources>
+        <Style x:Key="HiddenWhenEmpty" TargetType="TextBlock">
+            <Style.Triggers>
+                <Trigger Property="Text" Value="">
+                    <Setter Property="Visibility" Value="Collapsed" />
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+    </UserControl.Resources>
+    <DockPanel>
+        <TextBlock DockPanel.Dock="Top"
+                   Text="CSP는 바뀐 내용을 늦게 저장합니다. CSP에서 방금 바꾼 서브툴은 아직 보이지 않을 수 있습니다."
+                   TextWrapping="Wrap" />
+        <!-- 테스트 앱 화면 그대로다. 다시 읽기 버튼과 읽은 시각은 M1 ④에서 CSP 연결 영역으로 옮긴다(main-app design 6.2절) -->
+        <StackPanel Margin="0,8,0,0" DockPanel.Dock="Top" Orientation="Horizontal">
+            <Button Padding="10,2"
+                    Click="OnReloadToolsClick"
+                    Content="도구 정보 다시 읽기"
+                    IsEnabled="{Binding CanReload}" />
+        </StackPanel>
+        <TextBlock Margin="0,8,0,0" DockPanel.Dock="Top" Text="{Binding LastReadText}" />
+        <TextBlock DockPanel.Dock="Top"
+                   AutomationProperties.LiveSetting="Polite"
+                   Foreground="#B00020"
+                   Text="{Binding ErrorText}"
+                   TextWrapping="Wrap" />
+        <DockPanel Margin="0,8,0,0" DockPanel.Dock="Top">
+            <TextBlock VerticalAlignment="Center" Text="이름 검색" />
+            <TextBox Margin="8,0,0,0"
+                     AutomationProperties.Name="서브툴 이름 검색"
+                     Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}" />
+        </DockPanel>
+        <TextBlock Margin="0,4,0,0"
+                   AutomationProperties.LiveSetting="Polite"
+                   DockPanel.Dock="Top"
+                   Style="{StaticResource HiddenWhenEmpty}"
+                   Text="{Binding SearchResultText}" />
+        <TreeView x:Name="ToolTree"
+                  Margin="0,8,0,0"
+                  AutomationProperties.Name="도구, 그룹, 서브툴 목록"
+                  ItemsSource="{Binding Tools}"
+                  SelectedItemChanged="OnToolSelected">
+            <TreeView.ItemTemplate>
+                <HierarchicalDataTemplate ItemsSource="{Binding Children}">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="{Binding Name}" />
+                        <!-- 색을 정하면 고른 줄의 배경에 묻히므로 글자색은 그대로 두고 옅게만 한다 -->
+                        <TextBlock Margin="12,0,0,0" Opacity="0.85" Text="{Binding Detail}" />
+                    </StackPanel>
+                </HierarchicalDataTemplate>
+            </TreeView.ItemTemplate>
+            <TreeView.ItemContainerStyle>
+                <!-- 레코드의 긴 문자열 대신 이름을 화면 읽기 프로그램에 알린다 -->
+                <Style TargetType="TreeViewItem">
+                    <Setter Property="AutomationProperties.Name" Value="{Binding FullText}" />
+                    <Setter Property="IsExpanded" Value="{Binding IsExpanded, Mode=OneTime}" />
+                </Style>
+            </TreeView.ItemContainerStyle>
+        </TreeView>
+    </DockPanel>
+</UserControl>

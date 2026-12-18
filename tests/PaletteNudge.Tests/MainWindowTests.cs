@@ -60,10 +60,10 @@ public sealed class MainWindowTests : IDisposable
             status.Show(null, [Folder("C"), Folder("D")]);
             UpdateBindings();
 
-            Assert.Equal(Folder("C"), window.FolderList.SelectedItem);
+            Assert.Equal(Folder("C"), window.CspArea.FolderList.SelectedItem);
             Assert.Null(status.ManualFolder);
 
-            window.FolderList.SelectedItem = Folder("D");
+            window.CspArea.FolderList.SelectedItem = Folder("D");
             Assert.Equal("D", status.ManualFolder);
             window.Close();
         });
@@ -115,23 +115,23 @@ public sealed class MainWindowTests : IDisposable
         RunOnStaThread(() =>
         {
             var window = CreateWindow();
-            Assert.False(window.SetupButton.IsEnabled);
+            Assert.False(window.CspArea.SetupButton.IsEnabled);
 
             StatusOf(window).Show(Install(1), folders);
             Assert.True(SpinWait.SpinUntil(
                 () =>
                 {
                     UpdateBindings();
-                    return window.SetupButton.IsEnabled;
+                    return window.CspArea.SetupButton.IsEnabled;
                 },
                 TimeSpan.FromSeconds(10)));
 
             StatusOf(window).Show(Install(2), folders);
-            Assert.False(window.SetupButton.IsEnabled);
-            Assert.Contains("1.x", (string)window.SetupButton.ToolTip);
+            Assert.False(window.CspArea.SetupButton.IsEnabled);
+            Assert.Contains("1.x", (string)window.CspArea.SetupButton.ToolTip);
 
             StatusOf(window).Show(null, folders);
-            Assert.Contains("찾지 못했습니다", (string)window.SetupButton.ToolTip);
+            Assert.Contains("찾지 못했습니다", (string)window.CspArea.SetupButton.ToolTip);
         });
     }
 
@@ -142,12 +142,12 @@ public sealed class MainWindowTests : IDisposable
         {
             var window = CreateWindow();
             UpdateBindings();
-            Assert.Equal(0, window.GapList.SelectedItem);
-            window.GapList.SelectedItem = 20;
+            Assert.Equal(0, window.CspArea.GapList.SelectedItem);
+            window.CspArea.GapList.SelectedItem = 20;
 
             var next = CreateWindow();
             UpdateBindings();
-            Assert.Equal(20, next.GapList.SelectedItem);
+            Assert.Equal(20, next.CspArea.GapList.SelectedItem);
         });
     }
 
