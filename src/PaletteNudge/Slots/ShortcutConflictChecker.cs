@@ -11,7 +11,10 @@ namespace PaletteNudge.Slots;
 internal sealed partial class ShortcutConflictChecker(
     IReadOnlyDictionary<int, string> toolKeys, IReadOnlyDictionary<string, string>? menuCommands)
 {
-    public const string NotReadNotice = "CSP의 단축키를 아직 읽지 못해 겹치는지 확인하지 못했습니다";
+    /// <summary>확인하지 못했을 때 사용자가 직접 확인할 곳(FR-002).</summary>
+    public const string CheckInCsp = "CSP의 [파일] → [단축키 설정]에서 이 키를 쓰는지 확인해 주세요";
+
+    public const string NotReadNotice = $"CSP의 단축키를 아직 읽지 못해 겹치는지 확인하지 못했습니다. {CheckInCsp}";
 
     private const string UnknownFunction = "알 수 없는 기능";
 
@@ -31,7 +34,7 @@ internal sealed partial class ShortcutConflictChecker(
         }
 
         var isMenuUnknown = menuName is null || menuCommands is null;
-        return (null, (isMenuUnknown, toolValue is null) switch
+        var notice = (isMenuUnknown, toolValue is null) switch
         {
             (true, true) => "CSP의 단축키와 겹치는지 확인하지 못했습니다(확인 불가)",
             (true, false) => menuCommands is null
@@ -39,7 +42,8 @@ internal sealed partial class ShortcutConflictChecker(
                 : "이 키는 CSP의 메뉴와 겹치는지 확인하지 못했습니다(확인 불가)",
             (false, true) => "이 키는 CSP의 서브툴과 겹치는지 확인하지 못했습니다(확인 불가)",
             _ => "",
-        });
+        };
+        return (null, notice == "" ? "" : $"{notice}. {CheckInCsp}");
     }
 
     /// <summary>CSP가 메뉴 단축키 파일에 적는 키 이름. 키보드 배열마다 다를 수 있는 기호 키는 모른다.</summary>
