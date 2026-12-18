@@ -1,4 +1,5 @@
 using System.Text.RegularExpressions;
+using PaletteNudge.Strings;
 
 namespace PaletteNudge.Slots;
 
@@ -12,11 +13,11 @@ internal sealed partial class ShortcutConflictChecker(
     IReadOnlyDictionary<int, string> toolKeys, IReadOnlyDictionary<string, string>? menuCommands)
 {
     /// <summary>확인하지 못했을 때 사용자가 직접 확인할 곳(FR-002).</summary>
-    public const string CheckInCsp = "CSP의 [파일] → [단축키 설정]에서 이 키를 쓰는지 확인해 주세요";
+    public static string CheckInCsp => Ui.Get("conflict.checkInCsp");
 
-    public const string NotReadNotice = $"CSP의 단축키를 아직 읽지 못해 겹치는지 확인하지 못했습니다. {CheckInCsp}";
+    public static string NotReadNotice => $"{Ui.Get("conflict.notRead")}. {CheckInCsp}";
 
-    private const string UnknownFunction = "알 수 없는 기능";
+    private static string UnknownFunction => Ui.Get("conflict.unknownFunction");
 
     /// <returns>겹치면 이유(Conflict), 확인하지 못한 부분이 있으면 안내(Notice). 없으면 각각 null과 빈 문자열.</returns>
     public (string? Conflict, string Notice) Check(int virtualKey)
@@ -30,17 +31,17 @@ internal sealed partial class ShortcutConflictChecker(
 
         if (toolValue is { } value && toolKeys.TryGetValue(value, out var name))
         {
-            return (Describe(name.Trim() == "" ? UnknownFunction : $"\"{name}\""), "");
+            return (Describe(name.Trim() == "" ? UnknownFunction : Ui.Format("conflict.toolName", name)), "");
         }
 
         var isMenuUnknown = menuName is null || menuCommands is null;
         var notice = (isMenuUnknown, toolValue is null) switch
         {
-            (true, true) => "CSP의 단축키와 겹치는지 확인하지 못했습니다(확인 불가)",
+            (true, true) => Ui.Get("conflict.unknown.both"),
             (true, false) => menuCommands is null
-                ? "CSP의 메뉴 단축키를 읽지 못해 메뉴와 겹치는지는 확인하지 못했습니다"
-                : "이 키는 CSP의 메뉴와 겹치는지 확인하지 못했습니다(확인 불가)",
-            (false, true) => "이 키는 CSP의 서브툴과 겹치는지 확인하지 못했습니다(확인 불가)",
+                ? Ui.Get("conflict.unknown.menuNotRead")
+                : Ui.Get("conflict.unknown.menu"),
+            (false, true) => Ui.Get("conflict.unknown.tool"),
             _ => "",
         };
         return (null, notice == "" ? "" : $"{notice}. {CheckInCsp}");
@@ -72,12 +73,12 @@ internal sealed partial class ShortcutConflictChecker(
     };
 
     private static string Describe(string function) =>
-        $"CSP의 {function}과(와) 겹칩니다. 앱이 켜져 있는 동안 CSP에서 이 단축키는 쓸 수 없습니다";
+        Ui.Format("conflict.overlap", function);
 
     private static string DescribeCommand(string command) =>
         command.Trim() == "" ? UnknownFunction
-        : AutoActionId().IsMatch(command) ? "자동 동작"
-        : $"메뉴 명령 \"{command}\"";
+        : AutoActionId().IsMatch(command) ? Ui.Get("conflict.autoAction")
+        : Ui.Format("conflict.menuCommand", command);
 
     // 자동 동작은 명령 이름 대신 고유 ID가 들어 있다
     [GeneratedRegex("^[{]?[0-9A-Fa-f]{8}-?([0-9A-Fa-f]{4}-?){3}[0-9A-Fa-f]{12}[}]?$")]

@@ -2,6 +2,7 @@ using System.ComponentModel;
 using PaletteNudge.Logging;
 using PaletteNudge.Settings;
 using PaletteNudge.Tools;
+using PaletteNudge.Strings;
 
 namespace PaletteNudge.Slots;
 
@@ -170,20 +171,20 @@ internal sealed class SlotListViewModel : INotifyPropertyChanged
         {
             if (_combinationText.Trim() == "")
             {
-                return (null, "CSP에서 기능에 지정한 단축키를 적어 주세요. 예: Ctrl+F13, Shift+F14, Ctrl+Z");
+                return (null, Ui.Get("link.guide.combination"));
             }
 
             return KeyCombination.Parse(_combinationText, out var problem) is not { } keys ? (null, problem)
                 : FindSlotUsing(keys) is { } used ? (null, DescribeLoop(used))
-                : (SlotLink.Create(keys), "연결할 슬롯의 \"연결\"을 누르세요");
+                : (SlotLink.Create(keys), Ui.Get("link.guide.pressLink"));
         }
 
         return _selected switch
         {
-            { SubToolUuid: { } uuid, Keys: { } keys } => (SlotLink.Create(uuid, _selected.Name), $"고른 서브툴: {_selected.Name}  ({keys.KeysText})"),
+            { SubToolUuid: { } uuid, Keys: { } keys } => (SlotLink.Create(uuid, _selected.Name), Ui.Format("link.guide.selected", _selected.Name, keys.KeysText)),
             { SubToolUuid: not null } =>
-                (null, $"{_selected.Name}: 연결할 수 없습니다({_selected.Detail}). \"CSP 연결\" 탭의 \"기준 키 지정...\"에서 그룹의 기준 키를 정해 주세요"),
-            _ => (null, "오른쪽 도구 목록에서 서브툴을 고른 뒤, 연결할 슬롯의 \"연결\"을 누르세요"),
+                (null, Ui.Format("link.guide.noBaseKey", _selected.Name, _selected.Detail)),
+            _ => (null, Ui.Get("link.guide.pickSubTool")),
         };
     }
 
@@ -191,7 +192,7 @@ internal sealed class SlotListViewModel : INotifyPropertyChanged
     private SlotRow? FindSlotUsing(KeyCombination keys) =>
         keys.HasModifier ? null : Slots.FirstOrDefault(slot => slot.VirtualKey == keys.VirtualKey);
 
-    private static string DescribeLoop(SlotRow slot) => $"{slot.Title}의 슬롯 키와 같아서 보낼 수 없습니다";
+    private static string DescribeLoop(SlotRow slot) => Ui.Format("link.problem.loop", slot.Title);
 
     private void ChangeLink(SlotRow slot, SlotLink? link)
     {
@@ -217,12 +218,12 @@ internal sealed class SlotListViewModel : INotifyPropertyChanged
         }
         else if (_builder is null)
         {
-            slot.SetLink(link, null, "CSP의 도구 정보를 아직 읽지 못했습니다");
+            slot.SetLink(link, null, Ui.Get("link.problem.notRead"));
         }
         else if (_builder.Find(link.SubToolUuid!) is not { } subTool)
         {
             // 잠시 숨긴 서브툴일 수 있으므로 연결을 지우지 않는다
-            slot.SetLink(link, null, "연결이 끊겼습니다. CSP에서 지웠거나 숨긴 서브툴입니다");
+            slot.SetLink(link, null, Ui.Get("link.problem.missing"));
         }
         else
         {
@@ -251,9 +252,9 @@ internal sealed class SlotListViewModel : INotifyPropertyChanged
 
         var name = SlotKeyRules.NameOf(virtualKey);
         return Slots.FirstOrDefault(other => other != slot && other.VirtualKey == virtualKey) is { } used
-            ? $"{name}은(는) {used.Title}에서 쓰고 있습니다"
+            ? Ui.Format("slotKey.problem.usedBySlot", name, used.Title)
             : Slots.FirstOrDefault(other => other.Link?.Combination is { HasModifier: false } keys && keys.VirtualKey == virtualKey) is { } linked
-                ? $"{name}은(는) {linked.Title}에 연결한 키라서 쓸 수 없습니다"
+                ? Ui.Format("slotKey.problem.linkedKey", name, linked.Title)
                 : null;
     }
 

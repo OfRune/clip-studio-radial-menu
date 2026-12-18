@@ -14,4 +14,10 @@
     <InternalsVisibleTo Include="PaletteNudge.Tests" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- 문구 파일(FR-024): 실행 파일 옆에 두어 고칠 수 있게 하고, 읽지 못할 때 쓰도록 앱에도 넣는다 -->
+    <EmbeddedResource Include="Strings\strings.csv" LogicalName="strings.csv" />
+    <None Include="Strings\strings.csv" Link="strings.csv" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
 </Project>

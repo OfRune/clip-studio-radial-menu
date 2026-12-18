@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using System.Windows.Input;
 using PaletteNudge.Relay;
+using PaletteNudge.Strings;
 
 namespace PaletteNudge.Slots;
 
@@ -28,20 +29,20 @@ internal sealed class SlotRow(int number, int? virtualKey, SlotLink? link, Func<
 
     public int Number => number;
 
-    public string Title => $"슬롯 {number}";
+    public string Title => Ui.Format("slot.title", number);
 
-    public string KeyInputName => $"슬롯 {number} 키, 지금 {KeyName}";
+    public string KeyInputName => Ui.Format("slot.keyInputName", number, KeyName);
 
-    public string ClearName => $"슬롯 {number} 키 지우기";
+    public string ClearName => Ui.Format("slot.clearName", number);
 
     public int? VirtualKey { get; private set; } = virtualKey;
 
-    public string KeyText => _isCapturing ? "키를 누르세요" : KeyName;
+    public string KeyText => _isCapturing ? Ui.Get("slot.pressKey") : KeyName;
 
     /// <summary>지정하지 못했거나 지정한 키를 받지 못하는 이유.</summary>
     public string ProblemText =>
         _problem != "" ? _problem
-        : _isKeyTaken ? "다른 프로그램이 이 키를 쓰고 있습니다"
+        : _isKeyTaken ? Ui.Get("slotKey.problem.taken")
         : "";
 
     public bool HasProblem => ProblemText != "";
@@ -73,7 +74,7 @@ internal sealed class SlotRow(int number, int? virtualKey, SlotLink? link, Func<
         }
     }
 
-    public string LabelInputName => $"슬롯 {number} 표시 이름";
+    public string LabelInputName => Ui.Format("slot.labelInputName", number);
 
     /// <summary>슬롯 키를 누르면 보낼 키 순서. 연결이 없거나 쓸 수 없으면 null.</summary>
     public KeySequence? Keys { get; private set; }
@@ -83,14 +84,14 @@ internal sealed class SlotRow(int number, int? virtualKey, SlotLink? link, Func<
 
     /// <summary>실제로 연결된 CSP의 서브툴과 보낼 키, 또는 키 조합. 사용자가 정한 표시 이름은 옆의 입력칸(<see cref="Label"/>)에 보인다.</summary>
     public string LinkText =>
-        Link is null ? "연결 없음"
-        : Link.Combination is not null ? $"키 {Link.Name}"
+        Link is null ? Ui.Get("slot.noLink")
+        : Link.Combination is not null ? Ui.Format("slot.linkedKeys", Link.Name)
         : Keys is null ? Link.Name
         : $"{Link.Name}  ({Keys.KeysText})";
 
-    public string LinkButtonName => $"슬롯 {number}에 연결";
+    public string LinkButtonName => Ui.Format("slot.linkName", number);
 
-    public string UnlinkButtonName => $"슬롯 {number} 연결 지우기";
+    public string UnlinkButtonName => Ui.Format("slot.unlinkName", number);
 
     public bool CanUnlink => Link is not null;
 
@@ -110,7 +111,7 @@ internal sealed class SlotRow(int number, int? virtualKey, SlotLink? link, Func<
         }
     }
 
-    private string KeyName => VirtualKey is { } key ? SlotKeyRules.NameOf(key) : "없음";
+    private string KeyName => VirtualKey is { } key ? SlotKeyRules.NameOf(key) : Ui.Get("slot.noKey");
 
     /// <summary>다음에 누르는 키를 슬롯 키로 받기 시작한다.</summary>
     public void StartCapture() => Update(isCapturing: true, problem: "");
@@ -165,7 +166,7 @@ internal sealed class SlotRow(int number, int? virtualKey, SlotLink? link, Func<
         }
         else if (hasModifier)
         {
-            Update(isCapturing: true, "Ctrl, Alt, Shift, Win 없이 키 하나만 눌러 주세요");
+            Update(isCapturing: true, Ui.Get("slotKey.problem.withModifier"));
         }
         else
         {

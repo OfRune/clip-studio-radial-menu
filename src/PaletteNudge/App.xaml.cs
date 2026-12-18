@@ -1,7 +1,9 @@
+using System.IO;
 using System.Windows;
 using PaletteNudge.Logging;
 using PaletteNudge.Settings;
 using PaletteNudge.Shell;
+using PaletteNudge.Strings;
 
 namespace PaletteNudge;
 
@@ -24,6 +26,12 @@ public partial class App : Application
         }
 
         _log = LogService.ForCurrentUser();
+        Ui.Table = StringTable.Load(Path.Combine(AppContext.BaseDirectory, StringTable.FileName));
+        if (Ui.Table.Problem != "")
+        {
+            _log.Write("error", new { call = "StringTable.Load", type = Ui.Table.Problem });
+        }
+
         var window = new MainWindow(SettingsStore.ForCurrentUser(), _log, _log.Folder);
         _instance.Listen(() => window.Dispatcher.BeginInvoke(window.BringToFront));
         window.Show();

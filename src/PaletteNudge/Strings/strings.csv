@@ -1,0 +1,58 @@
+key,ko
+combination.problem.duplicate,같은 수정키를 두 번 적었습니다
+combination.problem.modifier,"키 앞에는 Ctrl, Shift, Alt만 붙일 수 있습니다"
+combination.problem.noKey,Ctrl+F13처럼 마지막에 키 하나를 적어 주세요
+combination.problem.unknownKey,"""{0}""은(는) 알 수 없는 키입니다"
+conflict.autoAction,자동 동작
+conflict.checkInCsp,CSP의 [파일] → [단축키 설정]에서 이 키를 쓰는지 확인해 주세요
+conflict.menuCommand,"메뉴 명령 ""{0}"""
+conflict.notRead,CSP의 단축키를 아직 읽지 못해 겹치는지 확인하지 못했습니다
+conflict.overlap,CSP의 {0}과(와) 겹칩니다. 앱이 켜져 있는 동안 CSP에서 이 단축키는 쓸 수 없습니다
+conflict.toolName,"""{0}"""
+conflict.unknown.both,CSP의 단축키와 겹치는지 확인하지 못했습니다(확인 불가)
+conflict.unknown.menu,이 키는 CSP의 메뉴와 겹치는지 확인하지 못했습니다(확인 불가)
+conflict.unknown.menuNotRead,CSP의 메뉴 단축키를 읽지 못해 메뉴와 겹치는지는 확인하지 못했습니다
+conflict.unknown.tool,이 키는 CSP의 서브툴과 겹치는지 확인하지 못했습니다(확인 불가)
+conflict.unknownFunction,알 수 없는 기능
+link.guide.combination,"CSP에서 기능에 지정한 단축키를 적어 주세요. 예: Ctrl+F13, Shift+F14, Ctrl+Z"
+link.guide.noBaseKey,"{0}: 연결할 수 없습니다({1}). ""CSP 연결"" 탭의 ""기준 키 지정...""에서 그룹의 기준 키를 정해 주세요"
+link.guide.pickSubTool,"오른쪽 도구 목록에서 서브툴을 고른 뒤, 연결할 슬롯의 ""연결""을 누르세요"
+link.guide.pressLink,"연결할 슬롯의 ""연결""을 누르세요"
+link.guide.selected,고른 서브툴: {0}  ({1})
+link.problem.loop,{0}의 슬롯 키와 같아서 보낼 수 없습니다
+link.problem.missing,연결이 끊겼습니다. CSP에서 지웠거나 숨긴 서브툴입니다
+link.problem.notRead,CSP의 도구 정보를 아직 읽지 못했습니다
+slot.clear,지우기
+slot.clearName,슬롯 {0} 키 지우기
+slot.keyInputName,"슬롯 {0} 키, 지금 {1}"
+slot.label,표시 이름
+slot.labelInputName,슬롯 {0} 표시 이름
+slot.link,연결
+slot.linkName,슬롯 {0}에 연결
+slot.linkedKeys,키 {0}
+slot.noKey,없음
+slot.noLink,연결 없음
+slot.pressKey,키를 누르세요
+slot.title,슬롯 {0}
+slot.unlink,연결 지우기
+slot.unlinkName,슬롯 {0} 연결 지우기
+slotKey.notice.numLock,NumLock을 켜야 합니다
+slotKey.notice.typesCharacter,CSP가 활성인 동안 이 키로 글자나 숫자를 입력할 수 없습니다
+slotKey.problem.linkedKey,{0}은(는) {1}에 연결한 키라서 쓸 수 없습니다
+slotKey.problem.taken,다른 프로그램이 이 키를 쓰고 있습니다
+slotKey.problem.usedBySlot,{0}은(는) {1}에서 쓰고 있습니다
+slotKey.problem.withModifier,"Ctrl, Alt, Shift, Win 없이 키 하나만 눌러 주세요"
+slotKey.reject.arrow,방향키는 화면과 선택을 옮기는 키라서 쓸 수 없습니다
+slotKey.reject.commaPeriod,", 와 . 은 앱이 서브툴을 옮길 때 CSP로 보내는 키라서 쓸 수 없습니다"
+slotKey.reject.editing,"Esc, Enter, Space, Tab, Backspace, Delete는 CSP와 입력칸에서 쓰는 키라서 쓸 수 없습니다"
+slotKey.reject.f10,F10은 Windows가 메뉴를 여는 키라서 쓸 수 없습니다
+slotKey.reject.f12,F12는 Windows가 예약한 키라서 쓸 수 없습니다
+slotKey.reject.f13to24,F13~F24는 앱이 CSP로 보내는 키라서 쓸 수 없습니다
+slotKey.reject.modifier,"Ctrl, Alt, Shift, Win은 슬롯 키로 쓸 수 없습니다"
+slotKey.reject.unknown,알 수 없는 키라서 쓸 수 없습니다
+slots.combinationInputName,연결할 키 조합
+slots.howKeysWork,"앱은 CSP가 활성 창일 때 여기에서 정한 키만 받고, 그 키는 CSP로 가지 않습니다. CSP에서 이미 쓰는 키도 정할 수 있지만, 앱이 켜져 있는 동안 CSP에서 그 단축키는 쓸 수 없어 칸 옆에 알립니다. CSP에서 방금 바꾼 단축키는 CSP가 파일에 저장한 뒤에 반영되니, 맞지 않으면 오른쪽의 ""도구 정보 다시 읽기""를 눌러 주세요."
+slots.intro,CSP에서 쓸 슬롯 키를 정합니다. 칸을 누른 뒤 쓸 키를 누르세요. Esc나 Tab을 누르면 취소합니다.
+slots.linkKind,연결할 것
+slots.linkKind.combination,키 조합
+slots.linkKind.subTool,고른 서브툴
