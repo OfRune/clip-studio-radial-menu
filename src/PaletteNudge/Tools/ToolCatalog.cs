@@ -23,6 +23,9 @@ internal sealed class ToolCatalog(LogService log)
     /// <summary>메뉴 명령과 자동 동작이 수정키 없이 쓰는 키의 이름. 읽지 못했으면 null.</summary>
     public IReadOnlySet<string>? MenuKeys { get; private set; }
 
+    /// <summary>메뉴 명령과 자동 동작이 수정키 없이 쓰는 키의 이름과 그 명령. 읽지 못했으면 null.</summary>
+    public IReadOnlyDictionary<string, string>? MenuCommands { get; private set; }
+
     /// <summary>마지막으로 읽는 데 성공한 시각.</summary>
     public DateTime? LastReadAt { get; private set; }
 
@@ -43,6 +46,7 @@ internal sealed class ToolCatalog(LogService log)
         _folder = folder;
         Result = ToolReadResult.Empty;
         MenuKeys = null;
+        MenuCommands = null;
         LastReadAt = null;
         await ReloadAsync();
     }
@@ -73,7 +77,7 @@ internal sealed class ToolCatalog(LogService log)
         // 읽는 동안 파일이 바뀌면 다음 확인 때 다시 읽도록, 읽기 전의 시각을 기억한다
         var fileTimes = FileTimesOf(folder);
         ToolReadResult? result = null;
-        IReadOnlySet<string>? menuKeys = null;
+        IReadOnlyDictionary<string, string>? menuCommands = null;
         Exception? error = null;
         Exception? menuError = null;
         try
@@ -88,7 +92,7 @@ internal sealed class ToolCatalog(LogService log)
 
         try
         {
-            menuKeys = await Task.Run(() => MenuShortcutReader.Read(CspSettingsFolder.MenuShortcutPathIn(folder)));
+            menuCommands = await Task.Run(() => MenuShortcutReader.ReadCommands(CspSettingsFolder.MenuShortcutPathIn(folder)));
         }
         catch (Exception e)
         {
@@ -114,7 +118,8 @@ internal sealed class ToolCatalog(LogService log)
         if (result is not null)
         {
             Result = result;
-            MenuKeys = menuKeys;
+            MenuKeys = menuCommands?.Keys.ToHashSet(StringComparer.OrdinalIgnoreCase);
+            MenuCommands = menuCommands;
             LastReadAt = DateTime.Now;
         }
 

@@ -23,6 +23,7 @@ public sealed class ToolReaderTests : IDisposable
         Assert.False(result.HasBrokenLinks);
         // 숨긴 서브툴의 키도 이미 쓰는 키다
         Assert.Equal([30, 49], result.UsedKeys.Order());
+        Assert.Equal(new Dictionary<int, string> { [30] = "숨김", [49] = "둥근 펜" }, result.KeyOwners);
         var tool = Assert.Single(result.Tools);
         Assert.Equal("펜", tool.Name);
         Assert.Equal(["펜", "마커"], tool.Groups.Select(group => group.Name));

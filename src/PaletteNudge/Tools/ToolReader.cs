@@ -9,6 +9,9 @@ namespace PaletteNudge.Tools;
 internal sealed record ToolReadResult(IReadOnlyList<Tool> Tools, bool HasBrokenLinks, IReadOnlyList<int> UsedKeys)
 {
     public static ToolReadResult Empty { get; } = new([], HasBrokenLinks: false, []);
+
+    /// <summary>단축키 값마다 그 키를 쓰는 도구나 서브툴의 이름. 여럿이면 보이는 항목을 먼저 고른다.</summary>
+    public IReadOnlyDictionary<int, string> KeyOwners { get; init; } = new Dictionary<int, string>();
 }
 
 /// <summary>도구 파일에서 도구, 보조 도구 그룹, 서브툴을 CSP에 보이는 순서로 읽는다(FR-026).</summary>
@@ -39,7 +42,12 @@ internal static class ToolReader
                 .ToList()))
             .ToList();
         var usedKeys = nodes.Values.Select(node => node.ShortcutKey).Where(key => key != 0).ToList();
-        return new ToolReadResult(tools, links.AreBroken, usedKeys);
+        var keyOwners = nodes.Values
+            .Where(node => node.ShortcutKey != 0)
+            .OrderBy(node => node.IsHidden)
+            .GroupBy(node => node.ShortcutKey)
+            .ToDictionary(group => group.Key, group => group.First().Name);
+        return new ToolReadResult(tools, links.AreBroken, usedKeys) { KeyOwners = keyOwners };
     }
 
     private static string? ReadRoot(SqliteConnection connection)
