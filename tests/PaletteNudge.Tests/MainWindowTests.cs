@@ -97,6 +97,7 @@ public sealed class MainWindowTests : IDisposable
             var window = CreateWindow();
 
             Assert.Contains("기본 상태로 시작했습니다", window.SettingsNotice.Text);
+            Assert.Equal(0x74, SlotsOf(window)[0].VirtualKey);
         });
 
         _log.Dispose();
@@ -167,15 +168,17 @@ public sealed class MainWindowTests : IDisposable
     }
 
     [Fact]
-    public void 슬롯_키를_저장하고_다음_실행에_되살린다()
+    public void 처음에_기본_슬롯_키를_넣고_바꾼_키를_다음_실행에_되살린다()
     {
         RunOnStaThread(() =>
         {
-            var slot = SlotsOf(CreateWindow())[2];
-            slot.StartCapture();
-            slot.Press(0x74, hasModifier: false);
+            var slots = SlotsOf(CreateWindow());
+            Assert.Equal([0x74, 0x75, 0x76, 0x77, 0x78], slots.Select(row => row.VirtualKey));
+            slots[2].StartCapture();
+            slots[2].Press('Q', hasModifier: false);
+            slots[3].Clear();
 
-            Assert.Equal([null, null, 0x74, null, null], SlotsOf(CreateWindow()).Select(row => row.VirtualKey));
+            Assert.Equal([0x74, 0x75, 'Q', null, 0x78], SlotsOf(CreateWindow()).Select(row => row.VirtualKey));
         });
     }
 
