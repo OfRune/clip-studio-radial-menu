@@ -3,6 +3,7 @@ using System.IO;
 using Microsoft.Data.Sqlite;
 using PaletteNudge.Csp;
 using PaletteNudge.Logging;
+using PaletteNudge.Strings;
 
 namespace PaletteNudge.Tools;
 
@@ -38,10 +39,10 @@ internal sealed record ToolWriteResult(ToolWriteStatus Status, string Reason = "
 /// <param name="backupRoot">백업을 모아 둘 폴더.</param>
 internal sealed class ToolWriter(string backupRoot, Func<bool> isCspRunning, ILog log)
 {
-    private const string CspRunning = "CSP가 실행 중입니다. CSP를 완전히 종료해 주세요";
+    private static string CspRunning => Ui.Get("write.cspRunning");
 
-    private static readonly ToolWriteResult PlanChanged =
-        new(ToolWriteStatus.PlanChanged, "확인한 뒤 CSP의 도구 정보가 바뀌어 고치지 않았습니다. 바뀐 계획을 다시 확인해 주세요");
+    // 앱이 문구 파일을 읽은 뒤의 문구를 쓰도록 부를 때마다 만든다
+    private static ToolWriteResult PlanChanged => new(ToolWriteStatus.PlanChanged, Ui.Get("write.planChanged"));
 
     public static ToolWriter ForWindows(ILog log) => new(
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "paletteNudge", "backups"),
@@ -101,7 +102,7 @@ internal sealed class ToolWriter(string backupRoot, Func<bool> isCspRunning, ILo
         catch (Exception e)
         {
             log.WriteError("ToolWriter.PlanAgain", e);
-            return new ToolWriteResult(ToolWriteStatus.Refused, "CSP의 도구 정보나 메뉴 단축키를 읽지 못해 고치지 않았습니다");
+            return new ToolWriteResult(ToolWriteStatus.Refused, Ui.Get("setup.readFailed"));
         }
 
         if (changes.Count == 0)
@@ -117,7 +118,7 @@ internal sealed class ToolWriter(string backupRoot, Func<bool> isCspRunning, ILo
         catch (Exception e)
         {
             log.WriteError("ToolWriter.BackUp", e);
-            return new ToolWriteResult(ToolWriteStatus.Failed, "도구 폴더를 백업하지 못해 고치지 않았습니다");
+            return new ToolWriteResult(ToolWriteStatus.Failed, Ui.Get("write.backupFailed"));
         }
 
         var backupFile = Path.Combine(backup, Path.GetFileName(toolFile));
@@ -151,13 +152,13 @@ internal sealed class ToolWriter(string backupRoot, Func<bool> isCspRunning, ILo
                 return new ToolWriteResult(ToolWriteStatus.Applied, BackupFolder: backup);
             }
 
-            reason = "의도하지 않은 값이 바뀌어 고치기 전으로 되돌렸습니다";
+            reason = Ui.Get("write.restored");
             log.Write("error", new { call = "ToolWriter.Verify", code = "UnexpectedChange" });
         }
         catch (Exception e)
         {
             // 어떤 오류든 파일이 바뀐 채로 남지 않게 아래에서 확인하고 되돌린다
-            reason = "도구 파일을 고치는 중 오류가 나서 고치지 않았습니다";
+            reason = Ui.Get("write.failed");
             log.WriteError("ToolWriter.Write", e);
             if (!hasStartedWriting)
             {
@@ -170,7 +171,7 @@ internal sealed class ToolWriter(string backupRoot, Func<bool> isCspRunning, ILo
             ? new ToolWriteResult(ToolWriteStatus.Failed, reason, backup)
             : new ToolWriteResult(
                 ToolWriteStatus.RestoreFailed,
-                "고치다가 실패했고 되돌리지도 못했습니다. CSP를 끄고 백업 폴더의 파일을 CSP의 Tool 폴더에 복사해 주세요",
+                Ui.Get("write.restoreFailed"),
                 backup);
     }
 
@@ -183,7 +184,7 @@ internal sealed class ToolWriter(string backupRoot, Func<bool> isCspRunning, ILo
 
         if (install is not { IsVerifiedVersion: true })
         {
-            return "동작을 확인한 CSP 버전(1.x)이 아니라서 고치지 않습니다";
+            return Ui.Get("write.unverifiedVersion");
         }
 
         if (isCspRunning())
@@ -193,12 +194,12 @@ internal sealed class ToolWriter(string backupRoot, Func<bool> isCspRunning, ILo
 
         if (ToolFileInspector.Inspect(toolFile) != ToolFileState.Supported)
         {
-            return "지원하지 않는 구조이거나 읽을 수 없는 도구 파일이라서 고치지 않습니다";
+            return Ui.Get("write.unsupportedFile");
         }
 
         // CSP가 저장을 마치지 못하고 꺼지면 남는 파일이다. 그대로 열면 SQLite가 다른 값까지 되돌린다
         return File.Exists(JournalOf(toolFile))
-            ? "CSP가 도구 파일 저장을 마치지 못했습니다. CSP를 한 번 켰다가 종료한 뒤 다시 해 주세요"
+            ? Ui.Get("write.pendingSave")
             : "";
     }
 

@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using PaletteNudge.Logging;
+using PaletteNudge.Strings;
 
 namespace PaletteNudge.Relay;
 
@@ -22,8 +23,8 @@ internal sealed class SendTestViewModel(TestSender sender, RelayService relay, F
     public bool CanCancel => _sending is { IsCancellationRequested: false };
 
     public string SelectedText => _selected is { } keys
-        ? $"보낼 키: {keys.KeysText}  →  {keys.Name}"
-        : "도구 목록에서 키 순서가 있는 서브툴을 고르세요";
+        ? Ui.Format("sendTest.selected", keys.KeysText, keys.Name)
+        : Ui.Get("sendTest.pick");
 
     /// <summary>고를 수 있는 키 사이 간격(ms). 설정 파일에 적힌 다른 값도 보인다.</summary>
     public IReadOnlyList<int> Gaps { get; } = UsualGaps.Append(relay.GapMs).Distinct().Order().ToList();
@@ -62,13 +63,13 @@ internal sealed class SendTestViewModel(TestSender sender, RelayService relay, F
 
         if (_selected is not { } sequence)
         {
-            Show("보낼 서브툴이 없습니다. 도구 목록에서 키 순서가 있는 서브툴을 먼저 고르세요");
+            Show(Ui.Get("sendTest.nothing"));
             return;
         }
 
         if (!int.TryParse(RepeatText, out var count) || count is < 1 or > TestSender.MaxRepeatCount)
         {
-            Show($"반복 횟수는 1~{TestSender.MaxRepeatCount} 사이의 숫자로 적어 주세요");
+            Show(Ui.Format("sendTest.badRepeat", TestSender.MaxRepeatCount));
             return;
         }
 
@@ -80,13 +81,13 @@ internal sealed class SendTestViewModel(TestSender sender, RelayService relay, F
         {
             status = isCspRunning()
                 ? DescribeResult(await SendAsync(sequence, count, done => sent = done, sending.Token), sequence, sent)
-                : "CSP가 실행 중이 아닙니다. CSP를 먼저 실행해 주세요";
+                : Ui.Get("sendTest.cspNotRunning");
         }
         catch (Exception e)
         {
             log.WriteError(nameof(TestSender), e);
             // 시험 중 오류로 앱이 꺼지지 않게 알리고 다시 시도할 수 있게 한다
-            status = $"보내는 중 오류가 났습니다: {e.Message}";
+            status = Ui.Format("sendTest.error", e.Message);
         }
 
         _sending = null;
@@ -105,11 +106,11 @@ internal sealed class SendTestViewModel(TestSender sender, RelayService relay, F
         var result = await sender.SendAsync(
             sequence,
             count,
-            left => Show($"CSP 창으로 바꿔 주세요. {Math.Ceiling(left.TotalSeconds)}초 남음"),
+            left => Show(Ui.Format("sendTest.waiting", Math.Ceiling(left.TotalSeconds))),
             sent =>
             {
                 onSent(sent);
-                Show($"{count}번 중 {sent}번 보냈습니다");
+                Show(Ui.Format("sendTest.progress", count, sent));
             },
             cancel);
         if (result is SendResult.TimedOut or SendResult.Canceled)
@@ -125,14 +126,14 @@ internal sealed class SendTestViewModel(TestSender sender, RelayService relay, F
     {
         var text = result switch
         {
-            SendResult.Sent => $"보냈습니다({DateTime.Now:HH:mm:ss}, {sent}번): {sequence.Name}. CSP에서 도구가 바뀌었는지 직접 확인하세요",
-            SendResult.TimedOut => "CSP가 활성 창이 되지 않아 보내지 않았습니다",
-            SendResult.NotActive => "CSP가 활성 창이 아니게 되어 멈췄습니다",
-            SendResult.Busy => "앞의 전송이 끝나지 않아 보내지 않았습니다",
-            SendResult.Canceled => "취소했습니다",
-            _ => "Windows가 키 입력을 받아들이지 않았습니다",
+            SendResult.Sent => Ui.Format("sendTest.sent", DateTime.Now, sent, sequence.Name),
+            SendResult.TimedOut => Ui.Get("sendTest.timedOut"),
+            SendResult.NotActive => Ui.Get("sendTest.notActive"),
+            SendResult.Busy => Ui.Get("sendTest.busy"),
+            SendResult.Canceled => Ui.Get("sendTest.canceled"),
+            _ => Ui.Get("sendTest.rejected"),
         };
-        return result == SendResult.Sent || sent == 0 ? text : $"{text}. 그 전에 {sent}번 보냈습니다";
+        return result == SendResult.Sent || sent == 0 ? text : Ui.Format("sendTest.sentBefore", text, sent);
     }
 
     private void Show(string status)

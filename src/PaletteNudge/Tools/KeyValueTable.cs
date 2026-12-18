@@ -1,3 +1,5 @@
+using PaletteNudge.Strings;
+
 namespace PaletteNudge.Tools;
 
 /// <summary>서브툴의 기준 키로 쓰는 기능 키(F13~F24).</summary>
@@ -34,9 +36,9 @@ internal static class KeyValueTable
         >= 1 and <= 26 => $"{(char)('A' + cspValue - 1)}",
         // 1~9는 28~36, F1~F12는 37~48이다(사용자 확인, 2026-12-18). 0은 아직 추정이다
         >= 28 and <= 36 => $"{cspValue - 27}",
-        27 => "0(추정)",
+        27 => Ui.Get("keyValue.zeroGuess"),
         >= 37 and <= 48 => $"F{cspValue - 36}",
         90 => "/",
-        _ => FindBaseKey(cspValue)?.Name ?? $"알 수 없는 키({cspValue})",
+        _ => FindBaseKey(cspValue)?.Name ?? Ui.Format("keyValue.unknown", cspValue),
     };
 }

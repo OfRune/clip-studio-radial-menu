@@ -1,4 +1,5 @@
 using PaletteNudge.Relay;
+using PaletteNudge.Strings;
 
 namespace PaletteNudge.Tools;
 
@@ -39,7 +40,7 @@ internal sealed record ToolTreeItem(
         var (start, problem) = builder.FindBase(group);
         return new ToolTreeItem(
             group.Name,
-            start is null ? problem : $"기준 {start.Index + 1}번째 {start.SubTool.Name}, 키 {start.Key.Name}",
+            start is null ? problem : Ui.Format("tools.baseInfo", start.Index + 1, start.SubTool.Name, start.Key.Name),
             group.SubTools.Select(subTool => Create(subTool, builder.Build(subTool.Uuid))).ToList());
     }
 

@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using PaletteNudge.Logging;
 using PaletteNudge.Tools;
+using PaletteNudge.Strings;
 
 namespace PaletteNudge.Setup;
 
@@ -74,8 +75,8 @@ internal sealed class BaseKeySetupViewModel : INotifyPropertyChanged
         {
             var count = SelectedUuids().Count;
             return count < BaseKeyPlanner.MaxGroups
-                ? $"{count}개 고름 (최대 {BaseKeyPlanner.MaxGroups}개)"
-                : $"{count}개 고름. 쓸 수 있는 기준 키가 F13~F24 {BaseKeyPlanner.MaxGroups}개라서 더 고를 수 없습니다";
+                ? Ui.Format("setup.chosen", count, BaseKeyPlanner.MaxGroups)
+                : Ui.Format("setup.chosenFull", count, BaseKeyPlanner.MaxGroups);
         }
     }
 
@@ -90,7 +91,7 @@ internal sealed class BaseKeySetupViewModel : INotifyPropertyChanged
 
     public bool IsApplied => _result?.Status is ToolWriteStatus.Applied;
 
-    public string ResultText => IsApplied ? "기준 키를 지정했습니다. CSP를 다시 시작해 주세요" : _result?.Reason ?? "";
+    public string ResultText => IsApplied ? Ui.Get("setup.done") : _result?.Reason ?? "";
 
     /// <summary>실제로 고친 항목.</summary>
     public IReadOnlyList<string> AppliedItems { get; private set; } = [];
@@ -169,7 +170,7 @@ internal sealed class BaseKeySetupViewModel : INotifyPropertyChanged
         {
             // 고치기 시작한 뒤의 오류는 ToolWriter가 처리하므로, 여기서 잡는 것은 시작하기 전의 오류다
             _log.WriteError("BaseKeySetup.Apply", e);
-            result = new ToolWriteResult(ToolWriteStatus.Failed, "예상하지 못한 오류가 나서 고치지 않았습니다");
+            result = new ToolWriteResult(ToolWriteStatus.Failed, Ui.Get("setup.unexpected"));
         }
 
         if (result.Status == ToolWriteStatus.PlanChanged)
@@ -210,7 +211,7 @@ internal sealed class BaseKeySetupViewModel : INotifyPropertyChanged
         {
             _log.WriteError("BaseKeySetup.ReadAgain", e);
             ShowResult(new ToolWriteResult(
-                ToolWriteStatus.Refused, "CSP의 도구 정보나 메뉴 단축키를 읽지 못해 고치지 않았습니다"));
+                ToolWriteStatus.Refused, Ui.Get("setup.readFailed")));
             return;
         }
 
@@ -223,10 +224,10 @@ internal sealed class BaseKeySetupViewModel : INotifyPropertyChanged
         _plan = BaseKeyPlanner.Plan(_read, _menuKeys, SelectedUuids());
         Rows = _plan.Items.Select(PlanRow.Create).ToList();
         ConfirmNotice = _plan.Problem != "" ? _plan.Problem
-            : _plan.Items.Count == 0 ? "고른 그룹이 없습니다. 그룹을 다시 골라 주세요"
+            : _plan.Items.Count == 0 ? Ui.Get("setup.noGroups")
             : notice != "" ? notice
             : _plan.Items.Any(item => item.IsChange) ? ""
-            : "새로 지정할 키가 없습니다";
+            : Ui.Get("setup.nothingToDo");
         MoveTo(SetupStep.Confirm);
     }
 
@@ -247,7 +248,7 @@ internal sealed class BaseKeySetupViewModel : INotifyPropertyChanged
             .Select(tool => new ToolChoice(tool.Name, tool.Groups.Select(group =>
             {
                 var (start, problem) = builder.FindBase(group);
-                var detail = start is null ? problem : $"기준 키 {start.Key.Name}";
+                var detail = start is null ? problem : Ui.Format("setup.baseKey", start.Key.Name);
                 return new GroupChoice(group.Uuid, group.Name, detail, selected.Contains(group.Uuid));
             }).ToList()))
             .ToList();
