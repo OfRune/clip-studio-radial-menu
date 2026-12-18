@@ -350,7 +350,7 @@ public sealed class SlotListViewModelTests : IDisposable
 
         Assert.Equal(0x71, list.Slots[0].VirtualKey);
         Assert.StartsWith("CSP의 메뉴 명령 \"cut\"과(와) 겹칩니다. CSP에서 이 키를 쓰려면", list.Slots[0].ProblemText);
-        Assert.Contains("확인 불가", list.Slots[1].NoticeText);
+        Assert.Equal("", list.Slots[1].NoticeText);
 
         list.Slots[0].Clear();
         Assert.Equal(("", ""), (list.Slots[0].ProblemText, list.Slots[0].NoticeText));

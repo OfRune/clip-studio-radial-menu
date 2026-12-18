@@ -32,10 +32,10 @@ internal static class KeyValueTable
     public static string NameOf(int cspValue) => cspValue switch
     {
         >= 1 and <= 26 => $"{(char)('A' + cspValue - 1)}",
-        // 1~9는 28~36이다(사용자 확인, 2026-12-18). 0은 아직 추정이다
+        // 1~9는 28~36, F1~F12는 37~48이다(사용자 확인, 2026-12-18). 0은 아직 추정이다
         >= 28 and <= 36 => $"{cspValue - 27}",
         27 => "0(추정)",
-        >= 37 and <= 48 => $"F{cspValue - 36}(추정)",
+        >= 37 and <= 48 => $"F{cspValue - 36}",
         90 => "/",
         _ => FindBaseKey(cspValue)?.Name ?? $"알 수 없는 키({cspValue})",
     };

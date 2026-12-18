@@ -58,12 +58,12 @@ internal sealed partial class ShortcutConflictChecker(
         _ => null,
     };
 
-    /// <summary>CSP가 도구 파일에 적는 키 번호. 확인한 값만 쓴다(csp-findings 5절).</summary>
+    /// <summary>CSP가 도구 파일에 적는 키 번호. 확인한 값만 쓴다(csp-findings 5절). 숫자 0과 기호 키는 모른다.</summary>
     private static int? ToolValueOf(int virtualKey) => virtualKey switch
     {
         >= 'A' and <= 'Z' => virtualKey - 'A' + 1,
         >= '1' and <= '9' => virtualKey - '1' + 28,
-        >= 0x7C and <= 0x87 => virtualKey - 0x7C + 49,
+        >= 0x70 and <= 0x87 => virtualKey - 0x70 + 37,
         _ => null,
     };
 
