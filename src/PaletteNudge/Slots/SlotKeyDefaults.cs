@@ -9,8 +9,9 @@ internal static class SlotKeyDefaults
     public static IReadOnlyList<int> Keys { get; } = [0x74, 0x75, 0x76, 0x77, 0x78];
 
     /// <summary>
-    /// 아직 판단하지 않았으면 한 번만 판단한다. 저장된 슬롯 키가 하나도 없을 때만 기본 키를 넣고,
+    /// 아직 판단하지 않았으면 한 번만 판단한다. 슬롯 1~5에 저장된 슬롯 키가 하나도 없을 때만 기본 키를 넣고,
     /// 이미 슬롯 키가 있으면 그대로 둔다. 어느 쪽이든 판단했다고 표시해 다음 실행에서 다시 넣지 않는다.
+    /// 슬롯 목록은 1~5 하나씩으로 정리한다. 앱이 읽지 않는 범위 밖 번호와 겹친 번호의 뒤 항목은 버린다.
     /// </summary>
     /// <returns>바뀐 설정. 판단할 것이 없으면 받은 설정 그대로.</returns>
     public static AppSettings Apply(AppSettings settings)
@@ -20,18 +21,15 @@ internal static class SlotKeyDefaults
             return settings;
         }
 
-        // 설정 파일을 직접 고쳐 빈 항목이 있을 수 있다
-        var hasKey = settings.Slots.Any(slot => slot?.Key is not null);
-        var slots = hasKey
-            ? settings.Slots
-            :
-            [
-                .. Keys.Select((key, index) =>
-                    (settings.Slots.FirstOrDefault(slot => slot?.No == index + 1) ?? new SlotSettings { No = index + 1 }) with
-                    {
-                        Key = new SlotKeySettings { Vk = key, Name = SlotKeyRules.NameOf(key) },
-                    }),
-            ];
+        // 설정 파일을 직접 고쳐 빈 항목, 범위 밖 번호, 겹친 번호가 있을 수 있다. 앱이 읽는 것처럼 번호마다 첫 항목을 쓴다
+        var slots = Keys
+            .Select((_, index) => settings.Slots.FirstOrDefault(slot => slot?.No == index + 1) ?? new SlotSettings { No = index + 1 })
+            .ToList();
+        if (slots.All(slot => slot.Key is null))
+        {
+            slots = [.. slots.Select((slot, index) => slot with { Key = new SlotKeySettings { Vk = Keys[index], Name = SlotKeyRules.NameOf(Keys[index]) } })];
+        }
+
         return settings with { Slots = slots, SlotKeyDefaultsApplied = true };
     }
 }
