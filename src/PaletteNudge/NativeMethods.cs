@@ -21,9 +21,15 @@ internal static class NativeMethods
     private const uint KeyEventExtendedKey = 0x0001;
     private const uint KeyEventKeyUp = 0x0002;
 
+    /// <summary><c>AllowSetForegroundWindow</c>의 모든 프로세스(ASFW_ANY).</summary>
+    private const uint AnyProcess = unchecked((uint)-1);
+
     /// <summary>활성 창의 핸들. 활성 창이 없으면 0.</summary>
     [DllImport("user32.dll")]
     internal static extern nint GetForegroundWindow();
+
+    /// <summary>어느 프로세스든 다음 한 번은 창을 앞으로 가져올 수 있게 한다. 앞으로 가져올 권한이 있는 프로세스만 성공한다.</summary>
+    internal static void AllowAnyForegroundWindow() => AllowSetForegroundWindow(AnyProcess);
 
     /// <summary>창을 만든 스레드 ID를 돌려주고 프로세스 ID를 채운다. 창이 없으면 0.</summary>
     [DllImport("user32.dll", SetLastError = true)]
@@ -196,6 +202,10 @@ internal static class NativeMethods
 
     [DllImport("user32.dll")]
     private static extern short GetAsyncKeyState(int virtualKey);
+
+    [DllImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool AllowSetForegroundWindow(uint processId);
 
     [DllImport("user32.dll", EntryPoint = "MapVirtualKeyW")]
     private static extern uint MapVirtualKey(uint code, uint mapType);
