@@ -13,11 +13,24 @@ internal sealed record KeyCombination(bool Ctrl, bool Shift, bool Alt, ushort Vi
         [0x0D] = "Enter",
         [0x1B] = "Esc",
         [0x20] = "Space",
-        [0x25] = "왼쪽",
-        [0x26] = "위",
-        [0x27] = "오른쪽",
-        [0x28] = "아래",
+        [0x25] = "Left",
+        [0x26] = "Up",
+        [0x27] = "Right",
+        [0x28] = "Down",
         [0x2E] = "Delete",
+    };
+
+    /// <summary>2026-12-19 전에 저장한 키 이름. 설정 파일의 키 조합을 계속 읽고, 다음에 저장할 때 새 이름으로 적는다.</summary>
+    private static readonly Dictionary<string, int> OldNames = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["왼쪽"] = 0x25,
+        ["위"] = 0x26,
+        ["오른쪽"] = 0x27,
+        ["아래"] = 0x28,
+        ["키패드 *"] = 0x6A,
+        ["키패드 -"] = 0x6D,
+        ["키패드 ."] = 0x6E,
+        ["키패드 /"] = 0x6F,
     };
 
     /// <summary>화면과 설정 파일에 쓰는 글자. 예: <c>Ctrl+Shift+F13</c></summary>
@@ -72,6 +85,16 @@ internal sealed record KeyCombination(bool Ctrl, bool Shift, bool Alt, ushort Vi
 
     private static ushort? FindKey(string name)
     {
+        if (OldNames.TryGetValue(name, out var old))
+        {
+            return (ushort)old;
+        }
+
+        if (name.StartsWith("키패드 ", StringComparison.Ordinal) && name.Length == 5 && name[4] is >= '0' and <= '9')
+        {
+            return (ushort)(0x60 + name[4] - '0');
+        }
+
         for (var key = 0x08; key <= 0xFE; key++)
         {
             if (CanSend(key) && NameOf(key).Equals(name, StringComparison.OrdinalIgnoreCase))

@@ -13,14 +13,30 @@ public class KeyCombinationTests
     [InlineData("Ctrl+Z", 'Z', "Ctrl+Z")]
     [InlineData("Ctrl+0", '0', "Ctrl+0")]
     [InlineData("Shift+delete", 0x2E, "Shift+Delete")]
-    [InlineData("왼쪽", 0x25, "왼쪽")]
-    [InlineData("Ctrl+키패드 1", 0x61, "Ctrl+키패드 1")]
+    [InlineData("left", 0x25, "Left")]
+    [InlineData("Ctrl+num 1", 0x61, "Ctrl+NUM 1")]
+    [InlineData("num *", 0x6A, "NUM *")]
     public void 글자로_적은_조합을_읽고_같은_모양으로_적는다(string text, int key, string expected)
     {
         var keys = KeyCombination.Parse(text, out var problem);
 
         Assert.Equal((key, expected, ""), (keys!.VirtualKey, keys.Text, problem));
         Assert.Equal(keys, KeyCombination.Parse(keys.Text, out _));
+    }
+
+    [Theory]
+    [InlineData("왼쪽", 0x25, "Left")]
+    [InlineData("Shift+오른쪽", 0x27, "Shift+Right")]
+    [InlineData("위", 0x26, "Up")]
+    [InlineData("아래", 0x28, "Down")]
+    [InlineData("Ctrl+키패드 1", 0x61, "Ctrl+NUM 1")]
+    [InlineData("키패드 0", 0x60, "NUM 0")]
+    [InlineData("키패드 /", 0x6F, "NUM /")]
+    public void 전에_저장한_키_이름도_읽고_새_이름으로_적는다(string text, int key, string expected)
+    {
+        var keys = KeyCombination.Parse(text, out var problem);
+
+        Assert.Equal((key, expected, ""), (keys!.VirtualKey, keys.Text, problem));
     }
 
     [Theory]
