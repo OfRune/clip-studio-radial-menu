@@ -23,9 +23,9 @@ public class SlotKeyRulesTests
     [Theory]
     [InlineData('1', "1", TypingNotice)]
     [InlineData('Q', "Q", TypingNotice)]
-    [InlineData(0x61, "키패드 1", "NumLock을 켜야 합니다")]
-    [InlineData(0x6E, "키패드 .", "NumLock을 켜야 합니다")]
-    [InlineData(0x6B, "키패드 +", "")]
+    [InlineData(0x61, "NUM 1", "NumLock을 켜야 합니다")]
+    [InlineData(0x6E, "NUM .", "NumLock을 켜야 합니다")]
+    [InlineData(0x6B, "NUM +", "")]
     public void 글자_키와_키패드_숫자_키는_안내하고_쓸_수_있다(int key, string name, string notice)
     {
         Assert.Null(SlotKeyRules.FindProblem(key));

@@ -26,17 +26,20 @@ internal static class SlotKeyRules
         : TypesCharacter(virtualKey) ? Ui.Get("slotKey.notice.typesCharacter")
         : "";
 
-    /// <summary>화면에 보일 키 이름.</summary>
+    /// <summary>
+    /// 화면과 설정 파일에 쓰는 키 이름. 흔히 쓰는 영어 키 이름이고(한/영, 한자는 한국어 키보드의 글자 그대로),
+    /// 키 조합 연결이 이 이름으로 저장되어 다시 읽히므로 문구 파일로 바꾸지 않는다.
+    /// </summary>
     public static string NameOf(int virtualKey) => virtualKey switch
     {
         >= 0x70 and <= 0x87 => $"F{virtualKey - 0x70 + 1}",
         >= '0' and <= '9' or >= 'A' and <= 'Z' => $"{(char)virtualKey}",
-        >= 0x60 and <= 0x69 => $"키패드 {virtualKey - 0x60}",
-        0x6A => "키패드 *",
-        0x6B => "키패드 +",
-        0x6D => "키패드 -",
-        0x6E => "키패드 .",
-        0x6F => "키패드 /",
+        >= 0x60 and <= 0x69 => $"NUM {virtualKey - 0x60}",
+        0x6A => "NUM *",
+        0x6B => "NUM +",
+        0x6D => "NUM -",
+        0x6E => "NUM .",
+        0x6F => "NUM /",
         0x13 => "Pause",
         0x14 => "CapsLock",
         0x15 => "한/영",
@@ -46,11 +49,11 @@ internal static class SlotKeyRules
         0x23 => "End",
         0x24 => "Home",
         0x2D => "Insert",
-        0x5D => "메뉴 키",
+        0x5D => "Menu",
         0x90 => "NumLock",
         0x91 => "ScrollLock",
         _ when NativeMethods.GetKeyCharacter(virtualKey) is { } character => $"{character}",
-        _ => $"키 0x{virtualKey:X2}",
+        _ => $"Key 0x{virtualKey:X2}",
     };
 
     private static bool IsNumpadDigit(int virtualKey) => virtualKey is >= 0x60 and <= 0x69 or 0x6E;
