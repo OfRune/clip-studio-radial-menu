@@ -15,6 +15,8 @@ internal sealed class SlotRow(int number, int? virtualKey, SlotLink? link, Func<
     private bool _isCapturing;
     private string _problem = "";
     private bool _isKeyTaken;
+    private string _cspConflict = "";
+    private string _cspNotice = "";
 
     public event PropertyChangedEventHandler? PropertyChanged;
 
@@ -42,8 +44,12 @@ internal sealed class SlotRow(int number, int? virtualKey, SlotLink? link, Func<
         : _isKeyTaken ? "다른 프로그램이 이 키를 쓰고 있습니다"
         : "";
 
-    /// <summary>지정한 키에 대한 안내. 이유를 보이는 동안에는 숨긴다.</summary>
-    public string NoticeText => ProblemText == "" && VirtualKey is { } key ? SlotKeyRules.Describe(key) : "";
+    public bool HasProblem => ProblemText != "";
+
+    /// <summary>지정한 키에 대한 안내. CSP 단축키와 겹쳐도 막지 않고 여기에서 알린다(FR-002). 이유를 보이는 동안에는 숨긴다.</summary>
+    public string NoticeText => ProblemText == "" && VirtualKey is { } key
+        ? string.Join(". ", new[] { SlotKeyRules.Describe(key), _cspConflict, _cspNotice }.Where(text => text != ""))
+        : "";
 
     public bool CanClear => VirtualKey is not null;
 
@@ -173,6 +179,13 @@ internal sealed class SlotRow(int number, int? virtualKey, SlotLink? link, Func<
     public void SetLink(SlotLink? link, KeySequence? keys, string problem)
     {
         (Link, Keys, LinkProblemText) = (link, keys, problem);
+        NotifyAll();
+    }
+
+    /// <summary>지정한 키가 CSP 단축키와 겹치는지 확인한 결과를 바꾼다.</summary>
+    public void SetCspCheck(string conflict, string notice)
+    {
+        (_cspConflict, _cspNotice) = (conflict, notice);
         NotifyAll();
     }
 

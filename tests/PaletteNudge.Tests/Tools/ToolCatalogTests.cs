@@ -46,6 +46,7 @@ public sealed class ToolCatalogTests : IDisposable
         Assert.Equal("", _view.ErrorText);
         Assert.StartsWith("마지막으로 읽은 시각", _view.LastReadText);
         Assert.True(_view.CanReload);
+        Assert.Equal(new Dictionary<string, string> { ["0"] = "command" }, _catalog.MenuCommands);
         Assert.Contains("\"ok\":true,\"groups\":2,\"subTools\":3", Assert.Single(ReadLog()));
     }
 

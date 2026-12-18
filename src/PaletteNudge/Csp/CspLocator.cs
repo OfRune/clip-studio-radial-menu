@@ -30,12 +30,7 @@ internal sealed class CspLocator(ICspInstallClues clues)
             .SelectMany(SafeRead.OrEmpty)
             .FirstOrDefault(path => HasExeName(path) && File.Exists(path));
 
-        return exePath is null
-            ? null
-            : new CspInstall(exePath, ReadFileVersion(exePath))
-            {
-                PresetFiles = SafeRead.OrEmpty(() => SearchPresetFiles(exePath)),
-            };
+        return exePath is null ? null : new CspInstall(exePath, ReadFileVersion(exePath));
     }
 
     internal static bool HasExeName(string path) =>
@@ -85,14 +80,6 @@ internal sealed class CspLocator(ICspInstallClues clues)
                 MatchCasing = MatchCasing.CaseInsensitive,
             })
             : [];
-
-    private static IEnumerable<string> SearchPresetFiles(string exePath)
-    {
-        var folder = Path.Combine(Path.GetDirectoryName(exePath)!, "Settings", "PAINT", "WorkSpace", "Win");
-        return Directory.Exists(folder)
-            ? Directory.EnumerateFiles(folder, "presetWin_*.spws", SearchOption.AllDirectories)
-            : [];
-    }
 
     private static Version? ReadFileVersion(string path)
     {

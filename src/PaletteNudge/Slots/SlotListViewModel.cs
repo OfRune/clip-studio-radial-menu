@@ -18,6 +18,9 @@ internal sealed class SlotListViewModel : INotifyPropertyChanged
     /// <summary>마지막으로 읽은 도구 정보로 만든 계산기. 아직 읽지 못했으면 null.</summary>
     private KeySequenceBuilder? _builder;
 
+    /// <summary>CSP 단축키와의 겹침 확인. 아직 읽지 못했으면 null.</summary>
+    private ShortcutConflictChecker? _checker;
+
     public SlotListViewModel(IReadOnlyList<SlotSettings?> saved, LogService log)
     {
         _log = log;
@@ -33,12 +36,14 @@ internal sealed class SlotListViewModel : INotifyPropertyChanged
         }
 
         Slots = rows;
+        CheckShortcuts();
         foreach (var row in rows)
         {
             row.KeyChanged += (_, _) =>
             {
                 // 설정 파일에서 슬롯 키와 겹쳐 막아 둔 키 조합이 풀릴 수 있다
                 rows.ForEach(slot => Resolve(slot, slot.Link));
+                CheckShortcuts();
                 Changed?.Invoke(this, EventArgs.Empty);
                 NotifyAll();
             };
@@ -118,6 +123,14 @@ internal sealed class SlotListViewModel : INotifyPropertyChanged
         {
             Changed?.Invoke(this, EventArgs.Empty);
         }
+    }
+
+    /// <summary>다시 읽은 CSP 단축키로 지정된 슬롯 키가 겹치는지 다시 확인한다. 겹쳐도 막거나 지우지 않고 알린다(FR-002).</summary>
+    /// <param name="checker">읽지 못했으면 null.</param>
+    public void UseShortcuts(ShortcutConflictChecker? checker)
+    {
+        _checker = checker;
+        CheckShortcuts();
     }
 
     public IReadOnlyList<SlotSettings> ToSettings() =>
@@ -215,6 +228,17 @@ internal sealed class SlotListViewModel : INotifyPropertyChanged
         {
             var result = _builder.Build(subTool.Uuid);
             slot.SetLink(link.WithName(subTool.Name), result.Keys, result.Problem);
+        }
+    }
+
+    private void CheckShortcuts()
+    {
+        foreach (var slot in Slots)
+        {
+            var (conflict, notice) = slot.VirtualKey is not { } key ? (null, "")
+                : _checker is null ? (null, ShortcutConflictChecker.NotReadNotice)
+                : _checker.Check(key);
+            slot.SetCspCheck(conflict ?? "", notice);
         }
     }
 

@@ -137,7 +137,9 @@ public partial class MainWindow : Window
     {
         if (!_tools.IsReading)
         {
-            _slots.UseTools(_tools.LastReadAt is null ? null : new KeySequenceBuilder(_tools.Result, _tools.MenuKeys));
+            var isRead = _tools.LastReadAt is not null;
+            _slots.UseTools(isRead ? new KeySequenceBuilder(_tools.Result, _tools.MenuKeys) : null);
+            _slots.UseShortcuts(isRead ? new ShortcutConflictChecker(_tools.Result.KeyOwners, _tools.MenuCommands) : null);
         }
     }
 
