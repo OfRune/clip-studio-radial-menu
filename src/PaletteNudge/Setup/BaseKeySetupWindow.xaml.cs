@@ -2,6 +2,7 @@ using System.ComponentModel;
 using System.Windows;
 using System.Windows.Input;
 using System.Windows.Threading;
+using PaletteNudge.Notify;
 
 namespace PaletteNudge.Setup;
 
@@ -11,10 +12,11 @@ public partial class BaseKeySetupWindow : Window
     private static readonly TimeSpan CspCheckInterval = TimeSpan.FromSeconds(1);
 
     private readonly BaseKeySetupViewModel _setup;
+    private readonly NoticeService _notices;
 
-    internal BaseKeySetupWindow(BaseKeySetupViewModel setup)
+    internal BaseKeySetupWindow(BaseKeySetupViewModel setup, NoticeService notices)
     {
-        _setup = setup;
+        (_setup, _notices) = (setup, notices);
         InitializeComponent();
         DataContext = setup;
 
@@ -63,7 +65,7 @@ public partial class BaseKeySetupWindow : Window
     {
         if (_setup.BackupFolder is { } folder)
         {
-            FolderOpener.Open(this, folder);
+            FolderOpener.Open(this, folder, _notices);
         }
     }
 }
