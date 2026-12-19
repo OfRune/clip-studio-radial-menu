@@ -3,6 +3,7 @@ using System.Windows.Controls;
 using Microsoft.Win32;
 using PaletteNudge.Csp;
 using PaletteNudge.Relay;
+using PaletteNudge.Strings;
 
 namespace PaletteNudge.Views;
 
@@ -34,8 +35,8 @@ public partial class CspConnectionView : UserControl
     {
         var dialog = new OpenFileDialog
         {
-            Title = "CSP 실행 파일 고르기",
-            Filter = $"CSP 실행 파일|{CspLocator.ExeName}|실행 파일|*.exe",
+            Title = Ui.Get("csp.chooseExeTitle"),
+            Filter = Ui.Format("csp.chooseExeFilter", CspLocator.ExeName),
         };
         if (dialog.ShowDialog(Window.GetWindow(this)) == true && Status.TrySetManualExe(dialog.FileName))
         {
@@ -45,7 +46,7 @@ public partial class CspConnectionView : UserControl
 
     private void OnChooseFolderClick(object sender, RoutedEventArgs e)
     {
-        var dialog = new OpenFolderDialog { Title = "CSP 설정 폴더 고르기(안에 Tool 폴더가 있는 폴더)" };
+        var dialog = new OpenFolderDialog { Title = Ui.Get("csp.chooseFolderTitle") };
         if (dialog.ShowDialog(Window.GetWindow(this)) == true && Status.TrySetManualFolder(dialog.FolderName))
         {
             DetectRequested?.Invoke(this, EventArgs.Empty);

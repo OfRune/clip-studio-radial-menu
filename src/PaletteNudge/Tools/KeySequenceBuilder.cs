@@ -1,4 +1,5 @@
 using PaletteNudge.Relay;
+using PaletteNudge.Strings;
 
 namespace PaletteNudge.Tools;
 
@@ -46,17 +47,17 @@ internal sealed class KeySequenceBuilder
             .FirstOrDefault(item => item.key is not null);
         if (found.key is not { } key)
         {
-            return new BaseResult(null, "기준 키 없음");
+            return new BaseResult(null, Ui.Get("sequence.noBaseKey"));
         }
 
         // 같은 키를 여러 서브툴이 가지면 누를 때마다 번갈아 선택되어 시작 위치를 알 수 없다
         if (_sharedKeys.Contains(key.CspValue))
         {
-            return new BaseResult(null, $"기준 키 {key.Name}: 다른 서브툴과 겹침");
+            return new BaseResult(null, Ui.Format("sequence.toolOverlap", key.Name));
         }
 
         return _menuKeys?.Contains(key.Name) == true
-            ? new BaseResult(null, $"기준 키 {key.Name}: 메뉴 명령이나 자동 동작과 겹침")
+            ? new BaseResult(null, Ui.Format("sequence.menuOverlap", key.Name))
             : new BaseResult(new BaseSubTool(found.subTool, found.index, key), "");
     }
 
@@ -75,7 +76,7 @@ internal sealed class KeySequenceBuilder
             }
         }
 
-        return new SequenceResult(null, null, "CSP에 없는 서브툴");
+        return new SequenceResult(null, null, Ui.Get("sequence.missing"));
     }
 
     /// <param name="start">이동을 시작하는 서브툴. 아직 파일에 적지 않은 계획이어도 된다.</param>

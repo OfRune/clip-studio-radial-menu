@@ -133,6 +133,25 @@ public sealed partial class StringTableTests : IDisposable
         Assert.Empty(builtIn.Except(used));
     }
 
+    [Fact]
+    public void 화면_문구는_코드에_직접_쓰지_않는다()
+    {
+        // 코드에 남는 한국어: 로그에만 쓰는 이유(사용자 결정 2026-12-19), 사용자에게 보이지 않는 예외 문구,
+        // 설정 파일의 키 조합 글자로 쓰는 키 이름(한/영, 한자, 전에 저장한 이름)
+        var allowed = AllowedKorean();
+        var source = FindSourceFolder();
+        var found = Directory.EnumerateFiles(source, "*.*", SearchOption.AllDirectories)
+            .Where(path => (path.EndsWith(".cs") || path.EndsWith(".xaml"))
+                && !path.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}")
+                && !path.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}"))
+            .SelectMany(path => File.ReadLines(path).Select(line => (File: Path.GetRelativePath(source, path), Line: line.Trim())))
+            .Where(item => !item.Line.StartsWith("//") && !item.Line.StartsWith("<!--"))
+            .Where(item => KoreanLiteral().IsMatch(item.Line) && !allowed.IsMatch(item.Line))
+            .Select(item => $"{item.File}: {item.Line}");
+
+        Assert.Empty(found);
+    }
+
     private static string FindSourceFolder()
     {
         for (var folder = new DirectoryInfo(AppContext.BaseDirectory); folder is not null; folder = folder.Parent)
@@ -146,6 +165,12 @@ public sealed partial class StringTableTests : IDisposable
 
         throw new DirectoryNotFoundException("src/PaletteNudge를 찾지 못했습니다");
     }
+
+    [GeneratedRegex("\"[^\"]*[\uAC00-\uD7A3][^\"]*\"")]
+    private static partial Regex KoreanLiteral();
+
+    [GeneratedRegex("""throw new |LogSkip\(|_log\.Write\("skip"|var reason = result == SendResult|^\["(왼쪽|위|오른쪽|아래|키패드 .)"\] = |"키패드 "|=> "(한/영|한자)",$""")]
+    private static partial Regex AllowedKorean();
 
     [GeneratedRegex("""Ui\.(?:Get|Format)\("(?<code>[^"]+)"|\{s:Ui (?<xaml>[^}]+)\}""")]
     private static partial Regex UsedKey();

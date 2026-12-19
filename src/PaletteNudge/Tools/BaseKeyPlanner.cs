@@ -1,3 +1,5 @@
+using PaletteNudge.Strings;
+
 namespace PaletteNudge.Tools;
 
 /// <summary>사용자가 고른 그룹마다 기준 서브툴과 지정할 키(F13~F24)를 정한다(FR-031). 파일은 바꾸지 않는다.</summary>
@@ -12,17 +14,17 @@ internal static class BaseKeyPlanner
     {
         if (groupUuids.Count > MaxGroups)
         {
-            return new BaseKeyPlan([], $"그룹은 {MaxGroups}개까지 고를 수 있습니다");
+            return new BaseKeyPlan([], Ui.Format("plan.tooMany", MaxGroups));
         }
 
         if (read.HasBrokenLinks)
         {
-            return new BaseKeyPlan([], "도구 정보의 일부를 읽지 못해 기준 키를 지정할 수 없습니다");
+            return new BaseKeyPlan([], Ui.Get("plan.partialRead"));
         }
 
         if (menuKeys is null)
         {
-            return new BaseKeyPlan([], "CSP의 메뉴 단축키를 읽지 못해, 쓰이지 않는 기준 키를 고를 수 없습니다");
+            return new BaseKeyPlan([], Ui.Get("plan.menuNotRead"));
         }
 
         var builder = new KeySequenceBuilder(read, menuKeys);
@@ -51,12 +53,12 @@ internal static class BaseKeyPlanner
 
         if (group.SubTools.Count == 0)
         {
-            return new BaseResult(null, "서브툴이 없음");
+            return new BaseResult(null, Ui.Get("plan.noSubTool"));
         }
 
         if (!freeKeys.TryDequeue(out var key))
         {
-            return new BaseResult(null, "쓰이지 않는 기준 키(F13~F24)가 없음");
+            return new BaseResult(null, Ui.Get("plan.noFreeKey"));
         }
 
         // 단축키가 없는 서브툴 중 가장 앞의 것에 지정한다. 모두 단축키가 있으면 맨 앞 서브툴의 키를 바꾸고 확인 화면에서 알린다

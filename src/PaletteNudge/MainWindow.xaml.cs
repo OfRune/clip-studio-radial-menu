@@ -11,12 +11,13 @@ using PaletteNudge.Settings;
 using PaletteNudge.Setup;
 using PaletteNudge.Slots;
 using PaletteNudge.Tools;
+using PaletteNudge.Strings;
 
 namespace PaletteNudge;
 
 public partial class MainWindow : Window
 {
-    private const string SaveFailedNotice = "설정을 저장하지 못했습니다. 바꾼 설정은 앱을 끄면 사라집니다";
+    private static string SaveFailedNotice => Ui.Get("app.saveFailed");
 
     private static readonly TimeSpan ToolFileCheckInterval = TimeSpan.FromSeconds(2);
     private static readonly TimeSpan PermissionCheckInterval = TimeSpan.FromSeconds(2);
@@ -150,7 +151,7 @@ public partial class MainWindow : Window
 
     internal void ShowPermissionNotice(bool blocksKeys) =>
         PermissionNotice.Text = blocksKeys
-            ? "CSP가 관리자 권한으로 실행 중이라 이 앱이 보낸 키를 받지 못합니다. CSP를 일반 권한으로 다시 실행하거나, 이 앱도 관리자 권한으로 실행해 주세요"
+            ? Ui.Get("app.cspElevated")
             : "";
 
     /// <summary>찾거나 고른 설정 폴더의 도구 파일을 읽는다. 찾는 중에는 결과를 기다린다.</summary>
@@ -221,10 +222,10 @@ public partial class MainWindow : Window
     /// <summary>기준 키를 지정할 수 없는 이유. 할 수 있으면 빈 문자열.</summary>
     private string FindSetupProblem() => (_cspStatus, _tools) switch
     {
-        ({ CanDetect: false }, _) or (_, { IsReading: true }) => "CSP의 정보를 읽는 중입니다",
-        ({ Install: null }, _) => "CSP를 찾지 못했습니다",
-        ({ Install.IsVerifiedVersion: false }, _) => "동작을 확인한 CSP 버전(1.x)에서만 할 수 있습니다",
-        ({ CanReadTools: false }, _) or (_, { HasFailed: true }) or (_, { LastReadAt: null }) => "CSP의 도구 정보를 읽지 못했습니다",
+        ({ CanDetect: false }, _) or (_, { IsReading: true }) => Ui.Get("setup.blocked.reading"),
+        ({ Install: null }, _) => Ui.Get("csp.notFound"),
+        ({ Install.IsVerifiedVersion: false }, _) => Ui.Get("setup.blocked.version"),
+        ({ CanReadTools: false }, _) or (_, { HasFailed: true }) or (_, { LastReadAt: null }) => Ui.Get("tools.notRead"),
         _ => "",
     };
 
@@ -232,7 +233,7 @@ public partial class MainWindow : Window
     {
         var problem = FindSetupProblem();
         CspArea.SetupButton.IsEnabled = problem == "";
-        CspArea.SetupButton.ToolTip = problem == "" ? "서브툴을 고를 때 쓸 F13~F24를 CSP에 지정합니다" : problem;
+        CspArea.SetupButton.ToolTip = problem == "" ? Ui.Get("csp.setupTip") : problem;
     }
 
     /// <summary>첫 실행에서 CSP를 찾고 도구를 읽으면 기준 키 지정 화면을 한 번만 연다(FR-031).</summary>

@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using System.IO;
+using PaletteNudge.Strings;
 
 namespace PaletteNudge.Csp;
 
@@ -20,22 +21,22 @@ internal sealed class CspStatusViewModel : INotifyPropertyChanged
 
     public string PathText => (_searched, Install) switch
     {
-        (false, _) => "CSP를 찾는 중입니다",
-        (_, null) => "CSP를 찾지 못했습니다",
+        (false, _) => Ui.Get("csp.detecting"),
+        (_, null) => Ui.Get("csp.notFound"),
         (_, { } install) => install.ExePath,
     };
 
     public string VersionText => Install switch
     {
         null => "-",
-        { Version: null } => "확인하지 못함",
+        { Version: null } => Ui.Get("csp.versionUnknown"),
         { Version: { } version } => version.ToString(),
     };
 
     public string WarningText => (_searched, Install) switch
     {
-        (true, null) => "\"직접 지정\"을 눌러 CLIPStudioPaint.exe를 골라 주세요",
-        (_, { IsVerifiedVersion: false }) => "지원이 확인되지 않은 버전입니다",
+        (true, null) => Ui.Get("csp.pickExe"),
+        (_, { IsVerifiedVersion: false }) => Ui.Get("csp.unverifiedVersion"),
         _ => "",
     };
 
@@ -87,14 +88,14 @@ internal sealed class CspStatusViewModel : INotifyPropertyChanged
     public string FolderText => (_searched, SelectedFolder) switch
     {
         (false, _) => "-",
-        (_, null) => "CSP 설정 폴더를 찾지 못했습니다. \"직접 지정\"을 눌러 골라 주세요",
+        (_, null) => Ui.Get("csp.folderNotFound"),
         (_, { } folder) => folder.FolderPath,
     };
 
     public string FolderWarningText => SelectedFolder?.ToolFile switch
     {
-        ToolFileState.Unsupported => "지원하지 않는 구조입니다",
-        ToolFileState.Unreadable => "도구 파일을 읽지 못했습니다",
+        ToolFileState.Unsupported => Ui.Get("csp.toolFileUnsupported"),
+        ToolFileState.Unreadable => Ui.Get("csp.toolFileUnreadable"),
         _ => "",
     };
 
@@ -109,8 +110,8 @@ internal sealed class CspStatusViewModel : INotifyPropertyChanged
     /// <summary>실행 파일을 직접 지정한다. 쓸 수 없으면 이유를 보이고 지금 지정을 그대로 둔다.</summary>
     public bool TrySetManualExe(string path)
     {
-        ExeErrorText = !CspLocator.HasExeName(path) ? $"{CspLocator.ExeName} 파일이 아니라서 지정하지 않았습니다"
-            : !File.Exists(path) ? "파일이 없어서 지정하지 않았습니다"
+        ExeErrorText = !CspLocator.HasExeName(path) ? Ui.Format("csp.notExe", CspLocator.ExeName)
+            : !File.Exists(path) ? Ui.Get("csp.exeMissing")
             : "";
         if (ExeErrorText == "")
         {
@@ -125,8 +126,8 @@ internal sealed class CspStatusViewModel : INotifyPropertyChanged
     /// <summary>설정 폴더를 직접 지정한다. 쓸 수 없으면 이유를 보이고 지금 지정을 그대로 둔다.</summary>
     public bool TrySetManualFolder(string path)
     {
-        FolderErrorText = !Directory.Exists(path) ? "폴더가 없어서 지정하지 않았습니다"
-            : !CspSettingsLocator.HasToolFile(path) ? "CSP 설정 폴더가 아니라서 지정하지 않았습니다(Tool\\EditImageTool.todb가 없음)"
+        FolderErrorText = !Directory.Exists(path) ? Ui.Get("csp.folderMissing")
+            : !CspSettingsLocator.HasToolFile(path) ? Ui.Get("csp.notSettingsFolder")
             : "";
         if (FolderErrorText == "")
         {
@@ -160,8 +161,8 @@ internal sealed class CspStatusViewModel : INotifyPropertyChanged
         Install = install;
         Folders = folders;
         _selectedFolder = folders.Count > 0 ? folders[0] : null;
-        ExeErrorText = IsMissing(ManualExePath, install?.ExePath) ? "직접 지정한 파일이 없어져 자동으로 찾았습니다" : "";
-        FolderErrorText = IsMissing(ManualFolder, _selectedFolder?.FolderPath) ? "직접 지정한 폴더를 쓸 수 없어 자동으로 찾았습니다" : "";
+        ExeErrorText = IsMissing(ManualExePath, install?.ExePath) ? Ui.Get("csp.manualExeGone") : "";
+        FolderErrorText = IsMissing(ManualFolder, _selectedFolder?.FolderPath) ? Ui.Get("csp.manualFolderGone") : "";
         NotifyAll();
     }
 
@@ -170,7 +171,7 @@ internal sealed class CspStatusViewModel : INotifyPropertyChanged
     {
         _searched = true;
         _isDetecting = false;
-        ExeErrorText = $"CSP를 찾는 중 오류가 났습니다: {reason}";
+        ExeErrorText = Ui.Format("csp.detectFailed", reason);
         NotifyAll();
     }
 

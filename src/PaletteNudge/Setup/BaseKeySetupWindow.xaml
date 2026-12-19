@@ -1,7 +1,8 @@
 <Window x:Class="PaletteNudge.Setup.BaseKeySetupWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="기준 키 지정"
+        xmlns:s="clr-namespace:PaletteNudge.Strings"
+        Title="{s:Ui setup.title}"
         Width="640"
         Height="600"
         MinWidth="480"
@@ -14,7 +15,7 @@
     <Grid Margin="16">
         <DockPanel Visibility="{Binding IsChoosing, Converter={StaticResource BoolToVisibility}}">
             <TextBlock DockPanel.Dock="Top"
-                       Text="슬롯 키로 고를 서브툴이 들어 있는 그룹을 골라 주세요. 그룹마다 기준 키(F13~F24)를 하나씩 지정하고, 그 키에서 시작해 원하는 서브툴까지 이동합니다."
+                       Text="{s:Ui setup.chooseGroups}"
                        TextWrapping="Wrap" />
             <StackPanel Margin="0,12,0,0"
                         HorizontalAlignment="Right"
@@ -22,10 +23,10 @@
                         Orientation="Horizontal">
                 <Button Padding="16,4"
                         Click="OnNextClick"
-                        Content="다음"
+                        Content="{s:Ui setup.next}"
                         IsDefault="{Binding IsChoosing}"
                         IsEnabled="{Binding CanGoToConfirm}" />
-                <Button Margin="8,0,0,0" Padding="16,4" Click="OnCloseClick" Content="나중에 하기" />
+                <Button Margin="8,0,0,0" Padding="16,4" Click="OnCloseClick" Content="{s:Ui setup.later}" />
             </StackPanel>
             <TextBlock Margin="0,12,0,0"
                        AutomationProperties.LiveSetting="Polite"
@@ -59,7 +60,7 @@
 
         <DockPanel Visibility="{Binding IsConfirming, Converter={StaticResource BoolToVisibility}}">
             <TextBlock DockPanel.Dock="Top"
-                       Text="아래 내용대로 CSP의 서브툴 단축키를 바꿉니다. 확인하기 전에는 CSP 파일을 건드리지 않고, 고치기 전에 자동으로 백업합니다."
+                       Text="{s:Ui setup.confirmIntro}"
                        TextWrapping="Wrap" />
             <TextBlock Margin="0,8,0,0"
                        AutomationProperties.LiveSetting="Polite"
@@ -73,10 +74,10 @@
                         Orientation="Horizontal">
                 <Button Padding="16,4"
                         Click="OnConfirmClick"
-                        Content="이대로 지정"
+                        Content="{s:Ui setup.apply}"
                         IsEnabled="{Binding CanConfirm}" />
-                <Button Margin="8,0,0,0" Padding="16,4" Click="OnBackClick" Content="그룹 다시 고르기" />
-                <Button Margin="8,0,0,0" Padding="16,4" Click="OnCloseClick" Content="취소" />
+                <Button Margin="8,0,0,0" Padding="16,4" Click="OnBackClick" Content="{s:Ui setup.back}" />
+                <Button Margin="8,0,0,0" Padding="16,4" Click="OnCloseClick" Content="{s:Ui setup.cancel}" />
             </StackPanel>
             <ScrollViewer Focusable="False" VerticalScrollBarVisibility="Auto">
                 <ItemsControl Focusable="False" ItemsSource="{Binding Rows}">
@@ -90,7 +91,7 @@
                                             Padding="10,2"
                                             AutomationProperties.Name="{Binding ExcludeName}"
                                             Click="OnExcludeClick"
-                                            Content="이 그룹 제외"
+                                            Content="{s:Ui setup.exclude}"
                                             DockPanel.Dock="Right" />
                                     <TextBlock VerticalAlignment="Center"
                                                Foreground="#B00020"
@@ -99,7 +100,7 @@
                                 </DockPanel>
                                 <Expander Margin="0,2,0,0"
                                           AutomationProperties.Name="{Binding SequencesName}"
-                                          Header="서브툴마다 보낼 키 순서"
+                                          Header="{s:Ui setup.sequencesHeader}"
                                           Visibility="{Binding HasSequences, Converter={StaticResource BoolToVisibility}}">
                                     <ItemsControl Margin="24,4,0,0" Focusable="False" ItemsSource="{Binding Sequences}" />
                                 </Expander>
@@ -115,30 +116,30 @@
                     Padding="16,4"
                     HorizontalAlignment="Right"
                     Click="OnCloseClick"
-                    Content="취소"
+                    Content="{s:Ui setup.cancel}"
                     DockPanel.Dock="Bottom" />
             <StackPanel>
-                <TextBlock FontSize="16" FontWeight="Bold" Text="CSP를 종료해 주세요" />
+                <TextBlock FontSize="16" FontWeight="Bold" Text="{s:Ui setup.closeCsp}" />
                 <TextBlock Margin="0,8,0,0"
                            AutomationProperties.LiveSetting="Polite"
-                           Text="작업 중인 그림을 저장한 뒤 CSP를 종료해 주세요. 종료되면 자동으로 이어서 진행합니다. 이 앱이 CSP를 강제로 끄지는 않습니다."
+                           Text="{s:Ui setup.closeCspDetail}"
                            TextWrapping="Wrap" />
                 <ProgressBar Height="8"
                              Margin="0,16,0,0"
-                             AutomationProperties.Name="CSP 종료를 기다리는 중"
+                             AutomationProperties.Name="{s:Ui setup.waitingName}"
                              IsIndeterminate="{Binding IsWaiting}" />
             </StackPanel>
         </DockPanel>
 
         <StackPanel Visibility="{Binding IsApplying, Converter={StaticResource BoolToVisibility}}">
-            <TextBlock FontSize="16" FontWeight="Bold" Text="처리하는 중입니다" />
+            <TextBlock FontSize="16" FontWeight="Bold" Text="{s:Ui setup.working}" />
             <TextBlock Margin="0,8,0,0"
                        AutomationProperties.LiveSetting="Polite"
-                       Text="끝날 때까지 CSP를 켜지 말아 주세요."
+                       Text="{s:Ui setup.workingDetail}"
                        TextWrapping="Wrap" />
             <ProgressBar Height="8"
                          Margin="0,16,0,0"
-                         AutomationProperties.Name="처리하는 중"
+                         AutomationProperties.Name="{s:Ui setup.workingName}"
                          IsIndeterminate="{Binding IsApplying}" />
         </StackPanel>
 
@@ -155,20 +156,20 @@
                         Orientation="Horizontal">
                 <Button Padding="16,4"
                         Click="OnRetryClick"
-                        Content="다시 시도"
+                        Content="{s:Ui setup.retry}"
                         Visibility="{Binding CanRetry, Converter={StaticResource BoolToVisibility}}" />
                 <Button Margin="8,0,0,0"
                         Padding="16,4"
                         Click="OnCloseClick"
-                        Content="닫기"
+                        Content="{s:Ui setup.close}"
                         IsDefault="{Binding IsFinished}" />
             </StackPanel>
             <StackPanel Margin="0,12,0,0"
                         DockPanel.Dock="Bottom"
                         Visibility="{Binding HasBackup, Converter={StaticResource BoolToVisibility}}">
-                <TextBlock Text="고치기 전의 도구 폴더를 백업해 두었습니다." TextWrapping="Wrap" />
+                <TextBlock Text="{s:Ui setup.backedUp}" TextWrapping="Wrap" />
                 <TextBox Margin="0,4,0,0"
-                         AutomationProperties.Name="백업 폴더 위치"
+                         AutomationProperties.Name="{s:Ui setup.backupPathName}"
                          IsReadOnly="True"
                          Text="{Binding BackupFolder, Mode=OneWay}"
                          TextWrapping="Wrap" />
@@ -176,7 +177,7 @@
                         Padding="10,2"
                         HorizontalAlignment="Left"
                         Click="OnOpenBackupClick"
-                        Content="백업 폴더 열기" />
+                        Content="{s:Ui setup.openBackup}" />
             </StackPanel>
             <ScrollViewer Margin="0,12,0,0" VerticalScrollBarVisibility="Auto">
                 <ItemsControl Focusable="False" ItemsSource="{Binding AppliedItems}" />

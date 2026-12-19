@@ -1,4 +1,10 @@
 ﻿key,ko
+app.cspElevated,"CSP가 관리자 권한으로 실행 중이라 이 앱이 보낸 키를 받지 못합니다. CSP를 일반 권한으로 다시 실행하거나, 이 앱도 관리자 권한으로 실행해 주세요"
+app.openFolderFailed,"폴더를 열지 못했습니다.
+{0}
+{1}"
+app.openLogFolder,로그 폴더 열기
+app.saveFailed,설정을 저장하지 못했습니다. 바꾼 설정은 앱을 끄면 사라집니다
 combination.problem.duplicate,같은 수정키를 두 번 적었습니다
 combination.problem.modifier,"키 앞에는 Ctrl, Shift, Alt만 붙일 수 있습니다"
 combination.problem.noKey,Ctrl+F13처럼 마지막에 키 하나를 적어 주세요
@@ -14,6 +20,40 @@ conflict.unknown.menu,이 키는 CSP의 메뉴와 겹치는지 확인하지 못�
 conflict.unknown.menuNotRead,CSP의 메뉴 단축키를 읽지 못해 메뉴와 겹치는지는 확인하지 못했습니다
 conflict.unknown.tool,이 키는 CSP의 서브툴과 겹치는지 확인하지 못했습니다(확인 불가)
 conflict.unknownFunction,알 수 없는 기능
+csp.choose,직접 지정...
+csp.chooseExeFilter,CSP 실행 파일|{0}|실행 파일|*.exe
+csp.chooseExeName,CSP 실행 파일 직접 지정
+csp.chooseExeTitle,CSP 실행 파일 고르기
+csp.chooseFolderName,CSP 설정 폴더 직접 지정
+csp.chooseFolderTitle,CSP 설정 폴더 고르기(안에 Tool 폴더가 있는 폴더)
+csp.detectAgain,다시 찾기
+csp.detectAutomatically,자동으로 찾기
+csp.detectAutomaticallyTip,직접 지정을 취소하고 자동으로 찾습니다
+csp.detectFailed,CSP를 찾는 중 오류가 났습니다: {0}
+csp.detecting,CSP를 찾는 중입니다
+csp.exeMissing,파일이 없어서 지정하지 않았습니다
+csp.folderListName,사용할 설정 폴더
+csp.folderMissing,폴더가 없어서 지정하지 않았습니다
+csp.folderNotFound,"CSP 설정 폴더를 찾지 못했습니다. ""직접 지정""을 눌러 골라 주세요"
+csp.installPath,설치 위치
+csp.manualExeGone,직접 지정한 파일이 없어져 자동으로 찾았습니다
+csp.manualFolderGone,직접 지정한 폴더를 쓸 수 없어 자동으로 찾았습니다
+csp.manyFolders,설정 폴더를 여러 개 찾았습니다. 다른 폴더를 쓰려면 고르세요
+csp.notExe,{0} 파일이 아니라서 지정하지 않았습니다
+csp.notFound,CSP를 찾지 못했습니다
+csp.notSettingsFolder,CSP 설정 폴더가 아니라서 지정하지 않았습니다(Tool\EditImageTool.todb가 없음)
+csp.pickExe,"""직접 지정""을 눌러 CLIPStudioPaint.exe를 골라 주세요"
+csp.settingsFolder,설정 폴더
+csp.setup,기준 키 지정...
+csp.setupTip,서브툴을 고를 때 쓸 F13~F24를 CSP에 지정합니다
+csp.statusHeader,CSP 상태
+csp.toolFileUnreadable,도구 파일을 읽지 못했습니다
+csp.toolFileUnsupported,지원하지 않는 구조입니다
+csp.unverifiedVersion,지원이 확인되지 않은 버전입니다
+csp.version,버전
+csp.versionUnknown,확인하지 못함
+keyValue.unknown,알 수 없는 키({0})
+keyValue.zeroGuess,0(추정)
 link.guide.combination,"CSP에서 기능에 지정한 단축키를 적어 주세요. 예: Ctrl+F13, Shift+F14, Ctrl+Z"
 link.guide.noBaseKey,"{0}: 연결할 수 없습니다({1}). ""CSP 연결"" 탭의 ""기준 키 지정...""에서 그룹의 기준 키를 정해 주세요"
 link.guide.pickSubTool,"오른쪽 도구 목록에서 서브툴을 고른 뒤, 연결할 슬롯의 ""연결""을 누르세요"
@@ -22,6 +62,81 @@ link.guide.selected,고른 서브툴: {0}  ({1})
 link.problem.loop,{0}의 슬롯 키와 같아서 보낼 수 없습니다
 link.problem.missing,연결이 끊겼습니다. CSP에서 지웠거나 숨긴 서브툴입니다
 link.problem.notRead,CSP의 도구 정보를 아직 읽지 못했습니다
+main.tab.csp,CSP 연결
+main.tab.slots,슬롯
+main.toolsHeader,도구
+plan.menuNotRead,"CSP의 메뉴 단축키를 읽지 못해, 쓰이지 않는 기준 키를 고를 수 없습니다"
+plan.noFreeKey,쓰이지 않는 기준 키(F13~F24)가 없음
+plan.noSubTool,서브툴이 없음
+plan.partialRead,도구 정보의 일부를 읽지 못해 기준 키를 지정할 수 없습니다
+plan.tooMany,그룹은 {0}개까지 고를 수 있습니다
+sendTest.badRepeat,반복 횟수는 1~{0} 사이의 숫자로 적어 주세요
+sendTest.busy,앞의 전송이 끝나지 않아 보내지 않았습니다
+sendTest.cancel,취소
+sendTest.cancelName,시험 전송 취소
+sendTest.canceled,취소했습니다
+sendTest.cspNotRunning,CSP가 실행 중이 아닙니다. CSP를 먼저 실행해 주세요
+sendTest.error,보내는 중 오류가 났습니다: {0}
+sendTest.gap,키 사이 간격(ms)
+sendTest.gapTip,0이면 한 번에 보냅니다. 빠지는 키가 있을 때만 늘려 주세요
+sendTest.header,키 전송 시험
+sendTest.intro,"도구 목록에서 고른 서브툴로 시험합니다. 버튼을 누른 뒤 30초 안에 CSP 창으로 바꾸면 1초 뒤에 키를 보냅니다. 보내는 동안 Ctrl, Alt, 마우스 버튼을 누르고 있으면 도구가 바뀌지 않을 수 있습니다."
+sendTest.notActive,CSP가 활성 창이 아니게 되어 멈췄습니다
+sendTest.nothing,보낼 서브툴이 없습니다. 도구 목록에서 키 순서가 있는 서브툴을 먼저 고르세요
+sendTest.pick,도구 목록에서 키 순서가 있는 서브툴을 고르세요
+sendTest.progress,{0}번 중 {1}번 보냈습니다
+sendTest.rejected,Windows가 키 입력을 받아들이지 않았습니다
+sendTest.repeat,반복 횟수(1~100)
+sendTest.selected,보낼 키: {0}  →  {1}
+sendTest.send,시험 전송
+sendTest.sent,"보냈습니다({0:HH:mm:ss}, {1}번): {2}. CSP에서 도구가 바뀌었는지 직접 확인하세요"
+sendTest.sentBefore,{0}. 그 전에 {1}번 보냈습니다
+sendTest.timedOut,CSP가 활성 창이 되지 않아 보내지 않았습니다
+sendTest.waiting,CSP 창으로 바꿔 주세요. {0}초 남음
+sequence.menuOverlap,기준 키 {0}: 메뉴 명령이나 자동 동작과 겹침
+sequence.missing,CSP에 없는 서브툴
+sequence.noBaseKey,기준 키 없음
+sequence.toolOverlap,기준 키 {0}: 다른 서브툴과 겹침
+settings.badFileKept,설정 파일을 읽을 수 없어 기본 상태로 시작했습니다. 이전 파일은 {0}(으)로 보관했습니다
+settings.badFileNotKept,설정 파일을 읽을 수 없어 기본 상태로 시작했습니다. 이전 파일을 지키기 위해 이번에는 설정을 저장하지 않습니다
+setup.apply,이대로 지정
+setup.assign,{0}에 {1} 지정
+setup.back,그룹 다시 고르기
+setup.backedUp,고치기 전의 도구 폴더를 백업해 두었습니다.
+setup.backupPathName,백업 폴더 위치
+setup.baseKey,기준 키 {0}
+setup.blocked.reading,CSP의 정보를 읽는 중입니다
+setup.blocked.version,동작을 확인한 CSP 버전(1.x)에서만 할 수 있습니다
+setup.cancel,취소
+setup.chooseGroups,"슬롯 키로 고를 서브툴이 들어 있는 그룹을 골라 주세요. 그룹마다 기준 키(F13~F24)를 하나씩 지정하고, 그 키에서 시작해 원하는 서브툴까지 이동합니다."
+setup.chosen,{0}개 고름 (최대 {1}개)
+setup.chosenFull,{0}개 고름. 쓸 수 있는 기준 키가 F13~F24 {1}개라서 더 고를 수 없습니다
+setup.close,닫기
+setup.closeCsp,CSP를 종료해 주세요
+setup.closeCspDetail,작업 중인 그림을 저장한 뒤 CSP를 종료해 주세요. 종료되면 자동으로 이어서 진행합니다. 이 앱이 CSP를 강제로 끄지는 않습니다.
+setup.confirmIntro,"아래 내용대로 CSP의 서브툴 단축키를 바꿉니다. 확인하기 전에는 CSP 파일을 건드리지 않고, 고치기 전에 자동으로 백업합니다."
+setup.done,기준 키를 지정했습니다. CSP를 다시 시작해 주세요
+setup.exclude,이 그룹 제외
+setup.excludeName,{0} 제외
+setup.keep,{0}에 이미 {1}이 있어 그대로 씀
+setup.later,나중에 하기
+setup.next,다음
+setup.noGroups,고른 그룹이 없습니다. 그룹을 다시 골라 주세요
+setup.nothingToDo,새로 지정할 키가 없습니다
+setup.openBackup,백업 폴더 열기
+setup.place,{0}번째 {1}
+setup.readFailed,CSP의 도구 정보나 메뉴 단축키를 읽지 못해 고치지 않았습니다
+setup.replaced,기존 단축키 {0}이(가) 없어집니다
+setup.retry,다시 시도
+setup.sequencesHeader,서브툴마다 보낼 키 순서
+setup.sequencesName,{0} 키 순서
+setup.skipped,지정하지 않음: {0}
+setup.title,기준 키 지정
+setup.unexpected,예상하지 못한 오류가 나서 고치지 않았습니다
+setup.waitingName,CSP 종료를 기다리는 중
+setup.working,처리하는 중입니다
+setup.workingDetail,끝날 때까지 CSP를 켜지 말아 주세요.
+setup.workingName,처리하는 중
 slot.clear,지우기
 slot.clearName,슬롯 {0} 키 지우기
 slot.keyInputName,"슬롯 {0} 키, 지금 {1}"
@@ -56,3 +171,24 @@ slots.intro,CSP에서 쓸 슬롯 키를 정합니다. 칸을 누른 뒤 쓸 키�
 slots.linkKind,연결할 것
 slots.linkKind.combination,키 조합
 slots.linkKind.subTool,고른 서브툴
+tools.baseInfo,"기준 {0}번째 {1}, 키 {2}"
+tools.lastRead,마지막으로 읽은 시각: {0:yyyy-MM-dd HH:mm:ss}
+tools.menuNotRead,"CSP의 메뉴 단축키를 읽지 못해, 기준 키가 메뉴 명령이나 자동 동작과 겹치는지 확인하지 못했습니다"
+tools.neverRead,아직 읽지 않았습니다
+tools.noMatch,찾는 서브툴이 없습니다
+tools.notRead,CSP의 도구 정보를 읽지 못했습니다
+tools.notReadKeepList,CSP의 도구 정보를 읽지 못했습니다. 앞서 읽은 목록을 보여 줍니다
+tools.reload,도구 정보 다시 읽기
+tools.saveDelay,CSP는 바뀐 내용을 늦게 저장합니다. CSP에서 방금 바꾼 서브툴은 아직 보이지 않을 수 있습니다.
+tools.search,이름 검색
+tools.searchName,서브툴 이름 검색
+tools.treeName,"도구, 그룹, 서브툴 목록"
+write.backupFailed,도구 폴더를 백업하지 못해 고치지 않았습니다
+write.cspRunning,CSP가 실행 중입니다. CSP를 완전히 종료해 주세요
+write.failed,도구 파일을 고치는 중 오류가 나서 고치지 않았습니다
+write.pendingSave,CSP가 도구 파일 저장을 마치지 못했습니다. CSP를 한 번 켰다가 종료한 뒤 다시 해 주세요
+write.planChanged,확인한 뒤 CSP의 도구 정보가 바뀌어 고치지 않았습니다. 바뀐 계획을 다시 확인해 주세요
+write.restoreFailed,고치다가 실패했고 되돌리지도 못했습니다. CSP를 끄고 백업 폴더의 파일을 CSP의 Tool 폴더에 복사해 주세요
+write.restored,의도하지 않은 값이 바뀌어 고치기 전으로 되돌렸습니다
+write.unsupportedFile,지원하지 않는 구조이거나 읽을 수 없는 도구 파일이라서 고치지 않습니다
+write.unverifiedVersion,동작을 확인한 CSP 버전(1.x)이 아니라서 고치지 않습니다

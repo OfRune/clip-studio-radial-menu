@@ -1,6 +1,7 @@
 using System.IO;
 using System.Text.Encodings.Web;
 using System.Text.Json;
+using PaletteNudge.Strings;
 
 namespace PaletteNudge.Settings;
 
@@ -37,8 +38,8 @@ internal sealed class SettingsStore
             var kept = TryKeepBadFile();
             _canSave = kept is not null;
             LoadNotice = kept is not null
-                ? $"설정 파일을 읽을 수 없어 기본 상태로 시작했습니다. 이전 파일은 {kept}(으)로 보관했습니다"
-                : "설정 파일을 읽을 수 없어 기본 상태로 시작했습니다. 이전 파일을 지키기 위해 이번에는 설정을 저장하지 않습니다";
+                ? Ui.Format("settings.badFileKept", kept)
+                : Ui.Get("settings.badFileNotKept");
         }
     }
 

@@ -2,6 +2,7 @@ using System.ComponentModel;
 using System.Diagnostics;
 using System.IO;
 using System.Windows;
+using PaletteNudge.Strings;
 
 namespace PaletteNudge;
 
@@ -17,7 +18,7 @@ internal static class FolderOpener
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException or Win32Exception)
         {
-            MessageBox.Show(owner, $"폴더를 열지 못했습니다.\n{folder}\n{error.Message}", owner.Title);
+            MessageBox.Show(owner, Ui.Format("app.openFolderFailed", folder, error.Message), owner.Title);
         }
     }
 }

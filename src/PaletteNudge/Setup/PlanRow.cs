@@ -1,4 +1,5 @@
 using PaletteNudge.Tools;
+using PaletteNudge.Strings;
 
 namespace PaletteNudge.Setup;
 
@@ -15,24 +16,24 @@ internal sealed record PlanRow(
 
     public bool HasSequences => Sequences.Count > 0;
 
-    public string ExcludeName => $"{Title} 제외";
+    public string ExcludeName => Ui.Format("setup.excludeName", Title);
 
-    public string SequencesName => $"{Title} 키 순서";
+    public string SequencesName => Ui.Format("setup.sequencesName", Title);
 
     public static PlanRow Create(BaseKeyPlanItem item)
     {
         var title = $"{item.ToolName} › {item.Group.Name}";
         if (item.Base is not { } start)
         {
-            return new PlanRow(item.Group.Uuid, title, $"지정하지 않음: {item.Problem}", "", []);
+            return new PlanRow(item.Group.Uuid, title, Ui.Format("setup.skipped", item.Problem), "", []);
         }
 
-        var place = $"{start.Index + 1}번째 {start.SubTool.Name}";
+        var place = Ui.Format("setup.place", start.Index + 1, start.SubTool.Name);
         return new PlanRow(
             item.Group.Uuid,
             title,
-            item.IsChange ? $"{place}에 {start.Key.Name} 지정" : $"{place}에 이미 {start.Key.Name}이 있어 그대로 씀",
-            item.ReplacedKey == "" ? "" : $"기존 단축키 {item.ReplacedKey}이(가) 없어집니다",
+            item.IsChange ? Ui.Format("setup.assign", place, start.Key.Name) : Ui.Format("setup.keep", place, start.Key.Name),
+            item.ReplacedKey == "" ? "" : Ui.Format("setup.replaced", item.ReplacedKey),
             item.Group.SubTools
                 .Select((subTool, index) =>
                     $"{subTool.Name}: {KeySequenceBuilder.Build(item.Group.SubTools, start, index).KeysText}")

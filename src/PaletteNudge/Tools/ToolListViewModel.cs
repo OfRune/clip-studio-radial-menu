@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using PaletteNudge.Strings;
 
 namespace PaletteNudge.Tools;
 
@@ -32,20 +33,20 @@ internal sealed class ToolListViewModel : INotifyPropertyChanged
         }
     }
 
-    public string SearchResultText => _all.Count > 0 && Tools.Count == 0 ? "찾는 서브툴이 없습니다" : "";
+    public string SearchResultText => _all.Count > 0 && Tools.Count == 0 ? Ui.Get("tools.noMatch") : "";
 
     public bool CanReload => !_catalog.IsReading;
 
     public string ErrorText => _catalog switch
     {
         { HasFailed: false, LastReadAt: not null, MenuKeys: null } =>
-            "CSP의 메뉴 단축키를 읽지 못해, 기준 키가 메뉴 명령이나 자동 동작과 겹치는지 확인하지 못했습니다",
+            Ui.Get("tools.menuNotRead"),
         { HasFailed: false } => "",
-        { Tools.Count: 0 } => "CSP의 도구 정보를 읽지 못했습니다",
-        _ => "CSP의 도구 정보를 읽지 못했습니다. 앞서 읽은 목록을 보여 줍니다",
+        { Tools.Count: 0 } => Ui.Get("tools.notRead"),
+        _ => Ui.Get("tools.notReadKeepList"),
     };
 
-    public string LastReadText => _catalog.LastReadAt is { } time ? $"마지막으로 읽은 시각: {time:yyyy-MM-dd HH:mm:ss}" : "아직 읽지 않았습니다";
+    public string LastReadText => _catalog.LastReadAt is { } time ? Ui.Format("tools.lastRead", time) : Ui.Get("tools.neverRead");
 
     private void Update()
     {
