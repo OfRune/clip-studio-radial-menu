@@ -71,6 +71,9 @@ internal static class NativeMethods
         // 맨 위 비트가 지금 눌려 있다는 표시라서 음수가 된다
         GetAsyncKeyState(0x01) < 0 || GetAsyncKeyState(0x02) < 0 || GetAsyncKeyState(0x04) < 0;
 
+    /// <summary>키가 지금 눌려 있는지.</summary>
+    internal static bool IsKeyDown(int virtualKey) => GetAsyncKeyState(virtualKey) < 0;
+
     /// <summary>프로세스의 무결성 수준. 일반 실행보다 관리자 권한 실행이 크다. 조회할 수 없으면 null.</summary>
     internal static uint? GetIntegrityLevel(int processId)
     {

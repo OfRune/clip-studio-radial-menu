@@ -13,6 +13,9 @@ internal sealed class SlotKeyReceiver
     /// </summary>
     public static readonly TimeSpan RepeatWindowPerKey = TimeSpan.FromMilliseconds(50);
 
+    /// <summary>보낸 슬롯 키를 뗐는지 확인하는 간격. 키를 누르고 있는 동안에만 확인한다.</summary>
+    public static readonly TimeSpan ReleaseCheckInterval = TimeSpan.FromMilliseconds(30);
+
     private readonly SlotListViewModel _slots;
     private readonly HotkeyService _hotkeys;
     private readonly Func<bool> _isMouseButtonDown;
@@ -20,19 +23,29 @@ internal sealed class SlotKeyReceiver
     private readonly ILog _log;
     private readonly Func<TimeSpan> _now;
     private readonly Dictionary<int, (KeySequence Keys, TimeSpan At)> _sent = [];
+    private readonly Func<int, bool> _isKeyDown;
+    private readonly Func<TimeSpan, Task> _delay;
+
+    /// <summary>보낸 뒤 아직 떼지 않은 슬롯 번호.</summary>
+    private readonly HashSet<int> _held = [];
 
     /// <param name="isMouseButtonDown">마우스 버튼이 지금 눌려 있는지.</param>
     /// <param name="send">키 순서를 보낸다. 두 번째 값은 로그에 남길 요청한 곳이다.</param>
     /// <param name="now">지금 시각. 앱이 켜진 뒤 흐른 시간이면 된다. 시험에서는 흉내 낸다.</param>
+    /// <param name="isKeyDown">가상 키가 지금 눌려 있는지.</param>
+    /// <param name="delay">기다린다. 시험에서는 흉내 낸다.</param>
     public SlotKeyReceiver(
         SlotListViewModel slots,
         HotkeyService hotkeys,
         Func<bool> isMouseButtonDown,
         Func<KeySequence, string, Task<SendResult>> send,
         ILog log,
-        Func<TimeSpan> now)
+        Func<TimeSpan> now,
+        Func<int, bool> isKeyDown,
+        Func<TimeSpan, Task> delay)
     {
         (_slots, _hotkeys, _isMouseButtonDown, _send, _log, _now) = (slots, hotkeys, isMouseButtonDown, send, log, now);
+        (_isKeyDown, _delay) = (isKeyDown, delay);
         hotkeys.RegistrationTried += ShowRegistration;
         hotkeys.Pressed += async number => await ReceiveAsync(number);
         slots.Changed += (_, _) => UpdateKeys();
@@ -49,6 +62,13 @@ internal sealed class SlotKeyReceiver
     internal async Task ReceiveAsync(int number)
     {
         var source = $"slot{number}";
+        // MOD_NOREPEAT로 등록해도 앱이 그사이 다른 키를 보내면 Windows가 첫 자동 반복을 새로 누른 것으로 본다
+        if (_held.Contains(number))
+        {
+            _log.Write("skip", new { source, reason = "슬롯 키를 누르고 있음" });
+            return;
+        }
+
         // 마우스 버튼을 누른 채 보내면 CSP가 서브툴을 바꾸지 않고, 획을 긋는 중일 수도 있다(FR-006)
         if (_isMouseButtonDown())
         {
@@ -76,12 +96,32 @@ internal sealed class SlotKeyReceiver
             {
                 // 키 사이 간격이 있으면 보내는 데 시간이 걸리므로 다 보낸 때부터 잰다
                 _sent[number] = (keys, _now());
+                if (slot.VirtualKey is { } virtualKey)
+                {
+                    _ = WaitForReleaseAsync(number, virtualKey);
+                }
             }
         }
         catch (Exception e)
         {
             // 한 번 보내지 못했다고 앱이 꺼지면 안 된다
             _log.WriteError(nameof(SlotKeyReceiver), e);
+        }
+    }
+
+    private async Task WaitForReleaseAsync(int number, int virtualKey)
+    {
+        _held.Add(number);
+        try
+        {
+            while (_isKeyDown(virtualKey))
+            {
+                await _delay(ReleaseCheckInterval);
+            }
+        }
+        finally
+        {
+            _held.Remove(number);
         }
     }
 
