@@ -259,17 +259,18 @@ public sealed class MainWindowTests : IDisposable
     }
 
     [Fact]
-    public void 첫_실행_안내가_남았거나_설정을_읽지_못했을_때만_시작하며_창을_연다()
+    public void 설정이_정상이어도_창을_열면_안내_없이_보인다()
     {
+        new SettingsStore(_root).Save(new AppSettings { FirstRunSetupDone = true, SlotKeyDefaultsApplied = true });
         RunOnStaThread(() =>
         {
-            Assert.True(CreateWindow().OpensAtStart);
+            var window = new MainWindow(new SettingsStore(_root), _log, _log) { HidesOnClose = true, ShowActivated = false };
 
-            new SettingsStore(_root).Save(new AppSettings { FirstRunSetupDone = true });
-            Assert.False(CreateWindow().OpensAtStart);
+            window.Show();
 
-            File.WriteAllText(Path.Combine(_root, "settings.json"), "{");
-            Assert.True(CreateWindow().OpensAtStart);
+            Assert.True(window.IsVisible);
+            Assert.Equal("", window.SettingsNotice.Text);
+            window.Exit();
         });
     }
 

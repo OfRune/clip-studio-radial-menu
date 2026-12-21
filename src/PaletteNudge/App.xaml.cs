@@ -43,14 +43,8 @@ public partial class App : Application
             Shutdown();
         });
         _instance.Listen(() => window.Dispatcher.BeginInvoke(window.BringToFront));
-        if (window.OpensAtStart)
-        {
-            window.Show();
-        }
-        else
-        {
-            window.StartWatching();
-        }
+        // 당분간 실행할 때마다 설정 창을 연다(main-app design 8.1절 D20). 트레이 아이콘이 숨은 영역에 들어가면 실행됐는지 알 수 없다
+        window.Show();
     }
 
     protected override void OnExit(ExitEventArgs e)
