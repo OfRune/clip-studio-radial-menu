@@ -9,7 +9,7 @@ using PaletteNudge.Tools;
 
 namespace PaletteNudge.Tests.Logging;
 
-/// <summary>로그 기능을 빼도(NullLog) 슬롯 키 처리, 시험 전송, 도구 읽기가 그대로 동작한다(FR-049).</summary>
+/// <summary>로그 기능을 빼도(NullLog) 슬롯 키 처리, 키 보내기, 도구 읽기가 그대로 동작한다(FR-049).</summary>
 public sealed class NullLogTests : IDisposable
 {
     private const int F5 = 0x74;
@@ -57,31 +57,23 @@ public sealed class NullLogTests : IDisposable
     }
 
     [Fact]
-    public async Task 시험_전송은_반복_횟수만큼_보내고_결과를_보인다()
+    public async Task 키_순서를_보낸다()
     {
-        var sent = 0;
-        var now = TimeSpan.Zero;
-        var sender = new TestSender(
+        var sent = new List<KeySequence>();
+        var relay = new RelayService(
             () => true,
-            _ =>
+            keys =>
             {
-                sent++;
-                return Task.FromResult(SendResult.Sent);
+                sent.Add(keys);
+                return null;
             },
-            () => now,
-            time =>
-            {
-                now += time;
-                return Task.CompletedTask;
-            });
-        var viewModel = new SendTestViewModel(sender, () => true, NullLog.Instance);
-        viewModel.Select(new KeySequence("G펜", [0x7C]));
-        viewModel.RepeatText = "3";
+            _ => Task.CompletedTask,
+            NullLog.Instance);
 
-        await viewModel.SendAsync();
+        var result = await relay.SendAsync(new KeySequence("G펜", [0x7C]), "slot1");
 
-        Assert.Equal(3, sent);
-        Assert.StartsWith("보냈습니다", viewModel.StatusText);
+        Assert.Equal(SendResult.Sent, result);
+        Assert.Equal([0x7C], Assert.Single(sent).VirtualKeys);
     }
 
     [Fact]

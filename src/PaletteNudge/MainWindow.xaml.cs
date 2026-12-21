@@ -29,7 +29,6 @@ public partial class MainWindow : Window
     private readonly CspSettingsLocator _settingsLocator = CspSettingsLocator.ForCurrentUser();
     private readonly CspStatusViewModel _cspStatus = new();
     private readonly RelayService _relay;
-    private readonly SendTestViewModel _sendTest;
     private readonly ToolCatalog _tools;
     private readonly HotkeyService _hotkeys;
     private readonly SlotListViewModel _slots;
@@ -50,11 +49,9 @@ public partial class MainWindow : Window
         _notices = notices ?? NoticeService.ForWindows();
         _relay = RelayService.ForWindows(log);
         _relay.GapMs = settings.Current.InterKeyDelayMs;
-        _sendTest = new SendTestViewModel(TestSender.ForWindows(_relay), CspProcess.IsRunning, log);
         _tools = new ToolCatalog(log);
         InitializeComponent();
         DataContext = _cspStatus;
-        InfoArea.SendTestArea.DataContext = _sendTest;
         InfoArea.ShowsLogButtons = logFiles is not null;
         if (logFiles is not null)
         {
@@ -71,11 +68,7 @@ public partial class MainWindow : Window
         _slots = new SlotListViewModel(withDefaults.Slots, log);
         _slots.Changed += (_, _) => SaveSettings(_settings.Current with { Slots = _slots.ToSettings() });
         SlotArea.DataContext = _slots;
-        ToolArea.Selected += item =>
-        {
-            _sendTest.Select(item?.Keys);
-            _slots.Select(item);
-        };
+        ToolArea.Selected += _slots.Select;
         _hotkeys = new HotkeyService(
             (id, key) => NativeMethods.RegisterKey(new WindowInteropHelper(this).Handle, id, key),
             id => NativeMethods.UnregisterKey(new WindowInteropHelper(this).Handle, id));

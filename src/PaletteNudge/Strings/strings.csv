@@ -57,7 +57,6 @@ info.clearLogs,로그 모두 지우기
 info.clearLogsConfirm,로그 파일을 모두 지울까요? 지운 로그는 되살릴 수 없습니다.
 info.clearLogsDone,로그를 모두 지웠습니다
 info.clearLogsFailed,지우지 못한 로그 파일이 있습니다. 로그 파일을 연 프로그램을 닫고 다시 눌러 주세요
-info.devTest,개발용 시험
 info.keys,"앱은 CSP가 활성 창일 때 슬롯 키와 퀵슬롯 키만 받고, 그 키는 CSP로 가지 않습니다. CSP에서 이미 쓰는 키도 정할 수 있지만, 앱이 켜져 있는 동안 CSP에서 그 단축키는 쓸 수 없어 칸 옆에 알립니다. CSP에서 방금 바꾼 단축키는 CSP가 파일에 저장한 뒤에 반영되니, 맞지 않으면 ""CSP 연결""의 ""도구 정보 다시 읽기""를 눌러 주세요."
 info.trayPin,"창을 닫아도 앱은 작업 표시줄 오른쪽 알림 영역에 남습니다. 아이콘이 보이지 않으면 숨겨진 아이콘(^)을 열고 PaletteNudge 아이콘을 작업 표시줄로 끌어 고정하세요. 앱을 끝내려면 아이콘을 오른쪽 클릭해 ""종료""를 누르세요."
 info.version,PaletteNudge 버전 {0}
@@ -83,26 +82,6 @@ plan.noFreeKey,쓰이지 않는 기준 키(F13~F24)가 없음
 plan.noSubTool,서브툴이 없음
 plan.partialRead,도구 정보의 일부를 읽지 못해 기준 키를 지정할 수 없습니다
 plan.tooMany,그룹은 {0}개까지 고를 수 있습니다
-sendTest.badRepeat,반복 횟수는 1~{0} 사이의 숫자로 적어 주세요
-sendTest.busy,앞의 전송이 끝나지 않아 보내지 않았습니다
-sendTest.cancel,취소
-sendTest.cancelName,시험 전송 취소
-sendTest.canceled,취소했습니다
-sendTest.cspNotRunning,CSP가 실행 중이 아닙니다. CSP를 먼저 실행해 주세요
-sendTest.error,보내는 중 오류가 났습니다: {0}
-sendTest.intro,"도구 목록에서 고른 서브툴로 시험합니다. 버튼을 누른 뒤 30초 안에 CSP 창으로 바꾸면 1초 뒤에 키를 보냅니다. 보내는 동안 Ctrl, Alt, 마우스 버튼을 누르고 있으면 도구가 바뀌지 않을 수 있습니다."
-sendTest.notActive,CSP가 활성 창이 아니게 되어 멈췄습니다
-sendTest.nothing,보낼 서브툴이 없습니다. 도구 목록에서 키 순서가 있는 서브툴을 먼저 고르세요
-sendTest.pick,도구 목록에서 키 순서가 있는 서브툴을 고르세요
-sendTest.progress,{0}번 중 {1}번 보냈습니다
-sendTest.rejected,Windows가 키 입력을 받아들이지 않았습니다
-sendTest.repeat,반복 횟수(1~100)
-sendTest.selected,보낼 키: {0}  →  {1}
-sendTest.send,시험 전송
-sendTest.sent,"보냈습니다({0:HH:mm:ss}, {1}번): {2}. CSP에서 도구가 바뀌었는지 직접 확인하세요"
-sendTest.sentBefore,{0}. 그 전에 {1}번 보냈습니다
-sendTest.timedOut,CSP가 활성 창이 되지 않아 보내지 않았습니다
-sendTest.waiting,CSP 창으로 바꿔 주세요. {0}초 남음
 sequence.menuOverlap,기준 키 {0}: 메뉴 명령이나 자동 동작과 겹침
 sequence.missing,CSP에 없는 서브툴
 sequence.noBaseKey,기준 키 없음
