@@ -11,6 +11,7 @@ public partial class App : Application
 {
     private SingleInstance? _instance;
     private LogService? _log;
+    private TrayHost? _tray;
 
     /// <summary>로그를 빼려면 여기에서 만드는 로그만 바꾸면 된다(FR-049, main-app design 3.1절).</summary>
     protected override void OnStartup(StartupEventArgs e)
@@ -32,13 +33,28 @@ public partial class App : Application
             _log.Write("error", new { call = "StringTable.Load", type = Ui.Table.Problem });
         }
 
-        var window = new MainWindow(SettingsStore.ForCurrentUser(), _log, _log.Folder);
+        // 설정 창을 닫아도 트레이에 남고, 트레이의 "종료"로만 끝낸다(FR-020)
+        ShutdownMode = ShutdownMode.OnExplicitShutdown;
+        var window = new MainWindow(SettingsStore.ForCurrentUser(), _log, _log.Folder) { HidesOnClose = true };
+        _tray = new TrayHost(window.TrayStatus, window.BringToFront, () =>
+        {
+            window.Exit();
+            Shutdown();
+        });
         _instance.Listen(() => window.Dispatcher.BeginInvoke(window.BringToFront));
-        window.Show();
+        if (window.OpensAtStart)
+        {
+            window.Show();
+        }
+        else
+        {
+            window.StartWatching();
+        }
     }
 
     protected override void OnExit(ExitEventArgs e)
     {
+        _tray?.Dispose();
         _log?.Dispose();
         _instance?.Dispose();
         base.OnExit(e);

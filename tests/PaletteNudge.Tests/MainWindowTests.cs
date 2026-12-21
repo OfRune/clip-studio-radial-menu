@@ -206,6 +206,97 @@ public sealed class MainWindowTests : IDisposable
         });
     }
 
+    [Fact]
+    public void 트레이에_상주하면_창을_닫아도_숨기기만_하고_종료해야_닫힌다()
+    {
+        RunOnStaThread(() =>
+        {
+            var window = new MainWindow(new SettingsStore(_root), _log, _log.Folder) { HidesOnClose = true, ShowActivated = false };
+            var closed = false;
+            window.Closed += (_, _) => closed = true;
+            window.Show();
+
+            window.Close();
+            Assert.False(window.IsVisible);
+            Assert.False(closed);
+
+            window.BringToFront();
+            Assert.True(window.IsVisible);
+
+            window.Exit();
+            Assert.True(closed);
+        });
+    }
+
+    [Fact]
+    public void 창을_띄우지_않고_시작해도_슬롯_키를_받을_창_핸들을_만든다()
+    {
+        RunOnStaThread(() =>
+        {
+            var window = CreateWindow();
+
+            window.StartWatching();
+            window.StartWatching();
+
+            Assert.NotEqual(0, new WindowInteropHelper(window).Handle);
+            Assert.False(window.IsVisible);
+            window.Exit();
+        });
+    }
+
+    [Fact]
+    public void 첫_실행_안내가_남았거나_설정을_읽지_못했을_때만_시작하며_창을_연다()
+    {
+        RunOnStaThread(() =>
+        {
+            Assert.True(CreateWindow().OpensAtStart);
+
+            new SettingsStore(_root).Save(new AppSettings { FirstRunSetupDone = true });
+            Assert.False(CreateWindow().OpensAtStart);
+
+            File.WriteAllText(Path.Combine(_root, "settings.json"), "{");
+            Assert.True(CreateWindow().OpensAtStart);
+        });
+    }
+
+    [Fact]
+    public void 권한_차이로_키를_보낼_수_없으면_트레이를_주의로_바꾼다()
+    {
+        RunOnStaThread(() =>
+        {
+            var window = CreateWindow();
+
+            window.ShowPermissionNotice(blocksKeys: true);
+            Assert.Equal(PaletteNudge.Shell.TrayState.Caution, window.TrayStatus.State);
+
+            window.ShowPermissionNotice(blocksKeys: false);
+            Assert.Equal(PaletteNudge.Shell.TrayState.Waiting, window.TrayStatus.State);
+        });
+    }
+
+    [Fact]
+    public void CSP를_찾지_못했거나_찾다가_오류가_나면_트레이를_주의로_바꾼다()
+    {
+        IReadOnlyList<CspSettingsFolder> folders = [];
+        RunOnStaThread(() =>
+        {
+            var window = CreateWindow();
+            var status = StatusOf(window);
+
+            status.Show(new CspInstall("CLIPStudioPaint.exe", new Version(1, 0)), folders);
+            Assert.Equal(PaletteNudge.Shell.TrayState.Waiting, window.TrayStatus.State);
+
+            status.ShowFailure("테스트");
+            Assert.Equal(PaletteNudge.Shell.TrayState.Caution, window.TrayStatus.State);
+
+            status.StartDetecting();
+            Assert.Equal(PaletteNudge.Shell.TrayState.Waiting, window.TrayStatus.State);
+
+            status.Show(null, folders);
+            Assert.Equal(PaletteNudge.Shell.TrayState.Caution, window.TrayStatus.State);
+        });
+    }
+
     private static IReadOnlyList<SlotRow> SlotsOf(MainWindow window) => ((SlotListViewModel)window.SlotArea.DataContext).Slots;
 
     private MainWindow CreateWindow() => new(new SettingsStore(_root), _log, _log.Folder);
