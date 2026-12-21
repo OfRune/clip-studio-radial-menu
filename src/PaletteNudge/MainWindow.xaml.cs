@@ -81,7 +81,7 @@ public partial class MainWindow : Window
             id => NativeMethods.UnregisterKey(new WindowInteropHelper(this).Handle, id));
         var clock = Stopwatch.StartNew();
         var receiver = new SlotKeyReceiver(
-            _slots, _hotkeys, NativeMethods.IsMouseButtonDown, _relay.SendAsync, log, () => clock.Elapsed);
+            _slots, _hotkeys, NativeMethods.IsMouseButtonDown, _relay.SendAsync, log, () => clock.Elapsed, NativeMethods.IsKeyDown, Task.Delay);
         var watcher = new ActiveWindowWatcher(ActiveWindow.IsCsp);
         watcher.Changed += receiver.SetCspActive;
         watcher.Changed += TrayStatus.SetCspActive;

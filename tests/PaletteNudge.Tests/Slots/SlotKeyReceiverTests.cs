@@ -22,6 +22,9 @@ public sealed class SlotKeyReceiverTests : IDisposable
     private bool _isMouseDown;
     private TimeSpan _now;
     private TimeSpan _sendTakes;
+    private bool _isKeyDown;
+    private readonly List<int> _checkedKeys = [];
+    private TaskCompletionSource _releaseCheck = new();
     private int? _takenKey;
     private Func<SendResult> _result = () => SendResult.Sent;
 
@@ -60,7 +63,13 @@ public sealed class SlotKeyReceiverTests : IDisposable
                 return Task.FromResult(_result());
             },
             _log,
-            () => _now);
+            () => _now,
+            key =>
+            {
+                _checkedKeys.Add(key);
+                return _isKeyDown;
+            },
+            _ => _releaseCheck.Task);
     }
 
     public void Dispose()
@@ -171,6 +180,33 @@ public sealed class SlotKeyReceiverTests : IDisposable
         Assert.Single(_sent);
 
         _now = SlotKeyReceiver.RepeatWindowPerKey * 3;
+        _hotkeys.OnMessage(1);
+        Assert.Equal(2, _sent.Count);
+    }
+
+    [Fact]
+    public void 슬롯_키를_꾹_누르면_뗄_때까지_다시_보내지_않는다()
+    {
+        _receiver.SetCspActive(true);
+        _isKeyDown = true;
+        _hotkeys.OnMessage(1);
+        Assert.Equal([F5], _checkedKeys);
+
+        // 키 반복 지연(0.5초) 뒤 Windows가 자동 반복을 새로 누른 것으로 알린다
+        _now = TimeSpan.FromSeconds(0.5);
+        _hotkeys.OnMessage(1);
+        Assert.Single(_sent);
+        Assert.Contains("\"source\":\"slot1\",\"reason\":\"슬롯 키를 누르고 있음\"", ReadLog());
+
+        // 아직 누르고 있으면 다시 확인한다
+        var check = _releaseCheck;
+        _releaseCheck = new TaskCompletionSource();
+        check.SetResult();
+        Assert.Equal([F5, F5], _checkedKeys);
+
+        _isKeyDown = false;
+        _releaseCheck.SetResult();
+        _now = TimeSpan.FromSeconds(1);
         _hotkeys.OnMessage(1);
         Assert.Equal(2, _sent.Count);
     }
