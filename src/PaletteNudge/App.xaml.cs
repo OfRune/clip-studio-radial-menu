@@ -10,7 +10,7 @@ namespace PaletteNudge;
 public partial class App : Application
 {
     private SingleInstance? _instance;
-    private LogService? _log;
+    private ILog? _log;
     private TrayHost? _tray;
 
     /// <summary>로그를 빼려면 여기에서 만드는 로그만 바꾸면 된다(FR-049, main-app design 3.1절).</summary>
@@ -26,6 +26,7 @@ public partial class App : Application
             return;
         }
 
+        // 로그 기능을 빼려면 이 줄을 NullLog.Instance로 바꾼다(design 3.1절)
         _log = LogService.ForCurrentUser();
         Ui.Table = StringTable.Load(Path.Combine(AppContext.BaseDirectory, StringTable.FileName));
         if (Ui.Table.Problem != "")
@@ -35,7 +36,7 @@ public partial class App : Application
 
         // 설정 창을 닫아도 트레이에 남고, 트레이의 "종료"로만 끝낸다(FR-020)
         ShutdownMode = ShutdownMode.OnExplicitShutdown;
-        var window = new MainWindow(SettingsStore.ForCurrentUser(), _log, _log.Folder) { HidesOnClose = true };
+        var window = new MainWindow(SettingsStore.ForCurrentUser(), _log, _log as LogService) { HidesOnClose = true };
         _tray = new TrayHost(window.TrayStatus, window.BringToFront, () =>
         {
             window.Exit();
@@ -55,7 +56,7 @@ public partial class App : Application
     protected override void OnExit(ExitEventArgs e)
     {
         _tray?.Dispose();
-        _log?.Dispose();
+        (_log as IDisposable)?.Dispose();
         _instance?.Dispose();
         base.OnExit(e);
     }

@@ -107,6 +107,79 @@ public sealed class LogServiceTests : IDisposable
         Assert.False(Directory.Exists(Folder));
     }
 
+    [Fact]
+    public void 파일_하나는_5MB까지_쓴다()
+    {
+        Assert.Equal(5 * 1024 * 1024, LogService.MaxFileBytes);
+    }
+
+    [Fact]
+    public void 지우면_로그_파일을_모두_지우고_그_뒤의_줄은_새_파일에_쓴다()
+    {
+        WriteLines(log =>
+        {
+            for (var i = 0; i < 20; i++)
+            {
+                log.Write("relay", new string('x', 100));
+            }
+        });
+        Assert.True(Files().Count() > 1);
+        File.WriteAllText(Path.Combine(Folder, "memo.txt"), "");
+
+        var log = new LogService(Folder, 1024);
+        Assert.True(log.Clear());
+        log.Write("csp", 1);
+        Assert.True(log.Close(TimeSpan.FromSeconds(30)));
+
+        var files = Files().ToList();
+        Assert.Equal(2, files.Count);
+        Assert.Contains("memo.txt", files[1]);
+        Assert.Contains("\"kind\":\"csp\"", Assert.Single(File.ReadAllLines(files[0])));
+    }
+
+    [Fact]
+    public void 지우기_전에_남긴_줄은_아직_쓰지_않았어도_지운_뒤에_쓰지_않는다()
+    {
+        var log = new LogService(Folder);
+        for (var i = 0; i < 1000; i++)
+        {
+            log.Write("relay", i);
+        }
+
+        Assert.True(log.Clear());
+        log.Write("csp", "after");
+        Assert.True(log.Close(TimeSpan.FromSeconds(30)));
+
+        var line = Assert.Single(File.ReadAllLines(Assert.Single(Files())));
+        Assert.Contains("\"data\":\"after\"", line);
+    }
+
+    [Fact]
+    public void 다른_프로그램이_연_파일은_남기고_지우지_못했다고_알린다()
+    {
+        WriteLines(log => log.Write("csp", 1));
+        var path = Assert.Single(Files());
+
+        var log = new LogService(Folder);
+        using (new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read))
+        {
+            Assert.False(log.Clear());
+        }
+
+        Assert.True(log.Clear());
+        Assert.Empty(Files());
+        Assert.True(log.Close(TimeSpan.FromSeconds(30)));
+    }
+
+    [Fact]
+    public void 로그_폴더가_없어도_지우기는_성공한다()
+    {
+        var log = new LogService(Folder);
+
+        Assert.True(log.Clear());
+        Assert.True(log.Close(TimeSpan.FromSeconds(30)));
+    }
+
     private void WriteLines(Action<LogService> write, long maxFileBytes = 1024)
     {
         var log = new LogService(Folder, maxFileBytes);

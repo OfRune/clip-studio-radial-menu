@@ -42,7 +42,7 @@ public partial class MainWindow : Window
     private bool _isExiting;
 
     /// <param name="notices">팝업을 띄우는 곳. 없으면 Windows 팝업을 쓴다.</param>
-    internal MainWindow(SettingsStore settings, ILog log, string logFolder, NoticeService? notices = null)
+    internal MainWindow(SettingsStore settings, ILog log, LogService? logFiles, NoticeService? notices = null)
     {
         _settings = settings;
         _log = log;
@@ -54,7 +54,12 @@ public partial class MainWindow : Window
         InitializeComponent();
         DataContext = _cspStatus;
         InfoArea.SendTestArea.DataContext = _sendTest;
-        InfoArea.OpenLogFolderRequested += (_, _) => FolderOpener.Open(this, logFolder, _notices);
+        InfoArea.ShowsLogButtons = logFiles is not null;
+        if (logFiles is not null)
+        {
+            InfoArea.OpenLogFolderRequested += (_, _) => FolderOpener.Open(this, logFiles.Folder, _notices);
+            InfoArea.ClearLogsRequested += (_, _) => ClearLogs(logFiles);
+        }
         CspArea.DetectRequested += async (_, _) => await DetectCspAsync();
         CspArea.SetupRequested += (_, _) => OpenSetup();
         var toolList = new ToolListViewModel(_tools);
@@ -304,6 +309,15 @@ public partial class MainWindow : Window
         var problem = FindSetupProblem();
         CspArea.SetupButton.IsEnabled = problem == "";
         CspArea.SetupButton.ToolTip = problem == "" ? Ui.Get("csp.setupTip") : problem;
+    }
+
+    /// <summary>확인을 받은 뒤 로그 파일을 모두 지우고 결과를 정보 영역에 보인다(FR-049).</summary>
+    private void ClearLogs(LogService logFiles)
+    {
+        if (_notices.Confirm(this, Ui.Get("info.clearLogsConfirm")))
+        {
+            InfoArea.LogStatusText.Text = logFiles.Clear() ? Ui.Get("info.clearLogsDone") : Ui.Get("info.clearLogsFailed");
+        }
     }
 
     /// <summary>첫 실행에서 CSP를 찾고 도구를 읽으면 기준 키 지정 화면을 한 번만 연다(FR-031).</summary>
