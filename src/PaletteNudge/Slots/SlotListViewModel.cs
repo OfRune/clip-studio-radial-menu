@@ -6,10 +6,10 @@ using PaletteNudge.Strings;
 
 namespace PaletteNudge.Slots;
 
-/// <summary>슬롯 5개의 상태. 슬롯 키는 서로 겹칠 수 없지만, 같은 서브툴을 여러 슬롯에 연결할 수는 있다.</summary>
+/// <summary>슬롯 8개의 상태. 슬롯 키는 서로 겹칠 수 없지만, 같은 서브툴을 여러 슬롯에 연결할 수는 있다.</summary>
 internal sealed class SlotListViewModel : INotifyPropertyChanged
 {
-    public const int SlotCount = 5;
+    public const int SlotCount = 8;
 
     private readonly ILog _log;
     private ToolTreeItem? _selected;

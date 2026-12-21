@@ -13,12 +13,14 @@
             <ColumnDefinition Width="*" />
             <ColumnDefinition Width="360" />
         </Grid.ColumnDefinitions>
-        <StackPanel Grid.Column="0">
+        <DockPanel Grid.Column="0">
             <TextBlock x:Name="SettingsNotice"
+                       DockPanel.Dock="Top"
                        AutomationProperties.LiveSetting="Polite"
                        Foreground="#B00020"
                        TextWrapping="Wrap" />
             <TextBlock x:Name="PermissionNotice"
+                       DockPanel.Dock="Top"
                        AutomationProperties.LiveSetting="Polite"
                        Foreground="#B00020"
                        TextWrapping="Wrap" />
@@ -27,10 +29,13 @@
                     <views:CspConnectionView x:Name="CspArea" />
                 </TabItem>
                 <TabItem Header="{s:Ui main.tab.slots}" Padding="12,4">
-                    <views:SlotListView x:Name="SlotArea" />
+                    <!-- 슬롯 8줄이 창 높이를 넘을 수 있어 슬롯 영역만 세로로 스크롤한다 -->
+                    <ScrollViewer Focusable="False" VerticalScrollBarVisibility="Auto">
+                        <views:SlotListView x:Name="SlotArea" />
+                    </ScrollViewer>
                 </TabItem>
             </TabControl>
-        </StackPanel>
+        </DockPanel>
         <GroupBox Grid.Column="1"
                   Margin="16,0,0,0"
                   Header="{s:Ui main.toolsHeader}"

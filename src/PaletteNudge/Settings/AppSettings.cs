@@ -17,11 +17,11 @@ internal sealed record AppSettings
     public bool FirstRunSetupDone { get; init; }
 
     /// <summary>
-    /// 기본 슬롯 키(F5~F9)를 넣을지 이미 판단했는지. 한 번만 판단하므로, 사용자가 지운 슬롯 키는 되살아나지 않는다(FR-001).
+    /// 기본 슬롯 키(F1~F8)를 넣을지 이미 판단했는지. 한 번만 판단하므로, 사용자가 지운 슬롯 키는 되살아나지 않는다(FR-001).
     /// </summary>
     public bool SlotKeyDefaultsApplied { get; init; }
 
-    /// <summary>슬롯 1~5에 지정한 값. 빠진 슬롯은 비어 있는 것으로 본다(FR-001).</summary>
+    /// <summary>슬롯 1~8에 지정한 값. 빠진 슬롯은 비어 있는 것으로 본다(FR-001).</summary>
     public IReadOnlyList<SlotSettings> Slots { get; init; } = [];
 }
 
