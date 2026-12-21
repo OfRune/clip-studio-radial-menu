@@ -1,8 +1,11 @@
+using System.Windows;
+using System.Windows.Controls.Primitives;
 using System.Windows.Interop;
 using System.Windows.Threading;
 using System.IO;
 using PaletteNudge.Csp;
 using PaletteNudge.Logging;
+using PaletteNudge.Notify;
 using PaletteNudge.Settings;
 using PaletteNudge.Slots;
 using PaletteNudge.Tests.Tools;
@@ -195,7 +198,7 @@ public sealed class MainWindowTests : IDisposable
     {
         RunOnStaThread(() =>
         {
-            var window = new MainWindow(new SettingsStore(_root), _log, _log.Folder) { HidesOnClose = true, ShowActivated = false };
+            var window = new MainWindow(new SettingsStore(_root), _log, _log) { HidesOnClose = true, ShowActivated = false };
             var closed = false;
             window.Closed += (_, _) => closed = true;
             window.Show();
@@ -220,7 +223,7 @@ public sealed class MainWindowTests : IDisposable
         new SettingsStore(_root).Save(new AppSettings { SlotKeyDefaultsApplied = true });
         RunOnStaThread(() =>
         {
-            var window = new MainWindow(new SettingsStore(_root), _log, _log.Folder) { HidesOnClose = true };
+            var window = new MainWindow(new SettingsStore(_root), _log, _log) { HidesOnClose = true };
             window.StartWatching();
             window.Hotkeys.SetKey(8, F24);
             window.Hotkeys.SetActive(true);
@@ -308,9 +311,41 @@ public sealed class MainWindowTests : IDisposable
         });
     }
 
+    [Fact]
+    public void 로그를_빼면_정보_영역의_로그_버튼을_숨긴다()
+    {
+        RunOnStaThread(() =>
+        {
+            Assert.True(CreateWindow().InfoArea.ShowsLogButtons);
+            Assert.False(new MainWindow(new SettingsStore(_root), NullLog.Instance, null).InfoArea.ShowsLogButtons);
+        });
+    }
+
+    [Fact]
+    public void 로그_지우기는_확인을_받은_뒤에만_지우고_결과를_보인다()
+    {
+        _log.Write("csp", 1);
+        Assert.True(_log.Close(TimeSpan.FromSeconds(30)));
+        var answer = MessageBoxResult.No;
+        var notices = new NoticeService((_, _, _, _, _) => answer, () => DateTime.UtcNow);
+        RunOnStaThread(() =>
+        {
+            var window = new MainWindow(new SettingsStore(_root), _log, _log, notices);
+
+            window.InfoArea.ClearLogsButton.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
+            Assert.NotEmpty(Directory.GetFiles(_log.Folder));
+            Assert.Equal("", window.InfoArea.LogStatusText.Text);
+
+            answer = MessageBoxResult.Yes;
+            window.InfoArea.ClearLogsButton.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
+            Assert.Empty(Directory.GetFiles(_log.Folder));
+            Assert.Equal("로그를 모두 지웠습니다", window.InfoArea.LogStatusText.Text);
+        });
+    }
+
     private static IReadOnlyList<SlotRow> SlotsOf(MainWindow window) => ((SlotListViewModel)window.SlotArea.DataContext).Slots;
 
-    private MainWindow CreateWindow() => new(new SettingsStore(_root), _log, _log.Folder);
+    private MainWindow CreateWindow() => new(new SettingsStore(_root), _log, _log);
 
     private static CspStatusViewModel StatusOf(MainWindow window) => (CspStatusViewModel)window.DataContext;
 
