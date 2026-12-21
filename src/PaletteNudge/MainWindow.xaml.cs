@@ -6,12 +6,13 @@ using System.Windows.Interop;
 using System.Windows.Threading;
 using PaletteNudge.Csp;
 using PaletteNudge.Logging;
+using PaletteNudge.Notify;
 using PaletteNudge.Relay;
 using PaletteNudge.Settings;
 using PaletteNudge.Setup;
 using PaletteNudge.Slots;
-using PaletteNudge.Tools;
 using PaletteNudge.Strings;
+using PaletteNudge.Tools;
 
 namespace PaletteNudge;
 
@@ -33,12 +34,15 @@ public partial class MainWindow : Window
 
     private readonly SettingsStore _settings;
     private readonly ILog _log;
+    private readonly NoticeService _notices;
     private bool _isSetupOpen;
 
-    internal MainWindow(SettingsStore settings, ILog log, string logFolder)
+    /// <param name="notices">팝업을 띄우는 곳. 없으면 Windows 팝업을 쓴다.</param>
+    internal MainWindow(SettingsStore settings, ILog log, string logFolder, NoticeService? notices = null)
     {
         _settings = settings;
         _log = log;
+        _notices = notices ?? NoticeService.ForWindows();
         _relay = RelayService.ForWindows(log);
         _relay.GapMs = settings.Current.InterKeyDelayMs;
         _sendTest = new SendTestViewModel(TestSender.ForWindows(_relay), _relay, CspProcess.IsRunning, log);
@@ -49,7 +53,7 @@ public partial class MainWindow : Window
         CspArea.SendTestArea.DataContext = _sendTest;
         CspArea.DetectRequested += async (_, _) => await DetectCspAsync();
         CspArea.SetupRequested += (_, _) => OpenSetup();
-        CspArea.OpenLogFolderRequested += (_, _) => FolderOpener.Open(this, logFolder);
+        CspArea.OpenLogFolderRequested += (_, _) => FolderOpener.Open(this, logFolder, _notices);
         ToolArea.DataContext = new ToolListViewModel(_tools);
         ToolArea.ReloadRequested += async (_, _) => await _tools.ReloadAsync();
         var withDefaults = SlotKeyDefaults.Apply(settings.Current);
@@ -272,7 +276,7 @@ public partial class MainWindow : Window
             CspProcess.IsRunning,
             plan => writer.Apply(install, folder, plan),
             _log);
-        var window = new BaseKeySetupWindow(setup) { Owner = this };
+        var window = new BaseKeySetupWindow(setup, _notices) { Owner = this };
         window.Loaded += (_, _) => RecordFirstRunSetup();
         _isSetupOpen = true;
         try
