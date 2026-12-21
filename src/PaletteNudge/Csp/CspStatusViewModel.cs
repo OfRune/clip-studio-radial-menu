@@ -19,6 +19,9 @@ internal sealed class CspStatusViewModel : INotifyPropertyChanged
     /// <summary>찾은 CSP. 없으면 null.</summary>
     public CspInstall? Install { get; private set; }
 
+    /// <summary>마지막 찾기가 오류로 끝났는지. 오류가 나도 앞서 찾은 결과는 남으므로 따로 알린다.</summary>
+    public bool HasDetectFailed { get; private set; }
+
     public string PathText => (_searched, Install) switch
     {
         (false, _) => Ui.Get("csp.detecting"),
@@ -158,6 +161,7 @@ internal sealed class CspStatusViewModel : INotifyPropertyChanged
     {
         _searched = true;
         _isDetecting = false;
+        HasDetectFailed = false;
         Install = install;
         Folders = folders;
         _selectedFolder = folders.Count > 0 ? folders[0] : null;
@@ -171,6 +175,7 @@ internal sealed class CspStatusViewModel : INotifyPropertyChanged
     {
         _searched = true;
         _isDetecting = false;
+        HasDetectFailed = true;
         ExeErrorText = Ui.Format("csp.detectFailed", reason);
         NotifyAll();
     }

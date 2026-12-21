@@ -3,11 +3,19 @@
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
     <UseWPF>true</UseWPF>
+    <!-- 트레이 아이콘(NotifyIcon)과 Windows 기본 아이콘(SystemIcons)에만 쓴다(main-app design 6.3절) -->
+    <UseWindowsForms>true</UseWindowsForms>
     <PlatformTarget>x64</PlatformTarget>
   </PropertyGroup>
 
   <ItemGroup>
     <PackageReference Include="Microsoft.Data.Sqlite" Version="[10.0.16]" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- WPF와 이름이 겹치므로 Windows Forms는 전역 using에 넣지 않고 쓰는 파일에서만 이름을 밝힌다 -->
+    <Using Remove="System.Windows.Forms" />
+    <Using Remove="System.Drawing" />
   </ItemGroup>
 
   <ItemGroup>

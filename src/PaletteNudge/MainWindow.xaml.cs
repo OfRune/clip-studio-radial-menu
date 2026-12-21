@@ -10,6 +10,7 @@ using PaletteNudge.Notify;
 using PaletteNudge.Relay;
 using PaletteNudge.Settings;
 using PaletteNudge.Setup;
+using PaletteNudge.Shell;
 using PaletteNudge.Slots;
 using PaletteNudge.Strings;
 using PaletteNudge.Tools;
@@ -35,7 +36,10 @@ public partial class MainWindow : Window
     private readonly SettingsStore _settings;
     private readonly ILog _log;
     private readonly NoticeService _notices;
+    private readonly Action _startWatching;
     private bool _isSetupOpen;
+    private bool _isWatching;
+    private bool _isExiting;
 
     /// <param name="notices">팝업을 띄우는 곳. 없으면 Windows 팝업을 쓴다.</param>
     internal MainWindow(SettingsStore settings, ILog log, string logFolder, NoticeService? notices = null)
@@ -71,7 +75,7 @@ public partial class MainWindow : Window
         var receiver = new SlotKeyReceiver(_slots, _hotkeys, NativeMethods.IsMouseButtonDown, _relay.SendAsync, log);
         var watcher = new ActiveWindowWatcher(ActiveWindow.IsCsp);
         watcher.Changed += receiver.SetCspActive;
-        Loaded += (_, _) => watcher.Start();
+        watcher.Changed += TrayStatus.SetCspActive;
         Closed += (_, _) => watcher.Stop();
         SettingsNotice.Text = settings.LoadNotice;
         if (settings.LoadNotice != "")
@@ -90,6 +94,9 @@ public partial class MainWindow : Window
         _cspStatus.ManualChanged += (_, _) => SaveManualPaths();
         _cspStatus.PropertyChanged += async (_, _) => await UseSelectedToolFileAsync();
         _cspStatus.PropertyChanged += (_, _) => UpdateSetupButton();
+        // 찾다가 오류가 나면 앞서 찾은 설치가 남아 있어도 확인하지 못한 것이므로 주의로 보인다
+        _cspStatus.PropertyChanged += (_, _) => TrayStatus.SetCspFound(
+            _cspStatus.CanDetect ? _cspStatus.Install is not null && !_cspStatus.HasDetectFailed : null);
         _tools.Changed += (_, _) =>
         {
             UpdateSlotLinks();
@@ -97,17 +104,61 @@ public partial class MainWindow : Window
             OpenSetupOnFirstRun();
         };
         UpdateSetupButton();
-        Loaded += async (_, _) => await DetectCspAsync();
 
         var toolFileTimer = new DispatcherTimer { Interval = ToolFileCheckInterval };
         toolFileTimer.Tick += async (_, _) => await _tools.ReloadIfChangedAsync();
-        Loaded += (_, _) => toolFileTimer.Start();
         Closed += (_, _) => toolFileTimer.Stop();
 
         var permissionTimer = new DispatcherTimer { Interval = PermissionCheckInterval };
         permissionTimer.Tick += async (_, _) => await CheckPermissionAsync();
-        Loaded += (_, _) => permissionTimer.Start();
         Closed += (_, _) => permissionTimer.Stop();
+
+        // 창을 띄우지 않고 트레이에서만 시작해도 슬롯 키와 감지가 동작해야 한다(FR-020, main-app design 4.1절)
+        _startWatching = () =>
+        {
+            watcher.Start();
+            _ = DetectCspAsync();
+            toolFileTimer.Start();
+            permissionTimer.Start();
+        };
+        Loaded += (_, _) => StartWatching();
+    }
+
+    /// <summary>슬롯 키를 Windows에 등록하는 곳. 이 창의 핸들로 등록한다.</summary>
+    internal HotkeyService Hotkeys => _hotkeys;
+
+    /// <summary>트레이 아이콘의 상태(FR-022).</summary>
+    internal TrayStatusViewModel TrayStatus { get; } = new();
+
+    /// <summary>창을 닫으면 끝내지 않고 숨긴다. 트레이에 상주하는 앱에서 켠다(FR-020).</summary>
+    internal bool HidesOnClose { get; init; }
+
+    /// <summary>
+    /// 시작할 때 설정 창을 열지. 첫 실행 안내가 남아 있을 때와 설정 파일을 읽지 못해 기본값으로 시작했을 때만 연다
+    /// (main-app design 4.1절, ui-ux FR-048).
+    /// </summary>
+    internal bool OpensAtStart => _settings.LoadNotice != "" || !_settings.Current.FirstRunSetupDone;
+
+    /// <summary>창을 띄우지 않고 슬롯 키 받기, CSP 감지, 도구 파일과 권한 확인을 시작한다. 여러 번 불러도 한 번만 시작한다.</summary>
+    internal void StartWatching()
+    {
+        if (_isWatching)
+        {
+            return;
+        }
+
+        // 슬롯 키는 이 창의 핸들로 등록하므로, 창을 띄우기 전에 핸들을 만든다
+        new WindowInteropHelper(this).EnsureHandle();
+        _startWatching();
+        // 시작을 마친 뒤에 표시해서, 도중에 실패하면 다음 호출(창 열기 등)에서 다시 시작한다
+        _isWatching = true;
+    }
+
+    /// <summary>슬롯 키 등록을 풀고 창을 닫는다. 트레이의 "종료"에서 부른다(FR-020).</summary>
+    internal void Exit()
+    {
+        _isExiting = true;
+        Close();
     }
 
     /// <summary>다시 실행한 앱의 요청으로 창을 앞으로 가져온다(FR-032). 최소화했으면 되돌린다.</summary>
@@ -127,6 +178,19 @@ public partial class MainWindow : Window
     {
         (Keyboard.FocusedElement as TextBox)?.GetBindingExpression(TextBox.TextProperty)?.UpdateSource();
         base.OnClosing(e);
+        if (HidesOnClose && !_isExiting)
+        {
+            // 창만 숨기고 트레이에 남아 슬롯 키를 계속 처리한다(FR-020)
+            e.Cancel = true;
+            Hide();
+            return;
+        }
+
+        if (!e.Cancel)
+        {
+            // 창 핸들이 없어지기 전에 슬롯 키 등록을 푼다. 끝난 뒤에는 키가 CSP로 그대로 간다
+            _hotkeys.SetActive(false);
+        }
     }
 
     protected override void OnSourceInitialized(EventArgs e)
@@ -153,10 +217,11 @@ public partial class MainWindow : Window
         ShowPermissionNotice(await Task.Run(CspProcess.BlocksKeys));
     }
 
-    internal void ShowPermissionNotice(bool blocksKeys) =>
-        PermissionNotice.Text = blocksKeys
-            ? Ui.Get("app.cspElevated")
-            : "";
+    internal void ShowPermissionNotice(bool blocksKeys)
+    {
+        PermissionNotice.Text = blocksKeys ? Ui.Get("app.cspElevated") : "";
+        TrayStatus.SetKeysBlocked(blocksKeys);
+    }
 
     /// <summary>찾거나 고른 설정 폴더의 도구 파일을 읽는다. 찾는 중에는 결과를 기다린다.</summary>
     private async Task UseSelectedToolFileAsync()
@@ -276,6 +341,12 @@ public partial class MainWindow : Window
             CspProcess.IsRunning,
             plan => writer.Apply(install, folder, plan),
             _log);
+        // 트레이에만 있는 동안에는 기준 키 지정 화면의 주인 창부터 보인다
+        if (!IsVisible)
+        {
+            BringToFront();
+        }
+
         var window = new BaseKeySetupWindow(setup, _notices) { Owner = this };
         window.Loaded += (_, _) => RecordFirstRunSetup();
         _isSetupOpen = true;
