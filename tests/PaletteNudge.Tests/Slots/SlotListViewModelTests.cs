@@ -39,9 +39,9 @@ public sealed class SlotListViewModelTests : IDisposable
         slot.Press(F5, hasModifier: false);
 
         Assert.Equal(("F5", false, 1), (slot.KeyText, slot.IsCapturing, changed));
-        Assert.Equal([1, 2, 3, 4, 5], list.ToSettings().Select(saved => saved.No));
+        Assert.Equal([1, 2, 3, 4, 5, 6, 7, 8], list.ToSettings().Select(saved => saved.No));
         Assert.Equal(new SlotKeySettings { Vk = F5, Name = "F5" }, list.ToSettings()[1].Key);
-        Assert.Equal([null, F5, null, null, null], Create([.. list.ToSettings()]).Slots.Select(row => row.VirtualKey));
+        Assert.Equal([null, F5, null, null, null, null, null, null], Create([.. list.ToSettings()]).Slots.Select(row => row.VirtualKey));
     }
 
     [Fact]
@@ -136,7 +136,7 @@ public sealed class SlotListViewModelTests : IDisposable
     {
         var list = Create(null, Saved(1, F5), Saved(2, F5), Saved(3, F10), Saved(4, F6), Saved(9, 0x76));
 
-        Assert.Equal([F5, null, null, F6, null], list.Slots.Select(slot => slot.VirtualKey));
+        Assert.Equal([F5, null, null, F6, null, null, null, null], list.Slots.Select(slot => slot.VirtualKey));
     }
 
     [Fact]
@@ -353,6 +353,34 @@ public sealed class SlotListViewModelTests : IDisposable
 
         list.Slots[0].Clear();
         Assert.Equal(("", ""), (list.Slots[0].ProblemText, list.Slots[0].NoticeText));
+    }
+
+    [Fact]
+    public void 첫_실행_기본_키는_슬롯_8개에_들어가고_F1부터_F4_줄에만_겹침을_알린다()
+    {
+        var list = Create([.. SlotKeyDefaults.Apply(new AppSettings()).Slots]);
+
+        list.UseShortcuts(new ShortcutConflictChecker(
+            new Dictionary<int, string>(),
+            new Dictionary<string, string> { ["F1"] = "helponlinehowto", ["F2"] = "cut", ["F3"] = "copy", ["F4"] = "paste" }));
+
+        Assert.Equal([0x70, 0x71, 0x72, 0x73, 0x74, 0x75, 0x76, 0x77], list.Slots.Select(slot => slot.VirtualKey));
+        Assert.All(list.Slots, slot => Assert.False(slot.HasProblem));
+        Assert.All(list.Slots.Take(4), slot => Assert.StartsWith("CSP의 메뉴 명령", slot.NoticeText));
+        Assert.All(list.Slots.Skip(4), slot => Assert.Equal("", slot.NoticeText));
+    }
+
+    [Fact]
+    public void 여덟째_슬롯도_다른_슬롯의_키는_거부한다()
+    {
+        var list = Create(Saved(1, 0x70));
+        var last = list.Slots[7];
+        last.StartCapture();
+
+        last.Press(0x70, hasModifier: false);
+
+        Assert.Equal((8, null), (last.Number, last.VirtualKey));
+        Assert.Contains("슬롯 1", last.ProblemText);
     }
 
     private static ShortcutConflictChecker Checker() =>

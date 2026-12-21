@@ -97,7 +97,7 @@ public sealed class MainWindowTests : IDisposable
             var window = CreateWindow();
 
             Assert.Contains("기본 상태로 시작했습니다", window.SettingsNotice.Text);
-            Assert.Equal(0x74, SlotsOf(window)[0].VirtualKey);
+            Assert.Equal(0x70, SlotsOf(window)[0].VirtualKey);
         });
 
         Assert.True(_log.Close(TimeSpan.FromSeconds(30)));
@@ -173,12 +173,12 @@ public sealed class MainWindowTests : IDisposable
         RunOnStaThread(() =>
         {
             var slots = SlotsOf(CreateWindow());
-            Assert.Equal([0x74, 0x75, 0x76, 0x77, 0x78], slots.Select(row => row.VirtualKey));
+            Assert.Equal([0x70, 0x71, 0x72, 0x73, 0x74, 0x75, 0x76, 0x77], slots.Select(row => row.VirtualKey));
             slots[2].StartCapture();
             slots[2].Press('Q', hasModifier: false);
             slots[3].Clear();
 
-            Assert.Equal([0x74, 0x75, 'Q', null, 0x78], SlotsOf(CreateWindow()).Select(row => row.VirtualKey));
+            Assert.Equal([0x70, 0x71, 'Q', null, 0x74, 0x75, 0x76, 0x77], SlotsOf(CreateWindow()).Select(row => row.VirtualKey));
         });
     }
 

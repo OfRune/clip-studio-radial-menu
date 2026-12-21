@@ -6,16 +6,16 @@ namespace PaletteNudge.Tests.Slots;
 public class SlotKeyDefaultsTests
 {
     [Fact]
-    public void 처음_실행이면_F5부터_F9를_넣고_연결은_지킨다()
+    public void 처음_실행이면_F1부터_F8을_넣고_연결은_지킨다()
     {
         var link = new SlotLinkSettings { SubtoolUuid = "G", SubtoolName = "G펜" };
 
         var settings = SlotKeyDefaults.Apply(new AppSettings { Slots = [new SlotSettings { No = 2, Link = link }] });
 
         Assert.True(settings.SlotKeyDefaultsApplied);
-        Assert.Equal([1, 2, 3, 4, 5], settings.Slots.Select(slot => slot.No));
-        Assert.Equal([0x74, 0x75, 0x76, 0x77, 0x78], settings.Slots.Select(slot => slot.Key!.Vk));
-        Assert.Equal(["F5", "F6", "F7", "F8", "F9"], settings.Slots.Select(slot => slot.Key!.Name));
+        Assert.Equal([1, 2, 3, 4, 5, 6, 7, 8], settings.Slots.Select(slot => slot.No));
+        Assert.Equal([0x70, 0x71, 0x72, 0x73, 0x74, 0x75, 0x76, 0x77], settings.Slots.Select(slot => slot.Key!.Vk));
+        Assert.Equal(["F1", "F2", "F3", "F4", "F5", "F6", "F7", "F8"], settings.Slots.Select(slot => slot.Key!.Name));
         Assert.Same(link, settings.Slots[1].Link);
     }
 
@@ -41,8 +41,8 @@ public class SlotKeyDefaultsTests
         var settings = SlotKeyDefaults.Apply(saved);
 
         Assert.True(settings.SlotKeyDefaultsApplied);
-        Assert.Equal([1, 2, 3, 4, 5], settings.Slots.Select(slot => slot.No));
-        Assert.Equal([null, null, 'Q', null, null], settings.Slots.Select(slot => slot.Key?.Vk));
+        Assert.Equal([1, 2, 3, 4, 5, 6, 7, 8], settings.Slots.Select(slot => slot.No));
+        Assert.Equal([null, null, 'Q', null, null, null, null, null], settings.Slots.Select(slot => slot.Key?.Vk));
         Assert.Same(q, settings.Slots[2]);
         var cleared = SlotKeyDefaults.Apply(settings with { Slots = [] });
         Assert.Empty(cleared.Slots);
@@ -51,11 +51,11 @@ public class SlotKeyDefaultsTests
     [Fact]
     public void 앱이_읽지_않는_번호에만_키가_있으면_기본값을_넣고_그_항목은_버린다()
     {
-        var saved = new AppSettings { Slots = [new SlotSettings { No = 7, Key = new SlotKeySettings { Vk = 'Q' } }] };
+        var saved = new AppSettings { Slots = [new SlotSettings { No = 9, Key = new SlotKeySettings { Vk = 'Q' } }] };
 
         var settings = SlotKeyDefaults.Apply(saved);
 
-        Assert.Equal([1, 2, 3, 4, 5], settings.Slots.Select(slot => slot.No));
-        Assert.Equal([0x74, 0x75, 0x76, 0x77, 0x78], settings.Slots.Select(slot => slot.Key!.Vk));
+        Assert.Equal([1, 2, 3, 4, 5, 6, 7, 8], settings.Slots.Select(slot => slot.No));
+        Assert.Equal([0x70, 0x71, 0x72, 0x73, 0x74, 0x75, 0x76, 0x77], settings.Slots.Select(slot => slot.Key!.Vk));
     }
 }

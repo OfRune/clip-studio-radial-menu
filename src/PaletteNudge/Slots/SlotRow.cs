@@ -6,7 +6,7 @@ using PaletteNudge.Strings;
 namespace PaletteNudge.Slots;
 
 /// <summary>슬롯 한 줄의 상태와 슬롯 키 입력(FR-001, FR-041), 연결(FR-003).</summary>
-/// <param name="number">슬롯 번호(1~5).</param>
+/// <param name="number">슬롯 번호(1~8).</param>
 /// <param name="virtualKey">저장된 슬롯 키. 없으면 null.</param>
 /// <param name="link">저장된 연결. 없으면 null.</param>
 /// <param name="findProblem">이 슬롯에 쓸 수 없는 키면 이유를, 쓸 수 있으면 null을 돌려준다.</param>
