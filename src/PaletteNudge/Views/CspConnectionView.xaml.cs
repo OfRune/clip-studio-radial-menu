@@ -2,12 +2,11 @@ using System.Windows;
 using System.Windows.Controls;
 using Microsoft.Win32;
 using PaletteNudge.Csp;
-using PaletteNudge.Relay;
 using PaletteNudge.Strings;
 
 namespace PaletteNudge.Views;
 
-/// <summary>"CSP 연결" 탭: CSP 상태와 키 전송 시험. 화면 밖의 일(다시 찾기, 기준 키 지정, 로그 폴더)은 이벤트로 창에 맡긴다.</summary>
+/// <summary>"CSP 연결" 영역: CSP 상태와 도구 정보. 화면 밖의 일(다시 찾기, 기준 키 지정, 도구 다시 읽기)은 이벤트로 창에 맡긴다.</summary>
 public partial class CspConnectionView : UserControl
 {
     public CspConnectionView() => InitializeComponent();
@@ -17,11 +16,9 @@ public partial class CspConnectionView : UserControl
 
     public event EventHandler? SetupRequested;
 
-    public event EventHandler? OpenLogFolderRequested;
+    public event EventHandler? ReloadToolsRequested;
 
     private CspStatusViewModel Status => (CspStatusViewModel)DataContext;
-
-    private SendTestViewModel SendTest => (SendTestViewModel)SendTestArea.DataContext;
 
     private void OnDetectAgainClick(object sender, RoutedEventArgs e) => DetectRequested?.Invoke(this, EventArgs.Empty);
 
@@ -55,9 +52,5 @@ public partial class CspConnectionView : UserControl
 
     private void OnSetupClick(object sender, RoutedEventArgs e) => SetupRequested?.Invoke(this, EventArgs.Empty);
 
-    private async void OnSendTestClick(object sender, RoutedEventArgs e) => await SendTest.SendAsync();
-
-    private void OnCancelSendTestClick(object sender, RoutedEventArgs e) => SendTest.Cancel();
-
-    private void OnOpenLogFolderClick(object sender, RoutedEventArgs e) => OpenLogFolderRequested?.Invoke(this, EventArgs.Empty);
+    private void OnReloadToolsClick(object sender, RoutedEventArgs e) => ReloadToolsRequested?.Invoke(this, EventArgs.Empty);
 }

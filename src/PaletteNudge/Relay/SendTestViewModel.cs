@@ -5,15 +5,10 @@ using PaletteNudge.Strings;
 namespace PaletteNudge.Relay;
 
 /// <summary>키 전송 시험 영역의 상태.</summary>
-internal sealed class SendTestViewModel(TestSender sender, RelayService relay, Func<bool> isCspRunning, ILog log)
+internal sealed class SendTestViewModel(TestSender sender, Func<bool> isCspRunning, ILog log)
     : INotifyPropertyChanged
 {
-    private static readonly int[] UsualGaps = [0, 5, 10, 20, 30, 50, 100];
-
     public event PropertyChangedEventHandler? PropertyChanged;
-
-    /// <summary>사용자가 키 사이 간격을 바꿨다.</summary>
-    public event EventHandler? GapChanged;
 
     private KeySequence? _selected;
     private CancellationTokenSource? _sending;
@@ -25,22 +20,6 @@ internal sealed class SendTestViewModel(TestSender sender, RelayService relay, F
     public string SelectedText => _selected is { } keys
         ? Ui.Format("sendTest.selected", keys.KeysText, keys.Name)
         : Ui.Get("sendTest.pick");
-
-    /// <summary>고를 수 있는 키 사이 간격(ms). 설정 파일에 적힌 다른 값도 보인다.</summary>
-    public IReadOnlyList<int> Gaps { get; } = UsualGaps.Append(relay.GapMs).Distinct().Order().ToList();
-
-    public int GapMs
-    {
-        get => relay.GapMs;
-        set
-        {
-            if (value != relay.GapMs)
-            {
-                relay.GapMs = value;
-                GapChanged?.Invoke(this, EventArgs.Empty);
-            }
-        }
-    }
 
     /// <summary>사용자가 적은 반복 횟수. 보낼 때 확인한다.</summary>
     public string RepeatText { get; set; } = "1";

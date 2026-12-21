@@ -49,9 +49,14 @@ csp.setupTip,서브툴을 고를 때 쓸 F13~F24를 CSP에 지정합니다
 csp.statusHeader,CSP 상태
 csp.toolFileUnreadable,도구 파일을 읽지 못했습니다
 csp.toolFileUnsupported,지원하지 않는 구조입니다
+csp.toolsHeader,도구 정보
 csp.unverifiedVersion,지원이 확인되지 않은 버전입니다
 csp.version,버전
 csp.versionUnknown,확인하지 못함
+info.devTest,개발용 시험
+info.keys,"앱은 CSP가 활성 창일 때 슬롯 키와 퀵슬롯 키만 받고, 그 키는 CSP로 가지 않습니다. CSP에서 이미 쓰는 키도 정할 수 있지만, 앱이 켜져 있는 동안 CSP에서 그 단축키는 쓸 수 없어 칸 옆에 알립니다. CSP에서 방금 바꾼 단축키는 CSP가 파일에 저장한 뒤에 반영되니, 맞지 않으면 ""CSP 연결""의 ""도구 정보 다시 읽기""를 눌러 주세요."
+info.trayPin,"창을 닫아도 앱은 작업 표시줄 오른쪽 알림 영역에 남습니다. 아이콘이 보이지 않으면 숨겨진 아이콘(^)을 열고 PaletteNudge 아이콘을 작업 표시줄로 끌어 고정하세요. 앱을 끝내려면 아이콘을 오른쪽 클릭해 ""종료""를 누르세요."
+info.version,PaletteNudge 버전 {0}
 keyValue.unknown,알 수 없는 키({0})
 keyValue.zeroGuess,0(추정)
 link.guide.combination,"CSP에서 기능에 지정한 단축키를 적어 주세요. 예: Ctrl+F13, Shift+F14, Ctrl+Z"
@@ -62,7 +67,11 @@ link.guide.selected,고른 서브툴: {0}  ({1})
 link.problem.loop,{0}의 슬롯 키와 같아서 보낼 수 없습니다
 link.problem.missing,연결이 끊겼습니다. CSP에서 지웠거나 숨긴 서브툴입니다
 link.problem.notRead,CSP의 도구 정보를 아직 읽지 못했습니다
+main.areaPending,아직 준비 중입니다
 main.tab.csp,CSP 연결
+main.tab.info,정보
+main.tab.overlay,오버레이
+main.tab.preset,프리셋
 main.tab.slots,슬롯
 main.toolsHeader,도구
 plan.menuNotRead,"CSP의 메뉴 단축키를 읽지 못해, 쓰이지 않는 기준 키를 고를 수 없습니다"
@@ -77,9 +86,6 @@ sendTest.cancelName,시험 전송 취소
 sendTest.canceled,취소했습니다
 sendTest.cspNotRunning,CSP가 실행 중이 아닙니다. CSP를 먼저 실행해 주세요
 sendTest.error,보내는 중 오류가 났습니다: {0}
-sendTest.gap,키 사이 간격(ms)
-sendTest.gapTip,0이면 한 번에 보냅니다. 빠지는 키가 있을 때만 늘려 주세요
-sendTest.header,키 전송 시험
 sendTest.intro,"도구 목록에서 고른 서브툴로 시험합니다. 버튼을 누른 뒤 30초 안에 CSP 창으로 바꾸면 1초 뒤에 키를 보냅니다. 보내는 동안 Ctrl, Alt, 마우스 버튼을 누르고 있으면 도구가 바뀌지 않을 수 있습니다."
 sendTest.notActive,CSP가 활성 창이 아니게 되어 멈췄습니다
 sendTest.nothing,보낼 서브툴이 없습니다. 도구 목록에서 키 순서가 있는 서브툴을 먼저 고르세요
@@ -166,11 +172,11 @@ slotKey.reject.f13to24,F13~F24는 앱이 CSP로 보내는 키라서 쓸 수 없�
 slotKey.reject.modifier,"Ctrl, Alt, Shift, Win은 슬롯 키로 쓸 수 없습니다"
 slotKey.reject.unknown,알 수 없는 키라서 쓸 수 없습니다
 slots.combinationInputName,연결할 키 조합
-slots.howKeysWork,"앱은 CSP가 활성 창일 때 여기에서 정한 키만 받고, 그 키는 CSP로 가지 않습니다. CSP에서 이미 쓰는 키도 정할 수 있지만, 앱이 켜져 있는 동안 CSP에서 그 단축키는 쓸 수 없어 칸 옆에 알립니다. CSP에서 방금 바꾼 단축키는 CSP가 파일에 저장한 뒤에 반영되니, 맞지 않으면 오른쪽의 ""도구 정보 다시 읽기""를 눌러 주세요."
-slots.intro,CSP에서 쓸 슬롯 키를 정합니다. 칸을 누른 뒤 쓸 키를 누르세요. Esc나 Tab을 누르면 취소합니다.
 slots.linkKind,연결할 것
 slots.linkKind.combination,키 조합
 slots.linkKind.subTool,고른 서브툴
+slots.quickSlotKey,퀵슬롯 키
+slots.quickSlotPending,원형 퀵슬롯을 만들 때 정할 수 있습니다
 tools.baseInfo,"기준 {0}번째 {1}, 키 {2}"
 tools.lastRead,마지막으로 읽은 시각: {0:yyyy-MM-dd HH:mm:ss}
 tools.menuNotRead,"CSP의 메뉴 단축키를 읽지 못해, 기준 키가 메뉴 명령이나 자동 동작과 겹치는지 확인하지 못했습니다"
