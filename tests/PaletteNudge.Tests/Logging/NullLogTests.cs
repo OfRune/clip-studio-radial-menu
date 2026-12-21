@@ -45,7 +45,8 @@ public sealed class NullLogTests : IDisposable
                 sent.Add(keys);
                 return Task.FromResult(SendResult.Sent);
             },
-            NullLog.Instance);
+            NullLog.Instance,
+            () => TimeSpan.Zero);
 
         receiver.SetCspActive(true);
         hotkeys.OnMessage(1);

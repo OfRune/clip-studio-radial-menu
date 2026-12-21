@@ -11,6 +11,7 @@ public sealed class SlotKeyReceiverTests : IDisposable
 {
     private const int F5 = 0x74;
     private const int F6 = 0x75;
+    private const int F8 = 0x77;
 
     private readonly string _root = Directory.CreateTempSubdirectory("paletteNudge-test-").FullName;
     private readonly LogService _log;
@@ -19,6 +20,7 @@ public sealed class SlotKeyReceiverTests : IDisposable
     private readonly SlotKeyReceiver _receiver;
     private readonly List<(KeySequence, string)> _sent = [];
     private bool _isMouseDown;
+    private TimeSpan _now;
     private int? _takenKey;
     private Func<SendResult> _result = () => SendResult.Sent;
 
@@ -34,6 +36,12 @@ public sealed class SlotKeyReceiverTests : IDisposable
                     Link = new SlotLinkSettings { SubtoolUuid = "G", SubtoolName = "G펜" },
                 },
                 new SlotSettings { No = 2, Key = new SlotKeySettings { Vk = F6 } },
+                new SlotSettings
+                {
+                    No = 3,
+                    Key = new SlotKeySettings { Vk = F8 },
+                    Link = new SlotLinkSettings { SubtoolUuid = "G", SubtoolName = "G펜" },
+                },
             ],
             _log);
         _slots.UseTools(new KeySequenceBuilder(
@@ -49,7 +57,8 @@ public sealed class SlotKeyReceiverTests : IDisposable
                 _sent.Add((keys, source));
                 return Task.FromResult(_result());
             },
-            _log);
+            _log,
+            () => _now);
     }
 
     public void Dispose()
@@ -70,7 +79,7 @@ public sealed class SlotKeyReceiverTests : IDisposable
         var (keys, source) = Assert.Single(_sent);
         Assert.Equal([0x7C], keys.VirtualKeys);
         Assert.Equal("slot1", source);
-        Assert.Contains("\"active\":true,\"registeredSlots\":[1,2]", ReadLog());
+        Assert.Contains("\"active\":true,\"registeredSlots\":[1,2,3]", ReadLog());
     }
 
     [Fact]
@@ -82,6 +91,65 @@ public sealed class SlotKeyReceiverTests : IDisposable
 
         Assert.Empty(_sent);
         Assert.Contains("\"source\":\"slot1\",\"reason\":\"마우스 버튼이 눌려 있음\"", ReadLog());
+    }
+
+    [Fact]
+    public void 같은_슬롯_키를_보낸_뒤_잠깐_안에_다시_누르면_보내지_않는다()
+    {
+        _receiver.SetCspActive(true);
+        _hotkeys.OnMessage(1);
+
+        _now = SlotKeyReceiver.RepeatWindow - TimeSpan.FromMilliseconds(1);
+        _hotkeys.OnMessage(1);
+        Assert.Single(_sent);
+        Assert.Contains("\"source\":\"slot1\",\"reason\":\"같은 슬롯 키를 방금 보냄\"", ReadLog());
+
+        // 건너뛴 눌림은 시간을 새로 재지 않는다. 마지막으로 보낸 때부터 잰다
+        _now = SlotKeyReceiver.RepeatWindow;
+        _hotkeys.OnMessage(1);
+        Assert.Equal(2, _sent.Count);
+    }
+
+    [Fact]
+    public void 그사이_보낼_키_순서가_바뀌었으면_바로_보낸다()
+    {
+        _receiver.SetCspActive(true);
+        _hotkeys.OnMessage(1);
+
+        // 도구 정보를 다시 읽어 G펜의 기준 키가 바뀌었다
+        _slots.UseTools(new KeySequenceBuilder(
+            ToolReadResult.Empty with { Tools = [new Tool("T", "펜", [new SubToolGroup("S", "펜", [new SubTool("G", "G펜", 50)])])] },
+            menuKeys: null));
+        _now = TimeSpan.FromMilliseconds(100);
+        _hotkeys.OnMessage(1);
+
+        Assert.Equal(2, _sent.Count);
+        Assert.NotEqual(_sent[0].Item1.VirtualKeys, _sent[1].Item1.VirtualKeys);
+    }
+
+    [Fact]
+    public void 다른_슬롯_키는_같은_목표여도_바로_보낸다()
+    {
+        _receiver.SetCspActive(true);
+
+        _hotkeys.OnMessage(1);
+        _hotkeys.OnMessage(3);
+
+        Assert.Equal(["slot1", "slot3"], _sent.Select(sent => sent.Item2));
+    }
+
+    [Fact]
+    public void Windows가_받지_않은_전송은_시간을_재지_않아_바로_다시_보낼_수_있다()
+    {
+        _receiver.SetCspActive(true);
+        _result = () => SendResult.Rejected;
+        _hotkeys.OnMessage(1);
+
+        _result = () => SendResult.Sent;
+        _now = TimeSpan.FromMilliseconds(100);
+        _hotkeys.OnMessage(1);
+
+        Assert.Equal(2, _sent.Count);
     }
 
     [Fact]
@@ -130,7 +198,7 @@ public sealed class SlotKeyReceiverTests : IDisposable
         slot.Press(0x76, hasModifier: false);
 
         Assert.Equal("", slot.ProblemText);
-        Assert.Equal([1, 2], _hotkeys.Registered);
+        Assert.Equal([1, 2, 3], _hotkeys.Registered);
         Assert.Single(ReadLog().Split("RegisterHotKey").Skip(1));
     }
 
