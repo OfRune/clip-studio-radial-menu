@@ -124,6 +124,9 @@ public partial class MainWindow : Window
         Loaded += (_, _) => StartWatching();
     }
 
+    /// <summary>슬롯 키를 Windows에 등록하는 곳. 이 창의 핸들로 등록한다.</summary>
+    internal HotkeyService Hotkeys => _hotkeys;
+
     /// <summary>트레이 아이콘의 상태(FR-022).</summary>
     internal TrayStatusViewModel TrayStatus { get; } = new();
 
@@ -147,7 +150,7 @@ public partial class MainWindow : Window
         // 슬롯 키는 이 창의 핸들로 등록하므로, 창을 띄우기 전에 핸들을 만든다
         new WindowInteropHelper(this).EnsureHandle();
         _startWatching();
-        // 시작을 마친 뒤에 표시해서, 도중에 실패하면 다음 호출(창 열기 등)에서 다시 시작한다. 각 시작은 거듭 불러도 된다
+        // 시작을 마친 뒤에 표시해서, 도중에 실패하면 다음 호출(창 열기 등)에서 다시 시작한다
         _isWatching = true;
     }
 

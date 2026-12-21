@@ -229,6 +229,33 @@ public sealed class MainWindowTests : IDisposable
     }
 
     [Fact]
+    public void 종료하면_창에_등록한_슬롯_키를_Windows에서_모두_푼다()
+    {
+        const int F24 = 0x87;
+        // 기본 슬롯 키(F1~F8)를 실제로 등록하지 않도록 슬롯 키가 없는 설정으로 시작한다
+        new SettingsStore(_root).Save(new AppSettings { SlotKeyDefaultsApplied = true });
+        RunOnStaThread(() =>
+        {
+            var window = new MainWindow(new SettingsStore(_root), _log, _log.Folder) { HidesOnClose = true };
+            window.StartWatching();
+            window.Hotkeys.SetKey(8, F24);
+            window.Hotkeys.SetActive(true);
+            Assert.Equal([8], window.Hotkeys.Registered);
+            // 창이 등록하고 있는 동안에는 다른 곳에서 같은 키를 등록할 수 없다
+            Assert.NotNull(NativeMethods.RegisterKey(0, 91, F24));
+
+            window.Close();
+            Assert.Equal([8], window.Hotkeys.Registered);
+
+            window.Exit();
+
+            Assert.Empty(window.Hotkeys.Registered);
+            Assert.Null(NativeMethods.RegisterKey(0, 91, F24));
+            Assert.True(NativeMethods.UnregisterKey(0, 91));
+        });
+    }
+
+    [Fact]
     public void 창을_띄우지_않고_시작해도_슬롯_키를_받을_창_핸들을_만든다()
     {
         RunOnStaThread(() =>
