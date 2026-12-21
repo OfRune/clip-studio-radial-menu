@@ -20,41 +20,5 @@
                        AutomationProperties.LiveSetting="Polite"
                        TextWrapping="Wrap" />
         </StackPanel>
-        <!-- 반복 시험 전송은 M2 시험이 끝날 때까지만 둔다(main-app design 6.2절) -->
-        <GroupBox x:Name="SendTestArea"
-                  Margin="0,16,0,0"
-                  Header="{s:Ui info.devTest}"
-                  Padding="12">
-            <StackPanel>
-                <TextBlock Text="{s:Ui sendTest.intro}" TextWrapping="Wrap" />
-                <TextBlock Margin="0,8,0,0" Text="{Binding SelectedText}" TextWrapping="Wrap" />
-                <StackPanel Margin="0,8,0,0" Orientation="Horizontal">
-                    <TextBlock VerticalAlignment="Center" Text="{s:Ui sendTest.repeat}" />
-                    <TextBox Width="48"
-                             Margin="8,0,0,0"
-                             VerticalContentAlignment="Center"
-                             AutomationProperties.Name="{s:Ui sendTest.repeat}"
-                             IsEnabled="{Binding CanSend}"
-                             MaxLength="3"
-                             Text="{Binding RepeatText, UpdateSourceTrigger=PropertyChanged}" />
-                </StackPanel>
-                <StackPanel Margin="0,8,0,0" Orientation="Horizontal">
-                    <Button Padding="10,2"
-                            Click="OnSendTestClick"
-                            Content="{s:Ui sendTest.send}"
-                            IsEnabled="{Binding CanSend}" />
-                    <Button Margin="8,0,0,0"
-                            Padding="10,2"
-                            AutomationProperties.Name="{s:Ui sendTest.cancelName}"
-                            Click="OnCancelSendTestClick"
-                            Content="{s:Ui sendTest.cancel}"
-                            IsEnabled="{Binding CanCancel}" />
-                </StackPanel>
-                <TextBlock Margin="0,8,0,0"
-                           AutomationProperties.LiveSetting="Polite"
-                           Text="{Binding StatusText}"
-                           TextWrapping="Wrap" />
-            </StackPanel>
-        </GroupBox>
     </StackPanel>
 </UserControl>
