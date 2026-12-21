@@ -6,22 +6,33 @@ namespace PaletteNudge.Slots;
 /// <summary>슬롯 키를 받아 그 슬롯에 연결된 키 순서를 보낸다(FR-006). 등록 번호는 슬롯 번호와 같다.</summary>
 internal sealed class SlotKeyReceiver
 {
+    /// <summary>
+    /// 같은 슬롯 키를 보낸 뒤 (보낸 키 수 × 이 시간) 안에 다시 누르면 보내지 않는다(main-app design D25). 같은 목표를 다시 보내도
+    /// 결과가 같고, 연타하면 CSP가 처리하지 못한 키가 입력 큐에 쌓여 손을 뗀 뒤에도 서브툴이 계속 바뀐다.
+    /// CSP가 키 하나를 처리하는 데 걸리는 시간에 맞춘다.
+    /// </summary>
+    public static readonly TimeSpan RepeatWindowPerKey = TimeSpan.FromMilliseconds(50);
+
     private readonly SlotListViewModel _slots;
     private readonly HotkeyService _hotkeys;
     private readonly Func<bool> _isMouseButtonDown;
     private readonly Func<KeySequence, string, Task<SendResult>> _send;
     private readonly ILog _log;
+    private readonly Func<TimeSpan> _now;
+    private readonly Dictionary<int, (KeySequence Keys, TimeSpan At)> _sent = [];
 
     /// <param name="isMouseButtonDown">마우스 버튼이 지금 눌려 있는지.</param>
     /// <param name="send">키 순서를 보낸다. 두 번째 값은 로그에 남길 요청한 곳이다.</param>
+    /// <param name="now">지금 시각. 앱이 켜진 뒤 흐른 시간이면 된다. 시험에서는 흉내 낸다.</param>
     public SlotKeyReceiver(
         SlotListViewModel slots,
         HotkeyService hotkeys,
         Func<bool> isMouseButtonDown,
         Func<KeySequence, string, Task<SendResult>> send,
-        ILog log)
+        ILog log,
+        Func<TimeSpan> now)
     {
-        (_slots, _hotkeys, _isMouseButtonDown, _send, _log) = (slots, hotkeys, isMouseButtonDown, send, log);
+        (_slots, _hotkeys, _isMouseButtonDown, _send, _log, _now) = (slots, hotkeys, isMouseButtonDown, send, log, now);
         hotkeys.RegistrationTried += ShowRegistration;
         hotkeys.Pressed += async number => await ReceiveAsync(number);
         slots.Changed += (_, _) => UpdateKeys();
@@ -52,9 +63,20 @@ internal sealed class SlotKeyReceiver
             return;
         }
 
+        // 그사이 연결이 바뀌었으면 목표가 다르므로 보낸다
+        if (_sent.TryGetValue(number, out var sent) && sent.Keys.VirtualKeys.SequenceEqual(keys.VirtualKeys) && _now() - sent.At < RepeatWindowPerKey * keys.VirtualKeys.Count)
+        {
+            _log.Write("skip", new { source, reason = "같은 슬롯 키를 방금 보냄" });
+            return;
+        }
+
         try
         {
-            await _send(keys, source);
+            if (await _send(keys, source) == SendResult.Sent)
+            {
+                // 키 사이 간격이 있으면 보내는 데 시간이 걸리므로 다 보낸 때부터 잰다
+                _sent[number] = (keys, _now());
+            }
         }
         catch (Exception e)
         {

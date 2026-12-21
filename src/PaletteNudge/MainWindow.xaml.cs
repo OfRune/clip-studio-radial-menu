@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using System.Diagnostics;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
@@ -78,7 +79,9 @@ public partial class MainWindow : Window
         _hotkeys = new HotkeyService(
             (id, key) => NativeMethods.RegisterKey(new WindowInteropHelper(this).Handle, id, key),
             id => NativeMethods.UnregisterKey(new WindowInteropHelper(this).Handle, id));
-        var receiver = new SlotKeyReceiver(_slots, _hotkeys, NativeMethods.IsMouseButtonDown, _relay.SendAsync, log);
+        var clock = Stopwatch.StartNew();
+        var receiver = new SlotKeyReceiver(
+            _slots, _hotkeys, NativeMethods.IsMouseButtonDown, _relay.SendAsync, log, () => clock.Elapsed);
         var watcher = new ActiveWindowWatcher(ActiveWindow.IsCsp);
         watcher.Changed += receiver.SetCspActive;
         watcher.Changed += TrayStatus.SetCspActive;
