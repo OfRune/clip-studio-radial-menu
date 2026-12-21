@@ -21,6 +21,7 @@ public sealed class SlotKeyReceiverTests : IDisposable
     private readonly List<(KeySequence, string)> _sent = [];
     private bool _isMouseDown;
     private TimeSpan _now;
+    private TimeSpan _sendTakes;
     private int? _takenKey;
     private Func<SendResult> _result = () => SendResult.Sent;
 
@@ -55,6 +56,7 @@ public sealed class SlotKeyReceiverTests : IDisposable
             (keys, source) =>
             {
                 _sent.Add((keys, source));
+                _now += _sendTakes;
                 return Task.FromResult(_result());
             },
             _log,
@@ -125,6 +127,22 @@ public sealed class SlotKeyReceiverTests : IDisposable
 
         Assert.Equal(2, _sent.Count);
         Assert.NotEqual(_sent[0].Item1.VirtualKeys, _sent[1].Item1.VirtualKeys);
+    }
+
+    [Fact]
+    public void 보내는_데_시간이_걸리면_다_보낸_때부터_잰다()
+    {
+        _receiver.SetCspActive(true);
+        _sendTakes = TimeSpan.FromSeconds(1);
+        _hotkeys.OnMessage(1);
+
+        _now += SlotKeyReceiver.RepeatWindow - TimeSpan.FromMilliseconds(1);
+        _hotkeys.OnMessage(1);
+        Assert.Single(_sent);
+
+        _now += TimeSpan.FromMilliseconds(1);
+        _hotkeys.OnMessage(1);
+        Assert.Equal(2, _sent.Count);
     }
 
     [Fact]

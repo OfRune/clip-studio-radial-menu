@@ -62,9 +62,8 @@ internal sealed class SlotKeyReceiver
             return;
         }
 
-        var now = _now();
         // 그사이 연결이 바뀌었으면 목표가 다르므로 보낸다
-        if (_sent.TryGetValue(number, out var sent) && sent.Keys.VirtualKeys.SequenceEqual(keys.VirtualKeys) && now - sent.At < RepeatWindow)
+        if (_sent.TryGetValue(number, out var sent) && sent.Keys.VirtualKeys.SequenceEqual(keys.VirtualKeys) && _now() - sent.At < RepeatWindow)
         {
             _log.Write("skip", new { source, reason = "같은 슬롯 키를 방금 보냄" });
             return;
@@ -74,7 +73,8 @@ internal sealed class SlotKeyReceiver
         {
             if (await _send(keys, source) == SendResult.Sent)
             {
-                _sent[number] = (keys, now);
+                // 키 사이 간격이 있으면 보내는 데 시간이 걸리므로 다 보낸 때부터 잰다
+                _sent[number] = (keys, _now());
             }
         }
         catch (Exception e)
