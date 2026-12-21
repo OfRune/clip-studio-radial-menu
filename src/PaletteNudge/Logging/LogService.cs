@@ -2,6 +2,7 @@ using System.Globalization;
 using System.IO;
 using System.Text.Encodings.Web;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using System.Threading.Channels;
 
 namespace PaletteNudge.Logging;
@@ -38,6 +39,12 @@ internal sealed class LogService : ILog, IDisposable
 
     /// <summary>쓰기와 지우기가 같은 파일을 동시에 다루지 않게 한다.</summary>
     private readonly Lock _files = new();
+
+    /// <summary>지금까지 남긴 줄 수. 줄마다 순서 번호로 쓴다.</summary>
+    private long _written;
+
+    /// <summary>마지막으로 지울 때까지 남긴 줄 수. 이 번호까지의 줄은 아직 쓰지 않았어도 쓰지 않는다.</summary>
+    private long _clearedUpTo;
     private readonly Task _writer;
 
     public LogService(string folder, long maxFileBytes = MaxFileBytes)
@@ -53,25 +60,37 @@ internal sealed class LogService : ILog, IDisposable
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "paletteNudge", "logs"));
 
     /// <inheritdoc />
-    public void Write(string kind, object data) => _entries.Writer.TryWrite(new Entry(DateTimeOffset.Now, kind, data));
+    public void Write(string kind, object data) =>
+        _entries.Writer.TryWrite(new Entry(Interlocked.Increment(ref _written), DateTimeOffset.Now, kind, data));
 
     /// <inheritdoc />
     public void WriteError(string call, Exception error) =>
         Write("error", new { call, type = error.GetType().Name, code = $"0x{error.HResult:X8}" });
 
-    /// <summary>로그 파일을 모두 지운다. 지운 뒤에 남기는 줄은 새 파일에 쓴다.</summary>
+    /// <summary>로그 파일을 모두 지운다. 지우기 전에 남긴 줄은 아직 쓰지 않았어도 버리고, 지운 뒤에 남기는 줄은 새 파일에 쓴다.</summary>
     /// <returns>모두 지웠으면 true. 다른 프로그램이 파일을 쓰고 있는 등으로 하나라도 남았으면 false.</returns>
     public bool Clear()
     {
         lock (_files)
         {
+            _clearedUpTo = Interlocked.Read(ref _written);
             if (!Directory.Exists(Folder))
             {
                 return true;
             }
 
+            List<FileInfo> files;
+            try
+            {
+                files = FindFiles();
+            }
+            catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+            {
+                return false;
+            }
+
             var cleared = true;
-            foreach (var file in FindFiles())
+            foreach (var file in files)
             {
                 try
                 {
@@ -110,7 +129,10 @@ internal sealed class LogService : ILog, IDisposable
                 var json = JsonSerializer.SerializeToUtf8Bytes(entry, JsonOptions);
                 lock (_files)
                 {
-                    WriteLine(json);
+                    if (entry.No > _clearedUpTo)
+                    {
+                        WriteLine(json);
+                    }
                 }
             }
             catch (Exception)
@@ -155,5 +177,5 @@ internal sealed class LogService : ILog, IDisposable
             ? number
             : 0;
 
-    private sealed record Entry(DateTimeOffset Time, string Kind, object Data);
+    private sealed record Entry([property: JsonIgnore] long No, DateTimeOffset Time, string Kind, object Data);
 }

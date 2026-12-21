@@ -138,6 +138,23 @@ public sealed class LogServiceTests : IDisposable
     }
 
     [Fact]
+    public void 지우기_전에_남긴_줄은_아직_쓰지_않았어도_지운_뒤에_쓰지_않는다()
+    {
+        var log = new LogService(Folder);
+        for (var i = 0; i < 1000; i++)
+        {
+            log.Write("relay", i);
+        }
+
+        Assert.True(log.Clear());
+        log.Write("csp", "after");
+        Assert.True(log.Close(TimeSpan.FromSeconds(30)));
+
+        var line = Assert.Single(File.ReadAllLines(Assert.Single(Files())));
+        Assert.Contains("\"data\":\"after\"", line);
+    }
+
+    [Fact]
     public void 다른_프로그램이_연_파일은_남기고_지우지_못했다고_알린다()
     {
         WriteLines(log => log.Write("csp", 1));
