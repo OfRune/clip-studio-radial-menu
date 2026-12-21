@@ -12,12 +12,17 @@
         </Style>
     </UserControl.Resources>
     <StackPanel Margin="16">
-        <TextBlock Text="{s:Ui slots.intro}"
-                   TextWrapping="Wrap" />
-        <TextBlock Margin="0,4,0,0"
-                   Text="{s:Ui slots.howKeysWork}"
-                   TextWrapping="Wrap" />
-        <StackPanel Margin="0,8,0,0" Orientation="Horizontal">
+        <!-- 퀵슬롯 키(ui-ux FR-036)는 원형 퀵슬롯(M7)을 만들 때 채운다. 그때까지 자리만 둔다 -->
+        <StackPanel Orientation="Horizontal">
+            <TextBlock VerticalAlignment="Center" Text="{s:Ui slots.quickSlotKey}" />
+            <Button Width="120"
+                    Margin="12,0,0,0"
+                    Padding="10,4"
+                    AutomationProperties.Name="{s:Ui slots.quickSlotKey}"
+                    IsEnabled="False" />
+            <TextBlock Margin="12,0,0,0" VerticalAlignment="Center" Text="{s:Ui slots.quickSlotPending}" />
+        </StackPanel>
+        <StackPanel Margin="0,12,0,0" Orientation="Horizontal">
             <TextBlock VerticalAlignment="Center" Text="{s:Ui slots.linkKind}" />
             <RadioButton Margin="12,0,0,0"
                          VerticalAlignment="Center"

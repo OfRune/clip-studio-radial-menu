@@ -13,17 +13,6 @@
     </UserControl.Resources>
     <DockPanel>
         <TextBlock DockPanel.Dock="Top"
-                   Text="{s:Ui tools.saveDelay}"
-                   TextWrapping="Wrap" />
-        <!-- 테스트 앱 화면 그대로다. 다시 읽기 버튼과 읽은 시각은 M1 ④에서 CSP 연결 영역으로 옮긴다(main-app design 6.2절) -->
-        <StackPanel Margin="0,8,0,0" DockPanel.Dock="Top" Orientation="Horizontal">
-            <Button Padding="10,2"
-                    Click="OnReloadToolsClick"
-                    Content="{s:Ui tools.reload}"
-                    IsEnabled="{Binding CanReload}" />
-        </StackPanel>
-        <TextBlock Margin="0,8,0,0" DockPanel.Dock="Top" Text="{Binding LastReadText}" />
-        <TextBlock DockPanel.Dock="Top"
                    AutomationProperties.LiveSetting="Polite"
                    Foreground="#B00020"
                    Text="{Binding ErrorText}"

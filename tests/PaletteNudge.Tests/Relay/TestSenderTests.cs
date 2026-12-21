@@ -214,24 +214,8 @@ public sealed class TestSenderTests : IDisposable
         Assert.Contains("\"kind\":\"skip\"", File.ReadAllText(Assert.Single(Directory.GetFiles(_root))));
     }
 
-    [Fact]
-    public void 간격을_바꾸면_전송에_반영하고_저장하도록_알린다()
-    {
-        var relay = CreateRelay();
-        relay.GapMs = 7;
-        var viewModel = new SendTestViewModel(Create(isActive: () => true), relay, () => true, _log);
-        var changed = 0;
-        viewModel.GapChanged += (_, _) => changed++;
-        Assert.Equal([0, 5, 7, 10, 20, 30, 50, 100], viewModel.Gaps);
-
-        viewModel.GapMs = 20;
-        viewModel.GapMs = 20;
-
-        Assert.Equal((20, 1), (relay.GapMs, changed));
-    }
-
     private SendTestViewModel CreateView(Func<bool> isActive, bool isRunning = true) =>
-        new(Create(isActive), CreateRelay(), () => isRunning, _log);
+        new(Create(isActive), () => isRunning, _log);
 
     private static Task<SendResult> SendAsync(TestSender sender, int count = 1) =>
         sender.SendAsync(Keys, count, _ => { }, _ => { }, default);

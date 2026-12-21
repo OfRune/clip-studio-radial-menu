@@ -24,14 +24,28 @@
                        AutomationProperties.LiveSetting="Polite"
                        Foreground="#B00020"
                        TextWrapping="Wrap" />
-            <TabControl x:Name="Pages" Margin="0,4,0,0">
-                <TabItem Header="{s:Ui main.tab.csp}" Padding="12,4">
-                    <views:CspConnectionView x:Name="CspArea" />
-                </TabItem>
-                <TabItem Header="{s:Ui main.tab.slots}" Padding="12,4">
+            <!-- 왼쪽 영역 메뉴(FR-033). 도구 목록은 서브툴 고르기 목록이 되는 M4까지 오른쪽에 둔다 -->
+            <TabControl x:Name="Pages" Margin="0,4,0,0" TabStripPlacement="Left">
+                <TabItem Header="{s:Ui main.tab.slots}" Padding="12,6">
                     <!-- 슬롯 8줄이 창 높이를 넘을 수 있어 슬롯 영역만 세로로 스크롤한다 -->
                     <ScrollViewer Focusable="False" VerticalScrollBarVisibility="Auto">
                         <views:SlotListView x:Name="SlotArea" />
+                    </ScrollViewer>
+                </TabItem>
+                <TabItem Header="{s:Ui main.tab.preset}" Padding="12,6">
+                    <TextBlock Margin="8,4" Text="{s:Ui main.areaPending}" />
+                </TabItem>
+                <TabItem Header="{s:Ui main.tab.overlay}" Padding="12,6">
+                    <TextBlock Margin="8,4" Text="{s:Ui main.areaPending}" />
+                </TabItem>
+                <TabItem Header="{s:Ui main.tab.csp}" Padding="12,6">
+                    <ScrollViewer Focusable="False" VerticalScrollBarVisibility="Auto">
+                        <views:CspConnectionView x:Name="CspArea" />
+                    </ScrollViewer>
+                </TabItem>
+                <TabItem Header="{s:Ui main.tab.info}" Padding="12,6">
+                    <ScrollViewer Focusable="False" VerticalScrollBarVisibility="Auto">
+                        <views:InfoView x:Name="InfoArea" />
                     </ScrollViewer>
                 </TabItem>
             </TabControl>

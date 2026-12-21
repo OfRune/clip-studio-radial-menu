@@ -136,22 +136,6 @@ public sealed class MainWindowTests : IDisposable
     }
 
     [Fact]
-    public void 키_사이_간격을_저장하고_다음_실행에_되살린다()
-    {
-        RunOnStaThread(() =>
-        {
-            var window = CreateWindow();
-            UpdateBindings();
-            Assert.Equal(0, window.CspArea.GapList.SelectedItem);
-            window.CspArea.GapList.SelectedItem = 20;
-
-            var next = CreateWindow();
-            UpdateBindings();
-            Assert.Equal(20, next.CspArea.GapList.SelectedItem);
-        });
-    }
-
-    [Fact]
     public void CSP의_권한이_더_높을_때만_원인과_해결_방법을_보인다()
     {
         RunOnStaThread(() =>
