@@ -101,13 +101,13 @@ public sealed class SlotKeyReceiverTests : IDisposable
         _receiver.SetCspActive(true);
         _hotkeys.OnMessage(1);
 
-        _now = SlotKeyReceiver.RepeatWindow - TimeSpan.FromMilliseconds(1);
+        _now = Window - TimeSpan.FromMilliseconds(1);
         _hotkeys.OnMessage(1);
         Assert.Single(_sent);
         Assert.Contains("\"source\":\"slot1\",\"reason\":\"같은 슬롯 키를 방금 보냄\"", ReadLog());
 
         // 건너뛴 눌림은 시간을 새로 재지 않는다. 마지막으로 보낸 때부터 잰다
-        _now = SlotKeyReceiver.RepeatWindow;
+        _now = Window;
         _hotkeys.OnMessage(1);
         Assert.Equal(2, _sent.Count);
     }
@@ -136,11 +136,41 @@ public sealed class SlotKeyReceiverTests : IDisposable
         _sendTakes = TimeSpan.FromSeconds(1);
         _hotkeys.OnMessage(1);
 
-        _now += SlotKeyReceiver.RepeatWindow - TimeSpan.FromMilliseconds(1);
+        _now += Window - TimeSpan.FromMilliseconds(1);
         _hotkeys.OnMessage(1);
         Assert.Single(_sent);
 
         _now += TimeSpan.FromMilliseconds(1);
+        _hotkeys.OnMessage(1);
+        Assert.Equal(2, _sent.Count);
+    }
+
+    [Fact]
+    public void 건너뛰는_시간은_보낸_키_수만큼_길어진다()
+    {
+        // G펜이 기준 서브툴에서 두 칸 뒤라 기준 키와 이동 키 둘, 모두 세 키를 보낸다
+        _slots.UseTools(new KeySequenceBuilder(
+            ToolReadResult.Empty with
+            {
+                Tools =
+                [
+                    new Tool("T", "펜", [new SubToolGroup("S", "펜",
+                    [
+                        new SubTool("B", "기준", 49), new SubTool("X", "X", 0), new SubTool("G", "G펜", 0),
+                        new SubTool("Y", "Y", 0), new SubTool("Z", "Z", 0), new SubTool("W", "W", 0),
+                    ])]),
+                ],
+            },
+            menuKeys: null));
+        _receiver.SetCspActive(true);
+        _hotkeys.OnMessage(1);
+        Assert.Equal(3, Assert.Single(_sent).Item1.VirtualKeys.Count);
+
+        _now = SlotKeyReceiver.RepeatWindowPerKey * 3 - TimeSpan.FromMilliseconds(1);
+        _hotkeys.OnMessage(1);
+        Assert.Single(_sent);
+
+        _now = SlotKeyReceiver.RepeatWindowPerKey * 3;
         _hotkeys.OnMessage(1);
         Assert.Equal(2, _sent.Count);
     }
@@ -219,6 +249,9 @@ public sealed class SlotKeyReceiverTests : IDisposable
         Assert.Equal([1, 2, 3], _hotkeys.Registered);
         Assert.Single(ReadLog().Split("RegisterHotKey").Skip(1));
     }
+
+    /// <summary>슬롯 1(G펜, 키 하나)을 보낸 뒤 건너뛰는 시간.</summary>
+    private static TimeSpan Window => SlotKeyReceiver.RepeatWindowPerKey * 1;
 
     private string ReadLog()
     {

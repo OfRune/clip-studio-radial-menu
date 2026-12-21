@@ -7,10 +7,11 @@ namespace PaletteNudge.Slots;
 internal sealed class SlotKeyReceiver
 {
     /// <summary>
-    /// 같은 슬롯 키를 보낸 뒤 이 시간 안에 다시 누르면 보내지 않는다(main-app design D25). 같은 목표를 다시 보내도 결과가 같고,
-    /// 연타하면 CSP가 처리하지 못한 키가 입력 큐에 쌓여 손을 뗀 뒤에도 서브툴이 계속 바뀐다.
+    /// 같은 슬롯 키를 보낸 뒤 (보낸 키 수 × 이 시간) 안에 다시 누르면 보내지 않는다(main-app design D25). 같은 목표를 다시 보내도
+    /// 결과가 같고, 연타하면 CSP가 처리하지 못한 키가 입력 큐에 쌓여 손을 뗀 뒤에도 서브툴이 계속 바뀐다.
+    /// CSP가 키 하나를 처리하는 데 걸리는 시간에 맞춘다.
     /// </summary>
-    public static readonly TimeSpan RepeatWindow = TimeSpan.FromSeconds(0.5);
+    public static readonly TimeSpan RepeatWindowPerKey = TimeSpan.FromMilliseconds(50);
 
     private readonly SlotListViewModel _slots;
     private readonly HotkeyService _hotkeys;
@@ -63,7 +64,7 @@ internal sealed class SlotKeyReceiver
         }
 
         // 그사이 연결이 바뀌었으면 목표가 다르므로 보낸다
-        if (_sent.TryGetValue(number, out var sent) && sent.Keys.VirtualKeys.SequenceEqual(keys.VirtualKeys) && _now() - sent.At < RepeatWindow)
+        if (_sent.TryGetValue(number, out var sent) && sent.Keys.VirtualKeys.SequenceEqual(keys.VirtualKeys) && _now() - sent.At < RepeatWindowPerKey * keys.VirtualKeys.Count)
         {
             _log.Write("skip", new { source, reason = "같은 슬롯 키를 방금 보냄" });
             return;
