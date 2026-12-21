@@ -36,21 +36,22 @@ public partial class App : Application
 
         // 설정 창을 닫아도 트레이에 남고, 트레이의 "종료"로만 끝낸다(FR-020)
         ShutdownMode = ShutdownMode.OnExplicitShutdown;
-        var window = new MainWindow(SettingsStore.ForCurrentUser(), _log, _log as LogService) { HidesOnClose = true };
-        _tray = new TrayHost(window.TrayStatus, window.BringToFront, () =>
+        (var window, _tray) = OpenShell(SettingsStore.ForCurrentUser(), _log, _log as LogService, Shutdown);
+        _instance.Listen(() => window.Dispatcher.BeginInvoke(window.BringToFront));
+    }
+
+    /// <summary>설정 창과 트레이 아이콘을 만들고 설정 창을 연다. 트레이의 "종료"는 창을 닫고 <paramref name="shutdown"/>을 부른다.</summary>
+    internal static (MainWindow Window, TrayHost Tray) OpenShell(SettingsStore settings, ILog log, LogService? logFiles, Action shutdown)
+    {
+        var window = new MainWindow(settings, log, logFiles) { HidesOnClose = true };
+        var tray = new TrayHost(window.TrayStatus, window.BringToFront, () =>
         {
             window.Exit();
-            Shutdown();
+            shutdown();
         });
-        _instance.Listen(() => window.Dispatcher.BeginInvoke(window.BringToFront));
-        if (window.OpensAtStart)
-        {
-            window.Show();
-        }
-        else
-        {
-            window.StartWatching();
-        }
+        // 당분간 실행할 때마다 설정 창을 연다(main-app design 8.1절 D20). 트레이 아이콘이 숨은 영역에 들어가면 실행됐는지 알 수 없다
+        window.Show();
+        return (window, tray);
     }
 
     protected override void OnExit(ExitEventArgs e)

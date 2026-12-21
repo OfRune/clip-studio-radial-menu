@@ -139,12 +139,6 @@ public partial class MainWindow : Window
     /// <summary>창을 닫으면 끝내지 않고 숨긴다. 트레이에 상주하는 앱에서 켠다(FR-020).</summary>
     internal bool HidesOnClose { get; init; }
 
-    /// <summary>
-    /// 시작할 때 설정 창을 열지. 첫 실행 안내가 남아 있을 때와 설정 파일을 읽지 못해 기본값으로 시작했을 때만 연다
-    /// (main-app design 4.1절, ui-ux FR-048).
-    /// </summary>
-    internal bool OpensAtStart => _settings.LoadNotice != "" || !_settings.Current.FirstRunSetupDone;
-
     /// <summary>창을 띄우지 않고 슬롯 키 받기, CSP 감지, 도구 파일과 권한 확인을 시작한다. 여러 번 불러도 한 번만 시작한다.</summary>
     internal void StartWatching()
     {

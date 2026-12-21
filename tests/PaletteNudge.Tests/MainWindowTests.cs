@@ -259,17 +259,24 @@ public sealed class MainWindowTests : IDisposable
     }
 
     [Fact]
-    public void 첫_실행_안내가_남았거나_설정을_읽지_못했을_때만_시작하며_창을_연다()
+    public void 시작하면_설정이_정상이어도_설정_창을_열고_닫아도_트레이에_남는다()
     {
+        new SettingsStore(_root).Save(new AppSettings { FirstRunSetupDone = true, SlotKeyDefaultsApplied = true });
         RunOnStaThread(() =>
         {
-            Assert.True(CreateWindow().OpensAtStart);
+            var shutdowns = 0;
+            var (window, tray) = App.OpenShell(new SettingsStore(_root), _log, _log, () => shutdowns++);
+            using (tray)
+            {
+                Assert.True(window.IsVisible);
+                Assert.Equal("", window.SettingsNotice.Text);
 
-            new SettingsStore(_root).Save(new AppSettings { FirstRunSetupDone = true });
-            Assert.False(CreateWindow().OpensAtStart);
+                window.Close();
+                Assert.False(window.IsVisible);
+                Assert.Equal(0, shutdowns);
+            }
 
-            File.WriteAllText(Path.Combine(_root, "settings.json"), "{");
-            Assert.True(CreateWindow().OpensAtStart);
+            window.Exit();
         });
     }
 
