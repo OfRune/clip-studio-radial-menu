@@ -259,17 +259,23 @@ public sealed class MainWindowTests : IDisposable
     }
 
     [Fact]
-    public void 설정이_정상이어도_창을_열면_안내_없이_보인다()
+    public void 시작하면_설정이_정상이어도_설정_창을_열고_닫아도_트레이에_남는다()
     {
         new SettingsStore(_root).Save(new AppSettings { FirstRunSetupDone = true, SlotKeyDefaultsApplied = true });
         RunOnStaThread(() =>
         {
-            var window = new MainWindow(new SettingsStore(_root), _log, _log) { HidesOnClose = true, ShowActivated = false };
+            var shutdowns = 0;
+            var (window, tray) = App.OpenShell(new SettingsStore(_root), _log, _log, () => shutdowns++);
+            using (tray)
+            {
+                Assert.True(window.IsVisible);
+                Assert.Equal("", window.SettingsNotice.Text);
 
-            window.Show();
+                window.Close();
+                Assert.False(window.IsVisible);
+                Assert.Equal(0, shutdowns);
+            }
 
-            Assert.True(window.IsVisible);
-            Assert.Equal("", window.SettingsNotice.Text);
             window.Exit();
         });
     }
