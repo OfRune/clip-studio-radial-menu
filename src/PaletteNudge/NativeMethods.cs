@@ -21,12 +21,26 @@ internal static class NativeMethods
     private const uint KeyEventExtendedKey = 0x0001;
     private const uint KeyEventKeyUp = 0x0002;
 
+    /// <summary>최소화된 창을 원래 크기로 되돌린다(SW_RESTORE).</summary>
+    private const int ShowRestore = 9;
+
     /// <summary><c>AllowSetForegroundWindow</c>의 모든 프로세스(ASFW_ANY).</summary>
     private const uint AnyProcess = unchecked((uint)-1);
 
     /// <summary>활성 창의 핸들. 활성 창이 없으면 0.</summary>
     [DllImport("user32.dll")]
     internal static extern nint GetForegroundWindow();
+
+    /// <summary>창을 앞으로 가져오려고 시도한다. 최소화되어 있으면 먼저 되돌린다. Windows가 막으면 아무것도 바뀌지 않는다.</summary>
+    internal static void BringForward(nint window)
+    {
+        if (IsIconic(window))
+        {
+            ShowWindow(window, ShowRestore);
+        }
+
+        SetForegroundWindow(window);
+    }
 
     /// <summary>어느 프로세스든 다음 한 번은 창을 앞으로 가져올 수 있게 한다. 앞으로 가져올 권한이 있는 프로세스만 성공한다.</summary>
     internal static void AllowAnyForegroundWindow() => AllowSetForegroundWindow(AnyProcess);
@@ -209,6 +223,18 @@ internal static class NativeMethods
     [DllImport("user32.dll")]
     [return: MarshalAs(UnmanagedType.Bool)]
     private static extern bool AllowSetForegroundWindow(uint processId);
+
+    [DllImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool SetForegroundWindow(nint window);
+
+    [DllImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool IsIconic(nint window);
+
+    [DllImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool ShowWindow(nint window, int command);
 
     [DllImport("user32.dll", EntryPoint = "MapVirtualKeyW")]
     private static extern uint MapVirtualKey(uint code, uint mapType);

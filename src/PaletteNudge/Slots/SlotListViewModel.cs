@@ -21,6 +21,7 @@ internal sealed class SlotListViewModel : INotifyPropertyChanged
 
     /// <summary>CSP 단축키와의 겹침 확인. 아직 읽지 못했으면 null.</summary>
     private ShortcutConflictChecker? _checker;
+    private SlotTester? _tester;
 
     public SlotListViewModel(IReadOnlyList<SlotSettings?> saved, ILog log)
     {
@@ -122,6 +123,22 @@ internal sealed class SlotListViewModel : INotifyPropertyChanged
     }
 
     public void Unlink(SlotRow slot) => ChangeLink(slot, null);
+
+    /// <summary>슬롯 줄의 시험 전송에 쓸 부품을 정한다.</summary>
+    public void UseTester(SlotTester tester)
+    {
+        _tester = tester;
+        tester.TestingChanged += (_, _) =>
+        {
+            foreach (var slot in Slots)
+            {
+                slot.SetTesting(tester.Testing);
+            }
+        };
+    }
+
+    /// <summary>슬롯을 시험 전송하거나, 시험 중인 슬롯이면 취소한다. 시험 부품이 없으면 아무것도 하지 않는다.</summary>
+    public Task TestAsync(SlotRow slot) => _tester?.TestAsync(slot) ?? Task.CompletedTask;
 
     /// <summary>다시 읽은 도구 정보로 연결을 확인하고 키 순서를 다시 계산한다.</summary>
     /// <param name="builder">읽지 못했으면 null.</param>
