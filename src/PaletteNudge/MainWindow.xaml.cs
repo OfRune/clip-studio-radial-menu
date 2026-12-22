@@ -10,6 +10,7 @@ using PaletteNudge.Csp;
 using PaletteNudge.Features;
 using PaletteNudge.Logging;
 using PaletteNudge.Notify;
+using PaletteNudge.Presets;
 using PaletteNudge.Relay;
 using PaletteNudge.Settings;
 using PaletteNudge.Setup;
@@ -36,6 +37,7 @@ public partial class MainWindow : Window
     private readonly HotkeyService _hotkeys;
     private readonly SlotListViewModel _slots;
     private readonly FeatureDb _featureDb;
+    private readonly PresetListViewModel _presets;
     private readonly FeatureListViewModel _featureList;
 
     private readonly SettingsStore _settings;
@@ -86,6 +88,9 @@ public partial class MainWindow : Window
         _slots.UseTester(new SlotTester(TestSender.ForWindows(_relay), CspProcess.IsRunning, CspProcess.BringForward));
         _slots.Changed += (_, _) => SaveSettings(_settings.Current with { Slots = _slots.ToSettings() });
         SlotArea.DataContext = _slots;
+        _presets = new PresetListViewModel(settings.Current.Presets, settings.Current.ActivePreset, _slots, message => _notices.Confirm(this, message));
+        _presets.Changed += (_, _) => SaveSettings(_settings.Current with { Presets = _presets.Saved, ActivePreset = _presets.ActiveName });
+        PresetArea.DataContext = _presets;
         SlotArea.PickRequested += slot => OpenPicker(new ToolPickerWindow(_slots, slot, toolList));
         SlotArea.FeatureRequested += slot => OpenPicker(new FeaturePickerWindow(_slots, slot, _featureList));
         SlotArea.GoToCspRequested += (_, _) => Pages.SelectedItem = CspPage;

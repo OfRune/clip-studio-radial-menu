@@ -24,6 +24,20 @@ internal sealed record AppSettings
 
     /// <summary>슬롯 1~8에 지정한 값. 빠진 슬롯은 비어 있는 것으로 본다(FR-001).</summary>
     public IReadOnlyList<SlotSettings> Slots { get; init; } = [];
+
+    /// <summary>이름을 붙여 저장한 슬롯 연결(preset FR-011). 최대 20개.</summary>
+    public IReadOnlyList<PresetSettings> Presets { get; init; } = [];
+
+    /// <summary>마지막으로 저장하거나 적용한 프리셋의 이름. 없으면 null(preset FR-012).</summary>
+    public string? ActivePreset { get; init; }
+}
+
+internal sealed record PresetSettings
+{
+    public string Name { get; init; } = "";
+
+    /// <summary>슬롯 1~8의 연결. 슬롯 키는 넣지 않는다(preset FR-011).</summary>
+    public IReadOnlyList<SlotSettings> Slots { get; init; } = [];
 }
 
 internal sealed record SlotSettings
