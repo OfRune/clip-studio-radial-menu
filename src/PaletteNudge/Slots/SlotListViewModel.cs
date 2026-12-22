@@ -222,6 +222,30 @@ internal sealed class SlotListViewModel : INotifyPropertyChanged
         }),
     ];
 
+    /// <summary>슬롯 8개의 연결만 저장할 값. 슬롯 키는 넣지 않는다(preset FR-011).</summary>
+    public IReadOnlyList<SlotSettings> LinksToSettings() =>
+    [
+        .. Slots.Select(slot => new SlotSettings { No = slot.Number, Link = slot.Link is { } link ? ToSettings(link) : null }),
+    ];
+
+    /// <summary>저장한 연결로 슬롯 8개의 연결을 바꾼다. 빠진 슬롯은 비운다. 슬롯 키는 그대로 둔다(preset FR-012).</summary>
+    public void ApplyLinks(IReadOnlyList<SlotSettings> saved)
+    {
+        var isChanged = false;
+        foreach (var slot in Slots)
+        {
+            var link = saved.FirstOrDefault(item => item.No == slot.Number)?.Link is { } target ? FromSettings(target) : null;
+            isChanged |= ChangeLink(slot, link, "preset");
+        }
+
+        if (isChanged)
+        {
+            UpdateEmptyHint();
+            Changed?.Invoke(this, EventArgs.Empty);
+            NotifyAll();
+        }
+    }
+
     private static SlotLink? FromSettings(SlotLinkSettings saved)
     {
         var link = saved switch
@@ -315,23 +339,35 @@ internal sealed class SlotListViewModel : INotifyPropertyChanged
 
     private void ChangeLink(SlotRow slot, SlotLink? link)
     {
-        var before = slot.Link;
-        Resolve(slot, link);
-        if (slot.Link != before)
+        if (ChangeLink(slot, link, "user"))
         {
-            _log.Write("link", new
-            {
-                slot = slot.Number,
-                before = before?.Name,
-                after = slot.Link?.Name,
-                type = slot.Link?.TypeName,
-                uuid = slot.Link?.TargetUuid ?? slot.Link?.FeatureId,
-                shared = slot.Keys?.Shared,
-                by = "user",
-            });
             UpdateEmptyHint();
             Changed?.Invoke(this, EventArgs.Empty);
         }
+    }
+
+    /// <param name="by">로그에 남길 바꾼 주체. user, preset.</param>
+    /// <returns>연결이 바뀌었으면 true.</returns>
+    private bool ChangeLink(SlotRow slot, SlotLink? link, string by)
+    {
+        var before = slot.Link;
+        Resolve(slot, link);
+        if (slot.Link == before)
+        {
+            return false;
+        }
+
+        _log.Write("link", new
+        {
+            slot = slot.Number,
+            before = before?.Name,
+            after = slot.Link?.Name,
+            type = slot.Link?.TypeName,
+            uuid = slot.Link?.TargetUuid ?? slot.Link?.FeatureId,
+            shared = slot.Keys?.Shared,
+            by,
+        });
+        return true;
     }
 
     /// <summary>슬롯이 모두 비어 있으면 첫 줄에 연결하라는 안내를 보인다(FR-044).</summary>
