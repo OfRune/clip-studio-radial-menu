@@ -13,6 +13,9 @@ public partial class SlotListView : UserControl
     /// <summary>슬롯 줄의 "서브툴 고르기"를 눌렀다. 목록 창은 도구 정보를 가진 창이 연다.</summary>
     internal event Action<SlotRow>? PickRequested;
 
+    /// <summary>슬롯 줄의 "기능 고르기"를 눌렀다. 목록 창은 기능 목록을 가진 창이 연다.</summary>
+    internal event Action<SlotRow>? FeatureRequested;
+
     /// <summary>CSP를 찾지 못했다는 안내에서 "CSP 연결로 가기"를 눌렀다.</summary>
     internal event EventHandler? GoToCspRequested;
 
@@ -27,13 +30,13 @@ public partial class SlotListView : UserControl
 
     private void OnClearSlotKeyClick(object sender, RoutedEventArgs e) => SlotOf(sender).Clear();
 
-    private void OnLinkClick(object sender, RoutedEventArgs e) => Slots.LinkCombination(SlotOf(sender));
-
     private void OnGoToCspClick(object sender, RoutedEventArgs e) => GoToCspRequested?.Invoke(this, EventArgs.Empty);
 
     private void OnReloadToolsClick(object sender, RoutedEventArgs e) => ReloadToolsRequested?.Invoke(this, EventArgs.Empty);
 
     private void OnPickClick(object sender, RoutedEventArgs e) => PickRequested?.Invoke(SlotOf(sender));
+
+    private void OnFeatureClick(object sender, RoutedEventArgs e) => FeatureRequested?.Invoke(SlotOf(sender));
 
     private void OnUnlinkClick(object sender, RoutedEventArgs e) => Slots.Unlink(SlotOf(sender));
 

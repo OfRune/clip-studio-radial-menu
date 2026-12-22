@@ -61,7 +61,7 @@ internal sealed partial class FeatureKeys(IReadOnlyList<MenuShortcut>? shortcuts
         if (item.Kind == FeatureKind.Shortcut)
         {
             var result = Resolve(item);
-            return result.Keys is { } keys ? (keys.ToSequence() with { Name = item.Name, LinkType = "feature" }, "") : (null, result.Problem);
+            return result.Keys is { } keys ? (Combine(item, [keys.ToSequence()]), "") : (null, result.Problem);
         }
 
         var steps = new List<KeySequence>();
@@ -83,8 +83,12 @@ internal sealed partial class FeatureKeys(IReadOnlyList<MenuShortcut>? shortcuts
 
         return steps.Count == 0
             ? (null, Ui.Get("feature.problem.noStep"))
-            : (new KeySequence(item.Name, [.. steps.SelectMany(step => step.VirtualKeys)]) { Steps = steps, LinkType = "feature" }, "");
+            : (Combine(item, steps), "");
     }
+
+    /// <summary>단축키 기능도 단계 하나로 적어, 단계마다 수정키와 키를 보이고 보내는 방법을 매크로와 같게 한다.</summary>
+    private static KeySequence Combine(FeatureItem item, IReadOnlyList<KeySequence> steps) =>
+        new(item.Name, [.. steps.SelectMany(step => step.VirtualKeys)]) { Steps = steps, LinkType = "feature", TargetUuid = item.Id };
 
     /// <summary>기능 DB에 적은 기본 단축키(예: Ctrl+Shift+S, Ctrl+NUM+)를 키 이름과 수정키 비트로 나눈다.</summary>
     private static (string KeyName, int Modifier) ParseDefault(string text)

@@ -1,5 +1,6 @@
 using System.IO;
 using System.Windows.Input;
+using PaletteNudge.Features;
 using PaletteNudge.Logging;
 using PaletteNudge.Relay;
 using PaletteNudge.Settings;
@@ -427,22 +428,24 @@ public sealed class SlotListViewModelTests : IDisposable
     }
 
     [Fact]
-    public void 서브툴_고르기는_키_조합을_고른_동안에도_고른_줄을_연결하고_키_조합_연결은_키_조합을_고른_때만_쓴다()
+    public void 서브툴_고르기와_기능_고르기는_각자_고른_줄만_연결한다()
     {
         var list = Create();
         list.UseTools(Tools(("G", "G펜", 49)));
-        list.UsesCombination = true;
-        list.CombinationText = "Ctrl+F13";
+        var keys = Keys(new MenuShortcut("filesave", "S", 4));
+        list.UseFeatures(FeatureTable, keys);
         list.Select(Item("G", "G펜"));
+        list.SelectFeature(Row(keys, "F1"));
 
         list.LinkPicked(list.Slots[0]);
-        list.UsesCombination = false;
-        list.LinkCombination(list.Slots[1]);
+        list.LinkPickedFeature(list.Slots[1]);
 
-        Assert.Equal(("G", null), (list.Slots[0].Link?.SubToolUuid, list.Slots[1].Link));
-        Assert.Equal((false, ""), (list.CanLinkCombination, list.GuideText));
+        Assert.Equal(("G", null), (list.Slots[0].Link?.SubToolUuid, list.Slots[0].Link?.FeatureId));
+        Assert.Equal((null, "F1"), (list.Slots[1].Link?.SubToolUuid, list.Slots[1].Link?.FeatureId));
         list.Select(null);
+        list.SelectFeature(null);
         Assert.Equal((false, "서브툴이나 도구, 그룹을 고른 뒤 \"연결\"을 누르세요. Enter를 누르거나 두 번 눌러도 됩니다"), (list.CanPick, list.PickGuideText));
+        Assert.Equal((false, "기능을 고른 뒤 \"연결\"을 누르세요. Enter를 누르거나 두 번 눌러도 됩니다"), (list.CanPickFeature, list.FeatureGuideText));
     }
 
     [Fact]
@@ -469,7 +472,7 @@ public sealed class SlotListViewModelTests : IDisposable
     {
         var list = Create();
         list.UseTools(Tools(("G", "G펜", 49)));
-        Assert.Equal("서브툴이나 기능을 연결하세요. \"서브툴 고르기\"를 누르면 됩니다", list.Slots[0].HintText);
+        Assert.Equal("서브툴이나 기능을 연결하세요. \"서브툴 고르기\"나 \"기능 고르기\"를 누르면 됩니다", list.Slots[0].HintText);
         Assert.All(list.Slots.Skip(1), slot => Assert.Equal("", slot.HintText));
 
         list.Select(Item("G", "G펜"));
@@ -482,36 +485,85 @@ public sealed class SlotListViewModelTests : IDisposable
     }
 
     [Fact]
-    public void 키_조합을_연결하고_저장하며_도구_정보가_없어도_쓴다()
+    public void 기능을_연결하고_ID로_저장하며_도구_정보가_없어도_쓰고_로그에_남긴다()
     {
         var list = Create();
-        list.UsesCombination = true;
-        Assert.False(list.CanLinkCombination);
-        list.CombinationText = "Ctrl+";
-        Assert.Equal((false, true), (list.CanLinkCombination, list.GuideText.Contains("마지막에 키")));
+        var keys = Keys(new MenuShortcut("filesave", "S", 4));
+        list.UseFeatures(FeatureTable, keys);
+        list.SelectFeature(Row(keys, "F1"));
+        Assert.Equal((true, "고른 기능: 저장  (Ctrl+S)"), (list.CanPickFeature, list.FeatureGuideText));
 
-        list.CombinationText = "ctrl+f13";
-        list.LinkCombination(list.Slots[0]);
-        list.Slots[0].Label = "색조 보정";
+        list.LinkPickedFeature(list.Slots[0]);
+        list.Slots[0].Label = "빨리 저장";
 
-        var restored = Create([.. list.ToSettings()]).Slots[0];
-        Assert.Equal(("키 Ctrl+F13", "색조 보정", ""), (restored.LinkText, restored.Label, restored.LinkProblemText));
-        Assert.Equal([KeySequence.Ctrl], restored.Keys!.Modifiers);
-        Assert.Equal("keys", list.ToSettings()[0].Link!.Type);
+        var saved = list.ToSettings()[0].Link!;
+        Assert.Equal(("feature", "F1", "", ""), (saved.Type, saved.FeatureId, saved.SubtoolUuid, saved.Keys));
+        var restored = Create([.. list.ToSettings()]);
+        restored.UseFeatures(FeatureTable, Keys(new MenuShortcut("filesave", "S", 4)));
+        var slot = restored.Slots[0];
+        Assert.Equal(("저장  (Ctrl+S)", "빨리 저장", "", ""), (slot.LinkText, slot.Label, slot.LinkProblemText, slot.LinkNoticeText));
+        Assert.Equal("Ctrl+S", slot.Keys!.StepsText);
+        Assert.True(_log.Close(TimeSpan.FromSeconds(30)));
+        Assert.Contains("\"after\":\"저장\",\"type\":\"feature\",\"uuid\":\"F1\"", File.ReadAllText(Assert.Single(Directory.GetFiles(_root))));
     }
 
     [Fact]
-    public void 슬롯_키와_같은_키는_연결할_수_없고_연결한_키는_슬롯_키로_쓸_수_없다()
+    public void 단축키가_없는_기능은_고를_수_없고_이미_연결했으면_이유를_보이고_다시_읽으면_쓴다()
+    {
+        var list = Create(Feature(1, "F1"));
+        var keys = Keys();
+        list.UseFeatures(FeatureTable, keys);
+
+        list.SelectFeature(Row(keys, "F1"));
+        Assert.Equal((false, "저장: 연결할 수 없습니다(단축키 기능 · 파일 · 단축키 없음)"), (list.CanPickFeature, list.FeatureGuideText));
+        Assert.Null(list.Slots[0].Keys);
+        Assert.StartsWith("이 기능을 보낼 수 없습니다: 단축키 없음", list.Slots[0].LinkProblemText, StringComparison.Ordinal);
+
+        keys = Keys(new MenuShortcut("filesave", "F7", 0));
+        list.UseFeatures(FeatureTable, keys);
+        Assert.Equal(("", "F7"), (list.Slots[0].LinkProblemText, list.Slots[0].Keys?.StepsText));
+    }
+
+    [Fact]
+    public void 단축키_파일을_읽지_못하면_기본_단축키로_보내고_알리며_기능_목록에서_사라진_기능은_다시_연결하라고_한다()
+    {
+        var list = Create(Feature(1, "F1"), Feature(2, "F9"));
+
+        list.UseFeatures(FeatureTable, new FeatureKeys(null, _ => null));
+
+        Assert.Equal("Ctrl+S", list.Slots[0].Keys?.StepsText);
+        Assert.StartsWith("CSP의 단축키 파일을 읽지 못해", list.Slots[0].LinkNoticeText, StringComparison.Ordinal);
+        Assert.Null(list.Slots[1].Keys);
+        Assert.Equal("연결한 기능을 기능 목록에서 찾을 수 없습니다. \"기능 고르기\"로 다시 연결하세요", list.Slots[1].LinkProblemText);
+        Assert.Equal("F9", list.ToSettings()[1].Link?.FeatureId);
+    }
+
+    [Fact]
+    public void 저장한_키_조합_연결은_계속_보내고_기능_고르기로_바꾸라고_알린다()
+    {
+        var list = Create(new SlotSettings { No = 1, Link = new SlotLinkSettings { Type = "keys", Label = "색조", Keys = "ctrl+f13" } });
+
+        var slot = list.Slots[0];
+        Assert.Equal(("키 Ctrl+F13", "색조", ""), (slot.LinkText, slot.Label, slot.LinkProblemText));
+        Assert.Equal([KeySequence.Ctrl], slot.Keys!.Modifiers);
+        Assert.Equal("키 조합 연결은 새로 만들 수 없습니다. \"기능 고르기\"로 바꾸세요", slot.LinkNoticeText);
+        Assert.Equal(("keys", "Ctrl+F13"), (list.ToSettings()[0].Link!.Type, list.ToSettings()[0].Link!.Keys));
+    }
+
+    [Fact]
+    public void 슬롯_키를_조합키_없이_보내는_기능은_연결할_수_없고_연결한_기능의_키는_슬롯_키로_쓸_수_없다()
     {
         var list = Create(Saved(2, F5));
-        list.UsesCombination = true;
-        list.CombinationText = "F5";
-        Assert.Equal((false, "슬롯 2의 슬롯 키와 같아서 보낼 수 없습니다"), (list.CanLinkCombination, list.GuideText));
-        list.CombinationText = "Ctrl+F5";
-        Assert.True(list.CanLinkCombination);
+        var keys = Keys(new MenuShortcut("filesave", "F5", 0), new MenuShortcut("selectall", "F6", 0), new MenuShortcut("copy", "F5", 4));
+        list.UseFeatures(FeatureTable, keys);
 
-        list.CombinationText = "F6";
-        list.LinkCombination(list.Slots[0]);
+        list.SelectFeature(Row(keys, "F1"));
+        Assert.Equal((false, "슬롯 2의 슬롯 키와 같아서 보낼 수 없습니다"), (list.CanPickFeature, list.FeatureGuideText));
+        // 매크로는 단계 하나라도 슬롯 키를 조합키 없이 보내면 막는다. 조합키가 붙은 Ctrl+F5는 슬롯 키로 받지 않는다
+        list.SelectFeature(Row(keys, "M1"));
+        Assert.True(list.CanPickFeature);
+
+        list.LinkPickedFeature(list.Slots[0]);
         list.Slots[2].StartCapture();
         list.Slots[2].Press(F6, hasModifier: false);
 
@@ -591,6 +643,21 @@ public sealed class SlotListViewModelTests : IDisposable
         Assert.Equal((8, null), (last.Number, last.VirtualKey));
         Assert.Contains("슬롯 1", last.ProblemText);
     }
+
+    private static readonly FeatureDb FeatureTable = FeatureDb.FromText(
+        "id,kind,stage,name,description,command,defaultKeys,steps\n"
+        + "F1,shortcut,파일,저장,,filesave,Ctrl+S,\n"
+        + "F2,shortcut,선택,모두 선택,,selectall,,\n"
+        + "F3,shortcut,편집,복사,,copy,,\n"
+        + "M1,macro,편집,모두 선택 후 복사,,,,F2;F3\n");
+
+    private static FeatureKeys Keys(params MenuShortcut[] shortcuts) => new(shortcuts, _ => null);
+
+    private static FeatureRow Row(FeatureKeys keys, string id) =>
+        new FeatureListViewModel(FeatureTable, keys).Rows.Single(row => row.Item.Id == id);
+
+    private static SlotSettings Feature(int number, string id) =>
+        new() { No = number, Link = new SlotLinkSettings { Type = "feature", FeatureId = id, Label = "저장", SubtoolName = "저장" } };
 
     private static ShortcutConflictChecker Checker() =>
         new(new Dictionary<int, string> { [16] = "펜" }, new Dictionary<string, string> { ["F2"] = "cut" });

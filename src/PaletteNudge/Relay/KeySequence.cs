@@ -23,15 +23,15 @@ internal sealed record KeySequence(string Name, IReadOnlyList<ushort> VirtualKey
     public IReadOnlyList<ushort> Modifiers { get; init; } = [];
 
     /// <summary>
-    /// 매크로의 단계. 단계마다 수정키가 달라 따로 적고, 키 사이 간격은 단계 사이에 둔다. 단계는 키를 하나씩 가지며
-    /// <see cref="VirtualKeys"/>는 단계의 키를 차례로 모은 것이다. 매크로가 아니면 비어 있다.
+    /// 기능(단축키 기능, 매크로)의 단계. 단계마다 수정키가 달라 따로 적고, 키 사이 간격은 단계 사이에 둔다. 단계는 키를 하나씩 가지며
+    /// <see cref="VirtualKeys"/>는 단계의 키를 차례로 모은 것이다. 기능이 아니면 비어 있다.
     /// </summary>
     public IReadOnlyList<KeySequence> Steps { get; init; } = [];
 
     /// <summary>로그에 남길 연결 종류(subTool, tool, group, keys, feature). 모르면 빈 문자열.</summary>
     public string LinkType { get; init; } = "";
 
-    /// <summary>로그에 남길 서브툴, 도구, 그룹의 고유 ID. 키 조합이면 null.</summary>
+    /// <summary>로그에 남길 서브툴, 도구, 그룹의 고유 ID나 기능 DB 항목의 ID. 키 조합이면 null.</summary>
     public string? TargetUuid { get; init; }
 
     /// <summary>
@@ -39,6 +39,9 @@ internal sealed record KeySequence(string Name, IReadOnlyList<ushort> VirtualKey
     /// 도구·그룹 연결이 아니면 null.
     /// </summary>
     public bool? Shared { get; init; }
+
+    /// <summary>화면에 보일 단계의 단축키. 예: <c>Ctrl+A → Ctrl+Shift+T</c>. 단계가 없으면 빈 문자열.</summary>
+    public string StepsText => string.Join(" → ", Steps.Select(step => step.Name));
 
     /// <summary>화면에 보일 키 순서. 예: <c>F13 , ,</c></summary>
     public string KeysText => string.Join(' ', VirtualKeys.Select(key => key switch

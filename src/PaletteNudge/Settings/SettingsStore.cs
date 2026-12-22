@@ -95,8 +95,8 @@ internal sealed class SettingsStore
 
         var settings = JsonSerializer.Deserialize<AppSettings>(content, JsonOptions);
         // 더 새로운 앱이 저장한 파일을 이 버전의 형식으로 덮어쓰면 새 항목이 사라진다
-        return settings?.Version == AppSettings.SupportedVersion
-            ? settings
+        return settings?.Version is >= 1 and <= AppSettings.SupportedVersion
+            ? settings with { Version = AppSettings.SupportedVersion }
             : throw new JsonException($"지원하지 않는 설정 파일입니다(버전 {settings?.Version})");
     }
 

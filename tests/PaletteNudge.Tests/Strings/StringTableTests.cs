@@ -17,7 +17,7 @@ public sealed partial class StringTableTests : IDisposable
         var table = StringTable.FromText("key,ko\nslot.clear,비우기\n");
 
         Assert.Equal("비우기", table.Get("slot.clear"));
-        Assert.Equal("키 조합 연결", table.Get("slot.link"));
+        Assert.Equal("기능 고르기", table.Get("slot.feature"));
     }
 
     [Fact]

@@ -50,7 +50,8 @@ public sealed class SettingsStoreTests : IDisposable
     [InlineData("{ \"version\": 1, ")]
     [InlineData("null")]
     [InlineData("{ \"csp\": null }")]
-    [InlineData("{ \"version\": 2, \"csp\": {} }")]
+    [InlineData("{ \"version\": 3, \"csp\": {} }")]
+    [InlineData("{ \"version\": 0, \"csp\": {} }")]
     [InlineData("{ \"csp\": { \"exePath\": 3 } }")]
     public void 깨졌거나_더_새로운_버전의_파일은_보관하고_기본값으로_시작하며_알린다(string content)
     {
@@ -77,6 +78,23 @@ public sealed class SettingsStoreTests : IDisposable
 
         Assert.Equal(new AppSettings(), store.Current);
         Assert.Equal("", store.LoadNotice);
+    }
+
+    [Fact]
+    public void 버전_1_파일은_키_조합_연결과_함께_읽고_다음에_저장할_때_버전_2로_적는다()
+    {
+        Directory.CreateDirectory(Folder);
+        File.WriteAllText(
+            FilePath,
+            "{ \"version\": 1, \"slots\": [{ \"no\": 1, \"link\": { \"type\": \"keys\", \"label\": \"저장\", \"keys\": \"Ctrl+S\" } }] }");
+
+        var store = new SettingsStore(Folder);
+
+        Assert.Equal("", store.LoadNotice);
+        Assert.Equal(AppSettings.SupportedVersion, store.Current.Version);
+        Assert.Equal("Ctrl+S", store.Current.Slots[0].Link?.Keys);
+        Assert.True(store.Save(store.Current));
+        Assert.Contains("\"version\": 2", File.ReadAllText(FilePath));
     }
 
     [Fact]
