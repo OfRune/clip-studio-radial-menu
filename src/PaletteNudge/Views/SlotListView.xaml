@@ -3,6 +3,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:s="clr-namespace:PaletteNudge.Strings">
     <UserControl.Resources>
+        <BooleanToVisibilityConverter x:Key="BoolToVisibility" />
         <Style x:Key="HiddenWhenEmpty" TargetType="TextBlock">
             <Style.Triggers>
                 <Trigger Property="Text" Value="">
@@ -98,10 +99,18 @@
                                    Margin="0,4,0,0">
                             <Button Padding="10,2"
                                     VerticalAlignment="Center"
+                                    AutomationProperties.Name="{Binding PickButtonName}"
+                                    Click="OnPickClick"
+                                    Content="{s:Ui slot.pick}" />
+                            <!-- 키 조합 입력칸을 지우는 M4 ⑤까지, 키 조합을 고른 동안만 보인다 -->
+                            <Button Margin="8,0,0,0"
+                                    Padding="10,2"
+                                    VerticalAlignment="Center"
                                     AutomationProperties.Name="{Binding LinkButtonName}"
                                     Click="OnLinkClick"
                                     Content="{s:Ui slot.link}"
-                                    IsEnabled="{Binding DataContext.CanLink, RelativeSource={RelativeSource AncestorType=ItemsControl}}" />
+                                    IsEnabled="{Binding DataContext.CanLinkCombination, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                    Visibility="{Binding DataContext.UsesCombination, Converter={StaticResource BoolToVisibility}, RelativeSource={RelativeSource AncestorType=ItemsControl}}" />
                             <Button Margin="8,0,0,0"
                                     Padding="10,2"
                                     VerticalAlignment="Center"

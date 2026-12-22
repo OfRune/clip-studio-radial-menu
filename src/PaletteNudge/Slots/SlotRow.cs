@@ -94,6 +94,11 @@ internal sealed class SlotRow(int number, int? virtualKey, SlotLink? link, Func<
 
     public string LinkButtonName => Ui.Format("slot.linkName", number);
 
+    public string PickButtonName => Ui.Format("slot.pickName", number);
+
+    /// <summary>서브툴 고르기 목록 창의 제목.</summary>
+    public string PickTitle => Ui.Format("picker.title", number);
+
     /// <summary>시험 전송의 진행이나 결과. 시험하지 않았으면 빈 문자열.</summary>
     public string TestText { get; private set; } = "";
 

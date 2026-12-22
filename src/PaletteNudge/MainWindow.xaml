@@ -4,16 +4,12 @@
         xmlns:s="clr-namespace:PaletteNudge.Strings"
         xmlns:views="clr-namespace:PaletteNudge.Views"
         Title="paletteNudge"
-        Width="1200"
+        Width="840"
         Height="640"
         ResizeMode="CanMinimize"
         WindowStartupLocation="CenterScreen">
     <Grid Margin="16">
-        <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="*" />
-            <ColumnDefinition Width="360" />
-        </Grid.ColumnDefinitions>
-        <DockPanel Grid.Column="0">
+        <DockPanel>
             <TextBlock x:Name="SettingsNotice"
                        DockPanel.Dock="Top"
                        AutomationProperties.LiveSetting="Polite"
@@ -24,7 +20,7 @@
                        AutomationProperties.LiveSetting="Polite"
                        Foreground="#B00020"
                        TextWrapping="Wrap" />
-            <!-- 왼쪽 영역 메뉴(FR-033). 도구 목록은 서브툴 고르기 목록이 되는 M4까지 오른쪽에 둔다 -->
+            <!-- 왼쪽 영역 메뉴(FR-033) -->
             <TabControl x:Name="Pages" Margin="0,4,0,0" TabStripPlacement="Left">
                 <TabItem Header="{s:Ui main.tab.slots}" Padding="12,6">
                     <!-- 슬롯 8줄이 창 높이를 넘을 수 있어 슬롯 영역만 세로로 스크롤한다 -->
@@ -50,11 +46,5 @@
                 </TabItem>
             </TabControl>
         </DockPanel>
-        <GroupBox Grid.Column="1"
-                  Margin="16,0,0,0"
-                  Header="{s:Ui main.toolsHeader}"
-                  Padding="12">
-            <views:ToolListView x:Name="ToolArea" />
-        </GroupBox>
     </Grid>
 </Window>

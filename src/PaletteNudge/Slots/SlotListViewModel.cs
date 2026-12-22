@@ -88,27 +88,45 @@ internal sealed class SlotListViewModel : INotifyPropertyChanged
         }
     }
 
-    /// <summary>슬롯의 "연결"을 누르면 쓸 서브툴, 도구·그룹, 키 조합이 정해졌는지.</summary>
-    public bool CanLink => FindLink().Link is not null;
+    /// <summary>슬롯의 "키 조합 연결"을 누르면 쓸 키 조합이 정해졌는지. 키 조합을 고르지 않았으면 false.</summary>
+    public bool CanLinkCombination => _usesCombination && FindCombinationLink().Link is not null;
 
-    /// <summary>연결할 수 없는 이유나 방법.</summary>
-    public string GuideText => FindLink().Guide;
+    /// <summary>키 조합을 고른 동안 연결할 수 없는 이유나 방법. 키 조합을 고르지 않았으면 빈 문자열.</summary>
+    public string GuideText => _usesCombination ? FindCombinationLink().Guide : "";
 
-    /// <summary>도구 목록에서 고른 줄이 바뀌었다.</summary>
+    /// <summary>서브툴 고르기 목록에서 고른 줄을 연결할 수 있는지.</summary>
+    public bool CanPick => FindPickLink().Link is not null;
+
+    /// <summary>서브툴 고르기 목록에서 고른 줄의 키 순서나, 연결할 수 없는 이유.</summary>
+    public string PickGuideText => FindPickLink().Guide;
+
+    /// <summary>서브툴 고르기 목록에서 고른 줄이 바뀌었다. 목록을 닫으면 null.</summary>
     public void Select(ToolTreeItem? item)
     {
         _selected = item;
         NotifyAll();
     }
 
-    /// <summary>고른 서브툴, 도구·그룹이나 적은 키 조합을 슬롯에 연결한다. 다음 슬롯 키 입력부터 쓴다(FR-004).</summary>
-    public void LinkSelected(SlotRow slot)
+    /// <summary>적은 키 조합을 슬롯에 연결한다. 다음 슬롯 키 입력부터 쓴다(FR-004).</summary>
+    public void LinkCombination(SlotRow slot)
     {
-        if (FindLink().Link is not { } link)
+        if (CanLinkCombination && FindCombinationLink().Link is { } link)
         {
-            return;
+            Link(slot, link);
         }
+    }
 
+    /// <summary>서브툴 고르기 목록에서 고른 서브툴이나 도구·그룹을 슬롯에 연결한다. 다음 슬롯 키 입력부터 쓴다(FR-004, FR-042).</summary>
+    public void LinkPicked(SlotRow slot)
+    {
+        if (FindPickLink().Link is { } link)
+        {
+            Link(slot, link);
+        }
+    }
+
+    private void Link(SlotRow slot, SlotLink link)
+    {
         // 이미 같은 것에 연결했으면 사용자가 정한 표시 이름을 지키도록 그대로 둔다
         if ((link.SubToolUuid, link.Combination, link.Switch) != (slot.Link?.SubToolUuid, slot.Link?.Combination, slot.Link?.Switch))
         {
@@ -208,20 +226,20 @@ internal sealed class SlotListViewModel : INotifyPropertyChanged
         Keys = link.Combination?.Text ?? "",
     };
 
-    private (SlotLink? Link, string Guide) FindLink()
+    private (SlotLink? Link, string Guide) FindCombinationLink()
     {
-        if (_usesCombination)
+        if (_combinationText.Trim() == "")
         {
-            if (_combinationText.Trim() == "")
-            {
-                return (null, Ui.Get("link.guide.combination"));
-            }
-
-            return KeyCombination.Parse(_combinationText, out var problem) is not { } keys ? (null, problem)
-                : FindSlotUsing(keys) is { } used ? (null, DescribeLoop(used))
-                : (SlotLink.Create(keys), Ui.Get("link.guide.pressLink"));
+            return (null, Ui.Get("link.guide.combination"));
         }
 
+        return KeyCombination.Parse(_combinationText, out var problem) is not { } keys ? (null, problem)
+            : FindSlotUsing(keys) is { } used ? (null, DescribeLoop(used))
+            : (SlotLink.Create(keys), Ui.Get("link.guide.pressLink"));
+    }
+
+    private (SlotLink? Link, string Guide) FindPickLink()
+    {
         return _selected switch
         {
             { SubToolUuid: { } uuid, Keys: { } keys } => (SlotLink.Create(uuid, _selected.Name), Ui.Format("link.guide.selected", _selected.Name, keys.KeysText)),

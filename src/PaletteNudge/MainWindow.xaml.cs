@@ -15,6 +15,7 @@ using PaletteNudge.Shell;
 using PaletteNudge.Slots;
 using PaletteNudge.Strings;
 using PaletteNudge.Tools;
+using PaletteNudge.Views;
 
 namespace PaletteNudge;
 
@@ -61,7 +62,6 @@ public partial class MainWindow : Window
         CspArea.DetectRequested += async (_, _) => await DetectCspAsync();
         CspArea.SetupRequested += (_, _) => OpenSetup(AutoGroupTable.GroupUuids);
         var toolList = new ToolListViewModel(_tools);
-        ToolArea.DataContext = toolList;
         CspArea.ToolInfoArea.DataContext = toolList;
         CspArea.BaseKeyArea.DataContext = new BaseKeyStatusViewModel(_tools);
         CspArea.ReloadToolsRequested += async (_, _) => await _tools.ReloadAsync();
@@ -70,7 +70,7 @@ public partial class MainWindow : Window
         _slots.UseTester(new SlotTester(TestSender.ForWindows(_relay), CspProcess.IsRunning, CspProcess.BringForward));
         _slots.Changed += (_, _) => SaveSettings(_settings.Current with { Slots = _slots.ToSettings() });
         SlotArea.DataContext = _slots;
-        ToolArea.Selected += _slots.Select;
+        SlotArea.PickRequested += slot => new ToolPickerWindow(_slots, slot, toolList) { Owner = this }.Show();
         _slots.BaseKeyRequested += (_, groupUuid) => OpenSetup([groupUuid]);
         _hotkeys = new HotkeyService(
             (id, key) => NativeMethods.RegisterKey(new WindowInteropHelper(this).Handle, id, key),
