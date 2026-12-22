@@ -115,6 +115,16 @@ overlay.empty,슬롯 {0}: 연결 없음
 overlay.emptyWithKey,슬롯 {0} ({1}): 연결 없음
 overlay.keyAndLabel,{0} · {1}
 overlay.openSettings,설정 열기
+overlay.settings.enabled,오버레이 보이기
+overlay.settings.enabledHint,CSP가 활성 창일 때 CSP 위에 슬롯 8개를 보입니다. 오버레이를 우클릭해 끌 수도 있습니다
+overlay.settings.opacity,불투명도
+overlay.settings.opacityValue,{0}%
+overlay.settings.resetHint,주 모니터의 아래쪽 가운데로 돌립니다
+overlay.settings.resetPosition,위치 초기화
+overlay.settings.size,크기
+overlay.size.large,크게
+overlay.size.normal,보통
+overlay.size.small,작게
 overlay.title,paletteNudge
 overlay.turnOff,오버레이 끄기
 picker.close,닫기

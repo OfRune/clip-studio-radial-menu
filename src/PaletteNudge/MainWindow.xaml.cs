@@ -39,6 +39,7 @@ public partial class MainWindow : Window
     private readonly FeatureDb _featureDb;
     private readonly OverlayViewModel _overlay;
     private readonly OverlayWindow _overlayWindow;
+    private readonly OverlaySettingsViewModel _overlaySettings;
     private bool _isCspActive;
     private readonly FeatureListViewModel _featureList;
 
@@ -110,6 +111,9 @@ public partial class MainWindow : Window
         _overlayWindow.Moved += position => ChangeOverlay(_settings.Current.Overlay with { Position = position });
         _overlayWindow.TurnOffRequested += (_, _) => ChangeOverlay(_settings.Current.Overlay with { Enabled = false });
         _overlayWindow.OpenSettingsRequested += (_, _) => BringToFront();
+        _overlaySettings = new OverlaySettingsViewModel(settings.Current.Overlay);
+        _overlaySettings.Changed += ChangeOverlay;
+        OverlayArea.DataContext = _overlaySettings;
         receiver.Sent += async number => await _overlay.FlashAsync(number);
         watcher.Changed += isActive =>
         {
@@ -293,6 +297,13 @@ public partial class MainWindow : Window
     {
         SaveSettings(_settings.Current with { Overlay = overlay });
         _overlay.UseSettings(overlay);
+        _overlaySettings.Use(overlay);
+        if (overlay.Position is null)
+        {
+            // 위치를 초기화했다. 크기가 그대로면 창 크기가 바뀌지 않아 직접 옮긴다
+            _overlayWindow.Place();
+        }
+
         UpdateOverlay();
     }
 
