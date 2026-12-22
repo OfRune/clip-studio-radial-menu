@@ -90,10 +90,14 @@ internal sealed class OverlayViewModel : INotifyPropertyChanged
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(string.Empty));
     }
 
-    /// <summary>슬롯 키로 키를 보낸 슬롯을 잠깐 강조한다(FR-010). 강조하는 중에 다시 보내면 그때부터 다시 잰다.</summary>
+    /// <summary>슬롯 키로 키를 보낸 슬롯을 잠깐 강조한다(FR-010). 강조하는 중에 다시 보내면 그때부터 다시 잰다. 없는 슬롯 번호는 무시한다.</summary>
     public async Task FlashAsync(int number)
     {
-        var icon = Icons.First(icon => icon.Number == number);
+        if (Icons.FirstOrDefault(icon => icon.Number == number) is not { } icon)
+        {
+            return;
+        }
+
         var flash = _flashes[number] = _flashes.GetValueOrDefault(number) + 1;
         icon.SetFlashing(true);
         await _delay(FlashTime);

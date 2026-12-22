@@ -10,17 +10,15 @@ internal static class OverlayPlacement
     public const int BottomMargin = 24;
 
     /// <summary>
-    /// 저장한 모니터가 있고 창이 그 모니터의 작업 영역에 걸쳐 있으면 저장한 위치, 아니면 주 모니터의 아래쪽 가운데.
-    /// 해상도가 바뀌어 창이 화면 밖으로 나가면 찾을 수 없으므로 기본 위치로 돌아온다.
+    /// 저장한 모니터가 있으면 저장한 위치를 쓰되, 해상도나 아이콘 크기가 바뀌어 창이 작업 영역을 벗어나면 그 모니터 안으로 들인다.
+    /// 그 모니터가 없으면 주 모니터의 아래쪽 가운데.
     /// </summary>
     public static (int X, int Y) Place(IReadOnlyList<MonitorArea> monitors, Settings.OverlayPosition? saved, int width, int height)
     {
-        if (saved is not null
-            && monitors.FirstOrDefault(monitor => monitor.Name == saved.Monitor) is { } monitor
-            && saved.X < monitor.Right && saved.X + width > monitor.Left
-            && saved.Y < monitor.Bottom && saved.Y + height > monitor.Top)
+        if (saved is not null && monitors.FirstOrDefault(monitor => monitor.Name == saved.Monitor) is { } monitor)
         {
-            return (saved.X, saved.Y);
+            // 창이 작업 영역보다 크면 왼쪽 위를 맞춘다
+            return (Math.Max(monitor.Left, Math.Min(saved.X, monitor.Right - width)), Math.Max(monitor.Top, Math.Min(saved.Y, monitor.Bottom - height)));
         }
 
         var primary = monitors.FirstOrDefault(monitor => monitor.IsPrimary) ?? monitors.FirstOrDefault();

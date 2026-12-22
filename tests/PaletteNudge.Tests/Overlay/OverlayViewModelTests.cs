@@ -87,6 +87,8 @@ public class OverlayViewModelTests
 
         Assert.False(overlay.Icons[1].IsFlashing);
         Assert.All(overlay.Icons.Where(icon => icon.Number != 2), icon => Assert.False(icon.IsFlashing));
+        await overlay.FlashAsync(9);
+        Assert.Equal(2, _delays.Count);
     }
 
     private static SlotLinkSettings Link(string name, string description) =>

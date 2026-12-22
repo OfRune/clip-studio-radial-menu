@@ -51,6 +51,12 @@ public partial class OverlayWindow : Window
         }
 
         var (_, _, width, height) = NativeMethods.GetWindowBounds(Handle);
+        if (width == 0 || height == 0)
+        {
+            // 크기를 아직 모르거나 읽지 못했다. 크기가 정해지면 다시 부른다
+            return;
+        }
+
         var (x, y) = OverlayPlacement.Place(NativeMethods.GetMonitors(), _overlay.Settings.Position, width, height);
         NativeMethods.MoveWindow(Handle, x, y);
     }
