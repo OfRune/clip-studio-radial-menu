@@ -94,6 +94,21 @@ public sealed class SlotKeyReceiverTests : IDisposable
     }
 
     [Fact]
+    public void 보낸_슬롯만_보냈다고_알리고_보내지_못했거나_연결이_없으면_알리지_않는다()
+    {
+        var sent = new List<int>();
+        _receiver.Sent += sent.Add;
+        _receiver.SetCspActive(true);
+
+        _hotkeys.OnMessage(1);
+        _hotkeys.OnMessage(2);
+        _result = () => SendResult.NotActive;
+        _hotkeys.OnMessage(3);
+
+        Assert.Equal([1], sent);
+    }
+
+    [Fact]
     public void 마우스_버튼을_누른_채면_보내지_않고_이유만_남긴다()
     {
         _receiver.SetCspActive(true);

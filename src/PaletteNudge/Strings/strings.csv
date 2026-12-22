@@ -111,6 +111,12 @@ main.tab.info,정보
 main.tab.overlay,오버레이
 main.tab.preset,프리셋
 main.tab.slots,슬롯
+overlay.empty,슬롯 {0}: 연결 없음
+overlay.emptyWithKey,슬롯 {0} ({1}): 연결 없음
+overlay.keyAndLabel,{0} · {1}
+overlay.openSettings,설정 열기
+overlay.title,paletteNudge
+overlay.turnOff,오버레이 끄기
 picker.close,닫기
 picker.link,연결
 picker.title,슬롯 {0}에 연결할 서브툴 고르기

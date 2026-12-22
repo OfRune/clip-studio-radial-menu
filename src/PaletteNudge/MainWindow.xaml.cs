@@ -10,6 +10,7 @@ using PaletteNudge.Csp;
 using PaletteNudge.Features;
 using PaletteNudge.Logging;
 using PaletteNudge.Notify;
+using PaletteNudge.Overlay;
 using PaletteNudge.Relay;
 using PaletteNudge.Settings;
 using PaletteNudge.Setup;
@@ -36,6 +37,9 @@ public partial class MainWindow : Window
     private readonly HotkeyService _hotkeys;
     private readonly SlotListViewModel _slots;
     private readonly FeatureDb _featureDb;
+    private readonly OverlayViewModel _overlay;
+    private readonly OverlayWindow _overlayWindow;
+    private bool _isCspActive;
     private readonly FeatureListViewModel _featureList;
 
     private readonly SettingsStore _settings;
@@ -101,6 +105,18 @@ public partial class MainWindow : Window
         watcher.Changed += receiver.SetCspActive;
         watcher.Changed += TrayStatus.SetCspActive;
         Closed += (_, _) => watcher.Stop();
+        _overlay = new OverlayViewModel(_slots, settings.Current.Overlay, Task.Delay);
+        _overlayWindow = new OverlayWindow(_overlay);
+        _overlayWindow.Moved += position => ChangeOverlay(_settings.Current.Overlay with { Position = position });
+        _overlayWindow.TurnOffRequested += (_, _) => ChangeOverlay(_settings.Current.Overlay with { Enabled = false });
+        _overlayWindow.OpenSettingsRequested += (_, _) => BringToFront();
+        receiver.Sent += async number => await _overlay.FlashAsync(number);
+        watcher.Changed += isActive =>
+        {
+            _isCspActive = isActive;
+            UpdateOverlay();
+        };
+        Closed += (_, _) => _overlayWindow.Close();
         SettingsNotice.Text = settings.LoadNotice;
         if (settings.LoadNotice != "")
         {
@@ -270,6 +286,27 @@ public partial class MainWindow : Window
     {
         var csp = new CspSettings { ExePath = _cspStatus.ManualExePath, SettingsDir = _cspStatus.ManualFolder };
         SaveSettings(_settings.Current with { Csp = csp });
+    }
+
+    /// <summary>오버레이 설정을 바로 반영하고 저장한다(ui-ux FR-045).</summary>
+    private void ChangeOverlay(OverlaySettings overlay)
+    {
+        SaveSettings(_settings.Current with { Overlay = overlay });
+        _overlay.UseSettings(overlay);
+        UpdateOverlay();
+    }
+
+    /// <summary>오버레이는 켜져 있고 CSP가 활성 창일 때만 보인다(mapping-overlay FR-009).</summary>
+    private void UpdateOverlay()
+    {
+        if (_isCspActive && _overlay.IsEnabled)
+        {
+            _overlayWindow.Show();
+        }
+        else
+        {
+            _overlayWindow.Hide();
+        }
     }
 
     private void SaveSettings(AppSettings settings)
