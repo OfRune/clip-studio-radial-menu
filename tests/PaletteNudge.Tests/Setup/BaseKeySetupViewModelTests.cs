@@ -30,32 +30,23 @@ public sealed class BaseKeySetupViewModelTests : IDisposable
     }
 
     [Fact]
-    public void 그룹을_고르기_전에는_넘어가지_못한다()
+    public void 그룹을_고르지_않고_바뀔_내용_확인에서_시작하며_넘긴_순서대로_키를_준다()
     {
-        var setup = Create();
+        // 연필, 펜 순서로 넘기고, CSP에 없는 그룹은 건너뛴다
+        var setup = CreateAtConfirm("연필", "없는 그룹", "펜");
 
-        setup.GoToConfirm();
-
-        Assert.True(setup.IsChoosing);
-        Assert.Equal("0개 고름 (최대 12개)", setup.SelectedText);
-        Assert.Equal("펜 (기준 키 없음)", setup.Tools[0].Groups[0].Text);
+        Assert.Equal(SetupStep.Confirm, setup.Step);
+        Assert.Equal(["1번째 연필0에 F13 지정", "1번째 펜0에 F14 지정"], setup.Rows.Select(row => row.Summary));
+        Assert.Equal("", setup.ConfirmNotice);
     }
 
     [Fact]
-    public void 열두_개를_고르면_더_고르지_못하고_하나를_빼면_다시_고를_수_있다()
+    public void 넘긴_그룹이_CSP에_하나도_없으면_확인하지_못하고_이유를_알린다()
     {
-        _groups = Enumerable.Range(0, 13).Select(index => Group($"g{index}", 0)).ToArray();
-        var setup = Create();
-        var groups = setup.Tools[0].Groups;
+        var setup = CreateAtConfirm("없는 그룹");
 
-        Select(setup, groups.Take(12).Select(group => group.Uuid).ToArray());
-
-        Assert.False(groups[12].CanChange);
-        Assert.True(groups[0].CanChange);
-        Assert.Contains("더 고를 수 없습니다", setup.SelectedText);
-
-        groups[0].IsSelected = false;
-        Assert.True(groups[12].CanChange);
+        Assert.Equal((true, false), (setup.IsConfirming, setup.CanConfirm));
+        Assert.Equal("기준 키를 지정할 그룹이 CSP에 없습니다", setup.ConfirmNotice);
     }
 
     [Fact]
@@ -73,15 +64,16 @@ public sealed class BaseKeySetupViewModelTests : IDisposable
     }
 
     [Fact]
-    public void 제외한_그룹은_계획에서_빠지고_고르기_화면에도_반영된다()
+    public async Task 제외한_그룹은_다시_읽은_계획에서도_빠진다()
     {
         var setup = CreateAtConfirm("펜", "마커");
 
         setup.Exclude("마커");
 
         Assert.Equal("도구 › 펜", Assert.Single(setup.Rows).Title);
-        setup.GoBackToChoose();
-        Assert.Equal([true, false, false], setup.Tools[0].Groups.Select(group => group.IsSelected));
+        _result = () => new ToolWriteResult(ToolWriteStatus.PlanChanged, "바뀌었음");
+        await setup.ConfirmAsync();
+        Assert.Equal("도구 › 펜", Assert.Single(setup.Rows).Title);
     }
 
     [Fact]
@@ -189,7 +181,7 @@ public sealed class BaseKeySetupViewModelTests : IDisposable
     }
 
     [Fact]
-    public async Task 고른_그룹이_모두_없어지면_다시_고르라고_안내한다()
+    public async Task 넘긴_그룹이_모두_없어지면_확인하지_못하고_이유를_알린다()
     {
         var setup = CreateAtConfirm("펜");
         _groups = [Group("연필", 0)];
@@ -198,9 +190,7 @@ public sealed class BaseKeySetupViewModelTests : IDisposable
         await setup.ConfirmAsync();
 
         Assert.Equal((true, false), (setup.IsConfirming, setup.CanConfirm));
-        Assert.Contains("다시 골라", setup.ConfirmNotice);
-        setup.GoBackToChoose();
-        Assert.Equal("연필 (기준 키 없음)", Assert.Single(setup.Tools[0].Groups).Text);
+        Assert.Equal("기준 키를 지정할 그룹이 CSP에 없습니다", setup.ConfirmNotice);
     }
 
     [Fact]
@@ -229,25 +219,10 @@ public sealed class BaseKeySetupViewModelTests : IDisposable
     private static SubToolGroup Group(string name, params int[] keys) =>
         new(name, name, keys.Select((key, index) => new SubTool($"{name}{index}", $"{name}{index}", key)).ToList());
 
-    private static void Select(BaseKeySetupViewModel setup, params string[] uuids)
-    {
-        foreach (var group in setup.Tools.SelectMany(tool => tool.Groups).Where(group => uuids.Contains(group.Uuid)))
-        {
-            group.IsSelected = true;
-        }
-    }
-
-    private BaseKeySetupViewModel CreateAtConfirm(params string[] uuids)
-    {
-        var setup = Create();
-        Select(setup, uuids);
-        setup.GoToConfirm();
-        return setup;
-    }
-
-    private BaseKeySetupViewModel Create() => new(
+    private BaseKeySetupViewModel CreateAtConfirm(params string[] uuids) => new(
         FakeRead.Of(_groups),
         new HashSet<string>(),
+        uuids,
         () => (FakeRead.Of(_groups), new HashSet<string>()),
         () => _isCspRunning,
         plan =>

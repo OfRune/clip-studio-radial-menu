@@ -5,18 +5,10 @@ namespace PaletteNudge.Tools;
 /// <summary>정한 그룹마다 기준 서브툴과 지정할 키(F13~F24)를 정한다(FR-031). 파일은 바꾸지 않는다.</summary>
 internal static class BaseKeyPlanner
 {
-    /// <summary>기준 키로 지정할 수 있는 그룹 수.</summary>
-    public static int MaxGroups => KeyValueTable.BaseKeys.Count;
-
     /// <param name="menuKeys">메뉴 명령과 자동 동작이 수정키 없이 쓰는 키의 이름. 읽지 못했으면 null.</param>
     /// <param name="groupUuids">계획할 그룹의 고유 ID. 이 순서로 키를 나눠 주고, 계획도 이 순서다. CSP에 없는 그룹은 건너뛴다.</param>
     public static BaseKeyPlan Plan(ToolReadResult read, IReadOnlySet<string>? menuKeys, IReadOnlyList<string> groupUuids)
     {
-        if (groupUuids.Count > MaxGroups)
-        {
-            return new BaseKeyPlan([], Ui.Format("plan.tooMany", MaxGroups));
-        }
-
         if (read.HasBrokenLinks)
         {
             return new BaseKeyPlan([], Ui.Get("plan.partialRead"));
