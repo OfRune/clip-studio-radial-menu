@@ -22,6 +22,16 @@ public class NativeMethodsTests
     }
 
     [Fact]
+    public void 매크로의_단계는_단계마다_수정키를_누르고_떼며_차례로_잇는다()
+    {
+        var inputs = NativeMethods.CreateKeyInputs([([0x41], [0x11]), ([0x43], [0x10])]);
+
+        Assert.Equal(
+            [(0x11, 0u), (0x41, 0u), (0x41, 2u), (0x11, 2u), (0x10, 0u), (0x43, 0u), (0x43, 2u), (0x10, 2u)],
+            inputs.Select(input => ((int)input.VirtualKey, input.Flags)));
+    }
+
+    [Fact]
     public void 방향키와_Delete는_키패드의_키와_구분해서_보낸다()
     {
         var inputs = NativeMethods.CreateKeyInputs([0x25, 0x2E], []);

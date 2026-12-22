@@ -1,4 +1,5 @@
 using System.Text.RegularExpressions;
+using PaletteNudge.Relay;
 using PaletteNudge.Slots;
 using PaletteNudge.Strings;
 using PaletteNudge.Tools;
@@ -49,6 +50,40 @@ internal sealed partial class FeatureKeys(IReadOnlyList<MenuShortcut>? shortcuts
         }
 
         return new FeatureKeyResult(null, Ui.Format("feature.problem.unknownKey", candidates[0].KeyName));
+    }
+
+    /// <summary>
+    /// 기능을 CSP로 보낼 키 순서로 바꾼다. 매크로는 단계마다 단축키를 찾고, 하나라도 보낼 수 없으면 그 단계와 이유를 알린다.
+    /// </summary>
+    /// <param name="db">매크로 단계의 단축키 기능을 찾을 기능 DB.</param>
+    public (KeySequence? Sequence, string Problem) ToSequence(FeatureItem item, FeatureDb db)
+    {
+        if (item.Kind == FeatureKind.Shortcut)
+        {
+            var result = Resolve(item);
+            return result.Keys is { } keys ? (keys.ToSequence() with { Name = item.Name, LinkType = "feature" }, "") : (null, result.Problem);
+        }
+
+        var steps = new List<KeySequence>();
+        foreach (var id in item.Steps)
+        {
+            if (db.Find(id) is not { Kind: FeatureKind.Shortcut } step)
+            {
+                return (null, Ui.Format("feature.problem.stepMissing", id));
+            }
+
+            var result = Resolve(step);
+            if (result.Keys is not { } keys)
+            {
+                return (null, Ui.Format("feature.problem.step", step.Name, result.Problem));
+            }
+
+            steps.Add(keys.ToSequence());
+        }
+
+        return steps.Count == 0
+            ? (null, Ui.Get("feature.problem.noStep"))
+            : (new KeySequence(item.Name, [.. steps.SelectMany(step => step.VirtualKeys)]) { Steps = steps, LinkType = "feature" }, "");
     }
 
     /// <summary>기능 DB에 적은 기본 단축키(예: Ctrl+Shift+S, Ctrl+NUM+)를 키 이름과 수정키 비트로 나눈다.</summary>

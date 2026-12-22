@@ -29,6 +29,21 @@ public sealed class FeatureDbTests : IDisposable
     }
 
     [Fact]
+    public void 내장_매크로는_58개이고_모든_단계가_내장_단축키_기능이다()
+    {
+        var macros = FeatureDb.BuiltIn.Items.Where(item => item.Kind == FeatureKind.Macro).ToList();
+
+        Assert.Equal(58, macros.Count);
+        Assert.All(macros, macro =>
+        {
+            Assert.NotEmpty(macro.Steps);
+            Assert.All(macro.Steps, id => Assert.Equal(FeatureKind.Shortcut, FeatureDb.BuiltIn.Find(id)?.Kind));
+        });
+        // 후보 목록의 "손떨림 보정 늘리기 ×3"은 같은 단계를 세 번 적는다
+        Assert.Equal(["F0455", "F0455", "F0455"], FeatureDb.BuiltIn.Find("F0567")!.Steps);
+    }
+
+    [Fact]
     public void 기본_단축키가_여럿이면_모두_읽고_없으면_비어_있다()
     {
         var db = FeatureDb.FromText(Header + "F1,shortcut,편집,잘라내기,,cut,Ctrl+X; F2,\nF2,shortcut,파일,클립보드에서 새 캔버스,,filenewfromclipboard,,\n");

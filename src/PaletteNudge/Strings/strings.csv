@@ -64,6 +64,9 @@ csp.unverifiedVersion,지원이 확인되지 않은 버전입니다
 csp.version,버전
 csp.versionUnknown,확인하지 못함
 feature.problem.noKey,단축키 없음
+feature.problem.noStep,매크로에 단계가 없음
+feature.problem.step,{0} 단계: {1}
+feature.problem.stepMissing,기능 목록에 없는 매크로 단계: {0}
 feature.problem.unknownKey,단축키 {0}: 앱이 보낼 수 없는 키
 info.clearLogs,로그 모두 지우기
 info.clearLogsConfirm,로그 파일을 모두 지울까요? 지운 로그는 되살릴 수 없습니다.

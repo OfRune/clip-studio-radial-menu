@@ -22,7 +22,13 @@ internal sealed record KeySequence(string Name, IReadOnlyList<ushort> VirtualKey
     /// <summary>키를 보내는 동안 누르고 있을 수정키. 서브툴을 고를 때는 쓰지 않는다.</summary>
     public IReadOnlyList<ushort> Modifiers { get; init; } = [];
 
-    /// <summary>로그에 남길 연결 종류(subTool, tool, group, keys). 모르면 빈 문자열.</summary>
+    /// <summary>
+    /// 매크로의 단계. 단계마다 수정키가 달라 따로 적고, 키 사이 간격은 단계 사이에 둔다. 단계는 키를 하나씩 가지며
+    /// <see cref="VirtualKeys"/>는 단계의 키를 차례로 모은 것이다. 매크로가 아니면 비어 있다.
+    /// </summary>
+    public IReadOnlyList<KeySequence> Steps { get; init; } = [];
+
+    /// <summary>로그에 남길 연결 종류(subTool, tool, group, keys, feature). 모르면 빈 문자열.</summary>
     public string LinkType { get; init; } = "";
 
     /// <summary>로그에 남길 서브툴, 도구, 그룹의 고유 ID. 키 조합이면 null.</summary>

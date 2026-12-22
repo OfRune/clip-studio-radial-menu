@@ -143,23 +143,24 @@ internal static class NativeMethods
     }
 
     /// <summary>
-    /// 수정키를 누른 채 키를 차례로 눌렀다 떼는 입력을 활성 창에 보낸다. 다른 입력이 사이에 끼지 않도록 한 번에 보낸다(FR-006).
+    /// 단계마다 수정키를 누른 채 키를 차례로 눌렀다 떼는 입력을 활성 창에 보낸다. 다른 입력이 사이에 끼지 않도록 한 번에 보낸다(FR-006).
     /// Windows가 모두 받아들였으면 true.
     /// </summary>
-    internal static bool SendKeys(IReadOnlyList<ushort> virtualKeys, IReadOnlyList<ushort> modifiers)
+    internal static bool SendKeys(IReadOnlyList<(IReadOnlyList<ushort> VirtualKeys, IReadOnlyList<ushort> Modifiers)> steps)
     {
-        var inputs = CreateKeyInputs(virtualKeys, modifiers);
+        var inputs = CreateKeyInputs(steps);
         var sent = SendInput((uint)inputs.Length, inputs, Marshal.SizeOf<KeyInput>());
         if (sent == inputs.Length)
         {
             return true;
         }
 
+        var modifiers = steps.SelectMany(step => step.Modifiers).Distinct().ToList();
         if (sent > 0 && modifiers.Count > 0)
         {
             // 일부만 들어갔으면 수정키가 눌린 채로 남을 수 있다. 원래 실패의 오류 코드는 지킨다
             var errorCode = Marshal.GetLastPInvokeError();
-            var releases = inputs[^modifiers.Count..];
+            var releases = modifiers.Select(key => CreateKeyInput(key, KeyEventKeyUp)).ToArray();
             SendInput((uint)releases.Length, releases, Marshal.SizeOf<KeyInput>());
             Marshal.SetLastPInvokeError(errorCode);
         }
@@ -174,6 +175,10 @@ internal static class NativeMethods
         var character = (char)(MapVirtualKey((uint)virtualKey, 2) & 0xFFFF);
         return character > ' ' ? character : null;
     }
+
+    /// <summary>단계를 차례로 잇는다. 단계마다 수정키를 누르고 떼므로 앞 단계의 수정키가 다음 단계에 붙지 않는다.</summary>
+    internal static KeyInput[] CreateKeyInputs(IReadOnlyList<(IReadOnlyList<ushort> VirtualKeys, IReadOnlyList<ushort> Modifiers)> steps) =>
+        [.. steps.SelectMany(step => CreateKeyInputs(step.VirtualKeys, step.Modifiers))];
 
     internal static KeyInput[] CreateKeyInputs(IReadOnlyList<ushort> virtualKeys, IReadOnlyList<ushort> modifiers) =>
     [

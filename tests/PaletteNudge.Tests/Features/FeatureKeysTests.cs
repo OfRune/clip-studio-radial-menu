@@ -1,5 +1,6 @@
 using System.IO;
 using PaletteNudge.Features;
+using PaletteNudge.Relay;
 using PaletteNudge.Tests.Tools;
 using PaletteNudge.Tools;
 
@@ -71,6 +72,50 @@ public sealed class FeatureKeysTests : IDisposable
         Assert.Equal("F2", keys.Resolve(Shortcut("cut")).Keys?.Text);
     }
 
+    [Fact]
+    public void 단축키_기능은_기능_이름으로_키_순서를_만든다()
+    {
+        var (sequence, problem) = Keys(new MenuShortcut("filesave", "S", Ctrl)).ToSequence(Save with { Name = "저장" }, MacroDb);
+
+        Assert.Equal(("저장", "feature", ""), (sequence?.Name, sequence?.LinkType, problem));
+        Assert.Equal([(ushort)'S'], sequence!.VirtualKeys);
+        Assert.Equal([KeySequence.Ctrl], sequence.Modifiers);
+        Assert.Empty(sequence.Steps);
+    }
+
+    [Fact]
+    public void 매크로는_단계마다_사용자의_단축키를_찾아_차례로_보낸다()
+    {
+        var keys = Keys(new MenuShortcut("selectall", "A", Ctrl), new MenuShortcut("copy", "C", Ctrl | Shift));
+
+        var (sequence, problem) = keys.ToSequence(MacroDb.Find("M1")!, MacroDb);
+
+        Assert.Equal("", problem);
+        Assert.Equal(("모두 선택 후 복사", "feature"), (sequence!.Name, sequence.LinkType));
+        Assert.Equal(["Ctrl+A", "Ctrl+Shift+C", "Ctrl+A"], sequence.Steps.Select(step => step.Name));
+        Assert.Equal([(ushort)'A', (ushort)'C', (ushort)'A'], sequence.VirtualKeys);
+        Assert.Empty(sequence.Modifiers);
+    }
+
+    [Fact]
+    public void 매크로의_한_단계라도_단축키가_없으면_그_단계와_이유를_알린다()
+    {
+        var (sequence, problem) = Keys(new MenuShortcut("selectall", "A", Ctrl)).ToSequence(MacroDb.Find("M1")!, MacroDb);
+
+        Assert.Equal((null, "복사 단계: 단축키 없음"), (sequence, problem));
+    }
+
+    [Theory]
+    [InlineData("M2", "기능 목록에 없는 매크로 단계: F9")]
+    [InlineData("M3", "기능 목록에 없는 매크로 단계: M1")]
+    [InlineData("M4", "매크로에 단계가 없음")]
+    public void 매크로의_단계를_찾을_수_없거나_단계가_없으면_보낼_수_없다(string id, string expected)
+    {
+        var keys = Keys(new MenuShortcut("selectall", "A", Ctrl), new MenuShortcut("copy", "C", Ctrl));
+
+        Assert.Equal((null, expected), keys.ToSequence(MacroDb.Find(id)!, MacroDb));
+    }
+
     [Theory]
     [InlineData("N", 'N')]
     [InlineData("z", 'Z')]
@@ -104,6 +149,15 @@ public sealed class FeatureKeysTests : IDisposable
         Assert.Equal([new MenuShortcut("command", "N", Ctrl), new MenuShortcut("command", "F2", 0)], shortcuts);
         Assert.Equal(["F2"], MenuShortcutReader.CommandsOf(shortcuts).Keys);
     }
+
+    private static readonly FeatureDb MacroDb = FeatureDb.FromText(
+        "id,kind,stage,name,description,command,defaultKeys,steps\n"
+        + "F1,shortcut,선택,모두 선택,,selectall,,\n"
+        + "F2,shortcut,편집,복사,,copy,,\n"
+        + "M1,macro,편집,모두 선택 후 복사,,,,F1;F2;F1\n"
+        + "M2,macro,편집,없는 단계,,,,F1;F9\n"
+        + "M3,macro,편집,매크로 안의 매크로,,,,M1\n"
+        + "M4,macro,편집,빈 매크로,,,,\n");
 
     private static FeatureKeys Keys(params MenuShortcut[] shortcuts) => new(shortcuts, _ => null);
 
