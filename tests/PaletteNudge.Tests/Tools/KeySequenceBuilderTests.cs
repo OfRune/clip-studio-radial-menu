@@ -172,6 +172,42 @@ public class KeySequenceBuilderTests
     }
 
     // 시험에서는 이름을 고유 ID로도 쓴다
+    [Fact]
+    public void F13에서_F24가_없는_그룹의_서브툴이면_남은_기준_키를_지정하는_계획을_준다()
+    {
+        SubToolGroup[] groups =
+        [
+            new("P", "펜", [new SubTool("a", "a", F13)]),
+            new("Q", "연필", [new SubTool("b", "b", LetterA), new SubTool("c", "c", 0)]),
+        ];
+        var builder = new KeySequenceBuilder(FakeRead.Of(groups), new HashSet<string>());
+
+        var planned = builder.PlanBaseFor("b");
+
+        Assert.Equal(("도구", "Q", 1, "F14"), (planned?.ToolName, planned?.Group.Uuid, planned?.Base?.Index, planned?.Base?.Key.Name));
+        Assert.Null(builder.PlanBaseFor("a"));
+        Assert.Null(builder.PlanBaseFor("없음"));
+    }
+
+    [Fact]
+    public void 겹쳐_쓸_수_없는_기준_키가_있는_그룹은_새로_지정하지_않는다()
+    {
+        SubToolGroup[] groups = [new("P", "펜", [new SubTool("a", "a", F13), new SubTool("b", "b", 0)])];
+
+        Assert.Null(new KeySequenceBuilder(FakeRead.Of(groups), new HashSet<string> { "F13" }).PlanBaseFor("b"));
+    }
+
+    [Fact]
+    public void 남은_기준_키를_정할_수_없으면_이유를_준다()
+    {
+        SubToolGroup[] groups = [new("P", "펜", [new SubTool("a", "a", 0)])];
+
+        var planned = new KeySequenceBuilder(FakeRead.Of(groups), menuKeys: null).PlanBaseFor("a");
+
+        Assert.Equal(("P", null), (planned?.Group.Uuid, planned?.Base));
+        Assert.Contains("메뉴 단축키", planned?.Problem);
+    }
+
     private static SubToolGroup Group(params (string Name, int Key)[] subTools) =>
         new("G", "그룹", subTools.Select(subTool => new SubTool(subTool.Name, subTool.Name, subTool.Key)).ToList());
 

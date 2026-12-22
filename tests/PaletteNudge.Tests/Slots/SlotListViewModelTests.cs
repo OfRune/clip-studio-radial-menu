@@ -172,7 +172,7 @@ public sealed class SlotListViewModelTests : IDisposable
     }
 
     [Fact]
-    public void 기준_키가_없는_서브툴은_연결할_수_없고_이유를_알린다()
+    public void 도구_정보를_읽기_전에는_키_순서가_없는_서브툴을_연결할_수_없다()
     {
         var list = Create();
 
@@ -182,6 +182,54 @@ public sealed class SlotListViewModelTests : IDisposable
         Assert.False(list.CanLink);
         Assert.Contains("기준 키 없음", list.GuideText);
         Assert.Null(list.Slots[0].Link);
+    }
+
+    [Fact]
+    public void 기준_키가_없는_그룹의_서브툴은_연결하고_남은_기준_키_지정을_요청한다()
+    {
+        var list = Create();
+        list.UseTools(Tools(new HashSet<string>(), ("G", "G펜", 0), ("R", "둥근 펜", 0)));
+        var requested = new List<string>();
+        list.BaseKeyRequested += (_, group) => requested.Add(group);
+
+        list.Select(new ToolTreeItem("둥근 펜", "기준 키 없음", [], SubToolUuid: "R"));
+        Assert.True(list.CanLink);
+        Assert.Contains("남은 기준 키", list.GuideText);
+        list.LinkSelected(list.Slots[0]);
+        list.LinkSelected(list.Slots[0]);
+
+        Assert.Equal(["S", "S"], requested);
+        Assert.Equal(("둥근 펜", null), (list.Slots[0].LinkText, list.Slots[0].Keys));
+        Assert.Equal("기준 키가 아직 없습니다. 첫 설정 도움에서 이 그룹에 F13을(를) 지정하면 동작합니다", list.Slots[0].LinkProblemText);
+    }
+
+    [Fact]
+    public void 남은_기준_키가_없으면_연결하되_요청하지_않고_슬롯_줄에_이유를_보인다()
+    {
+        var list = Create();
+        var allKeys = Enumerable.Range(13, 12).Select(number => $"F{number}").ToHashSet();
+        list.UseTools(Tools(allKeys, ("G", "G펜", 0)));
+        var requested = 0;
+        list.BaseKeyRequested += (_, _) => requested++;
+
+        list.Select(new ToolTreeItem("G펜", "기준 키 없음", [], SubToolUuid: "G"));
+        list.LinkSelected(list.Slots[0]);
+
+        Assert.Equal(0, requested);
+        Assert.Equal("G펜", list.Slots[0].LinkText);
+        Assert.Equal("기준 키가 없고 지정할 수도 없습니다: 쓰이지 않는 기준 키(F13~F24)가 없음", list.Slots[0].LinkProblemText);
+    }
+
+    [Fact]
+    public void 그룹의_기준_키가_겹쳐_쓸_수_없으면_새로_지정하지_않고_연결도_받지_않는다()
+    {
+        var list = Create();
+        list.UseTools(Tools(new HashSet<string> { "F13" }, ("G", "G펜", 49), ("R", "둥근 펜", 0)));
+
+        list.Select(new ToolTreeItem("둥근 펜", "기준 키 F13: 메뉴 명령이나 자동 동작과 겹침", [], SubToolUuid: "R"));
+
+        Assert.False(list.CanLink);
+        Assert.Contains("겹침", list.GuideText);
     }
 
     [Fact]
@@ -209,7 +257,7 @@ public sealed class SlotListViewModelTests : IDisposable
         Assert.Contains("연결이 끊겼습니다", slot.LinkProblemText);
 
         list.UseTools(Tools(("G", "G펜", 0)));
-        Assert.Equal("기준 키 없음", slot.LinkProblemText);
+        Assert.Equal("기준 키가 없고 지정할 수도 없습니다: CSP의 메뉴 단축키를 읽지 못해, 쓰이지 않는 기준 키를 고를 수 없습니다", slot.LinkProblemText);
         Assert.Equal((null, "G펜"), (slot.Keys, slot.LinkText));
 
         list.UseTools(Tools(("G", "G펜", 49)));
@@ -390,12 +438,16 @@ public sealed class SlotListViewModelTests : IDisposable
 
     private static ToolTreeItem Item(string uuid, string name) => new(name, "", [], new KeySequence(name, [0x7C]), uuid);
 
-    private static KeySequenceBuilder Tools(params (string Uuid, string Name, int Key)[] subTools) => new(
+    private static KeySequenceBuilder Tools(params (string Uuid, string Name, int Key)[] subTools) => Tools(null, subTools);
+
+    /// <param name="menuKeys">메뉴가 쓰는 키. 읽지 못했으면 null.</param>
+    private static KeySequenceBuilder Tools(IReadOnlySet<string>? menuKeys, params (string Uuid, string Name, int Key)[] subTools) => new(
         ToolReadResult.Empty with
         {
             Tools = [new Tool("T", "펜", [new SubToolGroup("S", "펜", [.. subTools.Select(item => new SubTool(item.Uuid, item.Name, item.Key))])])],
+            UsedKeys = [.. subTools.Select(item => item.Key).Where(key => key != 0)],
         },
-        menuKeys: null);
+        menuKeys);
 
     private static SlotSettings Linked(int number, string uuid, string name) =>
         new() { No = number, Link = new SlotLinkSettings { SubtoolUuid = uuid, SubtoolName = name } };
