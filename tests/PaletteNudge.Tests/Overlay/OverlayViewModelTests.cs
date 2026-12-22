@@ -13,7 +13,7 @@ public class OverlayViewModelTests
     private readonly List<TaskCompletionSource> _delays = [];
 
     [Fact]
-    public void 아이콘_여덟_개에_슬롯_번호와_연결_여부를_보이고_마우스를_올리면_슬롯_키_표시_이름_설명을_보인다()
+    public void 아이콘_여덟_개에_슬롯_번호를_보이고_마우스를_올리면_슬롯_키_표시_이름_설명을_보인다()
     {
         var slots = Slots(
             new SlotSettings { No = 1, Key = new SlotKeySettings { Vk = F5 }, Link = Link("둥근 펜", "") },
@@ -23,11 +23,38 @@ public class OverlayViewModelTests
         var overlay = Create(slots);
 
         Assert.Equal([1, 2, 3, 4, 5, 6, 7, 8], overlay.Icons.Select(icon => icon.Number));
-        Assert.Equal([true, true, false, false], overlay.Icons.Take(4).Select(icon => icon.IsLinked));
         Assert.Equal("F5 · 둥근 펜", overlay.Icons[0].ToolTipText);
         Assert.Equal("저장\n작업을 저장한다.", overlay.Icons[1].ToolTipText);
         Assert.Equal("슬롯 3 (F6): 연결 없음", overlay.Icons[2].ToolTipText);
         Assert.Equal("슬롯 4: 연결 없음", overlay.Icons[3].ToolTipText);
+    }
+
+    [Fact]
+    public void 슬롯_키와_보낼_수_있는_연결이_모두_있어야_채워진_아이콘으로_보인다()
+    {
+        var slots = Slots(
+            new SlotSettings { No = 1, Key = new SlotKeySettings { Vk = F5 }, Link = KeysLink("Ctrl+F13") },
+            new SlotSettings { No = 2, Link = KeysLink("Ctrl+F14") },
+            new SlotSettings { No = 3, Key = new SlotKeySettings { Vk = F5 + 2 }, Link = Link("둥근 펜", "") },
+            new SlotSettings { No = 4, Key = new SlotKeySettings { Vk = F5 + 3 } });
+
+        var overlay = Create(slots);
+
+        Assert.Equal([true, false, false, false, false], overlay.Icons.Take(5).Select(icon => icon.IsReady));
+    }
+
+    [Fact]
+    public void 슬롯_키를_지우거나_다시_지정하면_바로_바뀐다()
+    {
+        var slots = Slots(new SlotSettings { No = 1, Key = new SlotKeySettings { Vk = F5 }, Link = KeysLink("Ctrl+F13") });
+        var overlay = Create(slots);
+
+        slots.Slots[0].Clear();
+        Assert.False(overlay.Icons[0].IsReady);
+
+        slots.Slots[0].StartCapture();
+        slots.Slots[0].Press(F5, hasModifier: false);
+        Assert.True(overlay.Icons[0].IsReady);
     }
 
     [Fact]
@@ -40,7 +67,7 @@ public class OverlayViewModelTests
         Assert.Equal("펜", overlay.Icons[0].ToolTipText);
 
         slots.Unlink(slots.Slots[0]);
-        Assert.False(overlay.Icons[0].IsLinked);
+        Assert.Equal("슬롯 1: 연결 없음", overlay.Icons[0].ToolTipText);
     }
 
     [Theory]
@@ -93,6 +120,9 @@ public class OverlayViewModelTests
 
     private static SlotLinkSettings Link(string name, string description) =>
         new() { SubtoolUuid = name, SubtoolName = name, Description = description };
+
+    private static SlotLinkSettings KeysLink(string keys) =>
+        new() { Type = SlotLinkSettings.KeysType, Label = keys, Keys = keys };
 
     private static SlotListViewModel Slots(params SlotSettings[] saved) => new(saved, NullLog.Instance);
 

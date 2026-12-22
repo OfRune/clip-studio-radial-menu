@@ -12,7 +12,8 @@ internal sealed class OverlayIcon(int number) : INotifyPropertyChanged
 
     public int Number => number;
 
-    public bool IsLinked { get; private set; }
+    /// <summary>슬롯 키를 누르면 보낼 수 있는지. 슬롯 키나 쓸 수 있는 연결이 없으면 빈 아이콘으로 보인다.</summary>
+    public bool IsReady { get; private set; }
 
     /// <summary>마우스를 올렸을 때 보일 슬롯 키, 표시 이름, 설명.</summary>
     public string ToolTipText { get; private set; } = "";
@@ -22,7 +23,7 @@ internal sealed class OverlayIcon(int number) : INotifyPropertyChanged
 
     internal void Update(SlotRow slot)
     {
-        IsLinked = slot.Link is not null;
+        IsReady = slot.VirtualKey is not null && slot.Keys is not null;
         var key = slot.VirtualKey is { } virtualKey ? SlotKeyRules.NameOf(virtualKey) : null;
         var title = (key, slot.Link) switch
         {

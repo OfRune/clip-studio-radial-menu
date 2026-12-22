@@ -58,7 +58,7 @@
                                 <Setter Property="Background" Value="#3A3A3A" />
                                 <Setter Property="BorderBrush" Value="#5A5A5A" />
                                 <Style.Triggers>
-                                    <DataTrigger Binding="{Binding IsLinked}" Value="False">
+                                    <DataTrigger Binding="{Binding IsReady}" Value="False">
                                         <Setter Property="Background" Value="#262626" />
                                         <Setter Property="BorderBrush" Value="#3A3A3A" />
                                     </DataTrigger>
@@ -76,7 +76,7 @@
                                 <Style TargetType="TextBlock">
                                     <Setter Property="Foreground" Value="#F0F0F0" />
                                     <Style.Triggers>
-                                        <DataTrigger Binding="{Binding IsLinked}" Value="False">
+                                        <DataTrigger Binding="{Binding IsReady}" Value="False">
                                             <Setter Property="Foreground" Value="#7A7A7A" />
                                         </DataTrigger>
                                     </Style.Triggers>
