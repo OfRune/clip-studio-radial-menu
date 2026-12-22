@@ -10,10 +10,21 @@ public sealed class RelayServiceTests : IDisposable
 
     private static readonly KeySequence Keys = new("둥근 펜", [F13, KeySequence.Period, KeySequence.Period]) { LinkType = "subTool", TargetUuid = "R" };
 
+    private static readonly KeySequence Macro = new("모두 선택 후 복사", ['A', 'C'])
+    {
+        Steps =
+        [
+            new KeySequence("Ctrl+A", ['A']) { Modifiers = [KeySequence.Ctrl] },
+            new KeySequence("Ctrl+Shift+C", ['C']) { Modifiers = [KeySequence.Ctrl, KeySequence.Shift] },
+        ],
+        LinkType = "feature",
+    };
+
     private readonly string _root = Directory.CreateTempSubdirectory("paletteNudge-test-").FullName;
     private readonly LogService _log;
     private readonly RelayService _relay;
     private readonly List<ushort[]> _sent = [];
+    private readonly List<KeySequence> _parts = [];
     private readonly List<double> _delays = [];
     private Func<bool> _isActive = () => true;
     private Func<int?> _errorCode = () => null;
@@ -27,6 +38,7 @@ public sealed class RelayServiceTests : IDisposable
             keys =>
             {
                 _sent.Add([.. keys.Modifiers, .. keys.VirtualKeys]);
+                _parts.Add(keys);
                 return _errorCode();
             },
             time =>
@@ -55,6 +67,43 @@ public sealed class RelayServiceTests : IDisposable
         var log = Assert.Single(ReadLog());
         Assert.Contains("\"kind\":\"relay\"", log);
         Assert.Contains("\"source\":\"test\",\"target\":\"둥근 펜\",\"type\":\"subTool\",\"uuid\":\"R\",\"shared\":null,\"keys\":[124,190,190],\"gapMs\":0,\"ms\":", log);
+    }
+
+    [Fact]
+    public async Task 매크로는_간격이_0이면_모든_단계를_한_번에_보내고_로그에_단계마다_수정키와_키를_남긴다()
+    {
+        Assert.Equal(SendResult.Sent, await _relay.SendAsync(Macro, "slot1"));
+
+        Assert.Same(Macro, Assert.Single(_parts));
+        Assert.Empty(_delays);
+        Assert.Contains("\"type\":\"feature\",\"uuid\":null,\"shared\":null,\"keys\":[17,65,17,16,67],\"gapMs\":0", Assert.Single(ReadLog()));
+    }
+
+    [Fact]
+    public async Task 매크로는_간격이_있으면_단계마다_수정키와_함께_나눠_보낸다()
+    {
+        _relay.GapMs = 30;
+
+        Assert.Equal(SendResult.Sent, await _relay.SendAsync(Macro, "slot1"));
+
+        Assert.Equal([[KeySequence.Ctrl, 'A'], [KeySequence.Ctrl, KeySequence.Shift, 'C']], _sent);
+        Assert.Equal([30], _delays);
+    }
+
+    [Fact]
+    public async Task 매크로를_나눠_보내다_CSP가_비활성이_되면_남은_단계를_보내지_않는다()
+    {
+        _relay.GapMs = 30;
+        _onDelay = () =>
+        {
+            _isActive = () => false;
+            return Task.CompletedTask;
+        };
+
+        Assert.Equal(SendResult.NotActive, await _relay.SendAsync(Macro, "slot1"));
+
+        Assert.Equal([[KeySequence.Ctrl, 'A']], _sent);
+        Assert.Contains("\"unsentKeys\":1", Assert.Single(ReadLog()));
     }
 
     [Fact]

@@ -73,7 +73,9 @@ internal sealed class RelayService(
         var start = Stopwatch.GetTimestamp();
         var keys = sequence.VirtualKeys;
         // 한 번에 보내야 다른 입력이 사이에 끼지 않는다. 간격을 둘 때만 키마다 나눈다
-        var parts = gapMs == 0 ? [sequence] : keys.Select(key => sequence with { VirtualKeys = [key] }).ToList();
+        var parts = gapMs == 0 ? [sequence]
+            : sequence.Steps.Count > 0 ? sequence.Steps
+            : keys.Select(key => sequence with { VirtualKeys = [key] }).ToList();
         for (var index = 0; index < parts.Count; index++)
         {
             if (index > 0)
@@ -103,7 +105,9 @@ internal sealed class RelayService(
             type = sequence.LinkType,
             uuid = sequence.TargetUuid,
             shared = sequence.Shared,
-            keys = sequence.Modifiers.Concat(keys),
+            keys = sequence.Steps.Count > 0
+                ? sequence.Steps.SelectMany(step => step.Modifiers.Concat(step.VirtualKeys))
+                : sequence.Modifiers.Concat(keys),
             gapMs,
             ms = Math.Round(elapsed, 3),
         });
@@ -115,5 +119,10 @@ internal sealed class RelayService(
 
     private static int? SendKeys(KeySequence sequence) =>
         // 다른 호출이 오류 코드를 덮어쓰기 전에 바로 읽는다
-        NativeMethods.SendKeys(sequence.VirtualKeys, sequence.Modifiers) ? null : Marshal.GetLastPInvokeError();
+        NativeMethods.SendKeys(sequence.Steps.Count > 0 ? [.. sequence.Steps.Select(StepOf)] : [StepOf(sequence)])
+            ? null
+            : Marshal.GetLastPInvokeError();
+
+    private static (IReadOnlyList<ushort> VirtualKeys, IReadOnlyList<ushort> Modifiers) StepOf(KeySequence sequence) =>
+        (sequence.VirtualKeys, sequence.Modifiers);
 }
