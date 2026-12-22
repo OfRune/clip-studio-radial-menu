@@ -38,8 +38,8 @@ internal static class ToolReader
                 .Select(group => new SubToolGroup(group.Uuid, group.Name, links.ChildrenOf(group)
                     .Where(subTool => !subTool.IsHidden)
                     .Select(subTool => new SubTool(subTool.Uuid, subTool.Name, subTool.ShortcutKey))
-                    .ToList()))
-                .ToList()))
+                    .ToList(), group.ShortcutKey))
+                .ToList(), tool.ShortcutKey))
             .ToList();
         var usedKeys = nodes.Values.Select(node => node.ShortcutKey).Where(key => key != 0).ToList();
         var keyOwners = nodes.Values

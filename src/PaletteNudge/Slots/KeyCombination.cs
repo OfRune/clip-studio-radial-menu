@@ -80,7 +80,7 @@ internal sealed record KeyCombination(bool Ctrl, bool Shift, bool Alt, ushort Vi
             modifiers.Add(KeySequence.Alt);
         }
 
-        return new KeySequence(Text, [VirtualKey]) { Modifiers = modifiers };
+        return new KeySequence(Text, [VirtualKey]) { Modifiers = modifiers, LinkType = "keys" };
     }
 
     private static ushort? FindKey(string name)

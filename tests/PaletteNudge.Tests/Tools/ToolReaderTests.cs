@@ -33,6 +33,20 @@ public sealed class ToolReaderTests : IDisposable
         Assert.Equal(["사인펜"], tool.Groups[1].SubTools.Select(subTool => subTool.Name));
     }
 
+    [Fact]
+    public void 도구와_그룹에_지정된_단축키도_읽는다()
+    {
+        FakeToolFile.CreatePens(FilePath);
+        FakeToolFile.Execute(FilePath, $"UPDATE Node SET NodeShortCutKey = 16 WHERE NodeUuid = {FakeToolFile.Uuid(2)}");
+        FakeToolFile.Execute(FilePath, $"UPDATE Node SET NodeShortCutKey = 11 WHERE NodeUuid = {FakeToolFile.Uuid(4)}");
+
+        var result = ToolReader.Read(FilePath);
+
+        var tool = Assert.Single(result.Tools);
+        Assert.Equal((16, 0, 11), (tool.ShortcutKey, tool.Groups[0].ShortcutKey, tool.Groups[1].ShortcutKey));
+        Assert.Equal([11, 16, 49], result.UsedKeys.Order());
+    }
+
     [Theory]
     [InlineData(7)] // 처음으로 되돌아가는 순환
     [InlineData(99)] // 없는 항목

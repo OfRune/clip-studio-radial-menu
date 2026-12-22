@@ -80,6 +80,35 @@ internal sealed class KeySequenceBuilder
         return plan.Items.FirstOrDefault() ?? new BaseKeyPlanItem(tool.Name, group, null, plan.Problem);
     }
 
+    /// <summary>
+    /// 도구나 그룹으로 바꾸는 키 하나(FR-052). 단축키가 CSP 전체에서 그 도구나 그룹 하나만 쓰는 조합키 없는 키여야 한다.
+    /// 목록에 그 도구나 그룹이 없으면 null.
+    /// </summary>
+    public SwitchResult? BuildSwitch(SwitchTarget target)
+    {
+        var found = target.Kind == SwitchKind.Tool
+            ? _read.Tools.Where(tool => tool.Uuid == target.Uuid).Select(tool => (tool.Name, tool.ShortcutKey)).FirstOrDefault()
+            : _groups.Where(group => group.Uuid == target.Uuid).Select(group => (group.Name, group.ShortcutKey)).FirstOrDefault();
+        if (found.Name is null)
+        {
+            return null;
+        }
+
+        var key = found.ShortcutKey;
+        var name = KeyValueTable.NameOf(key);
+        var virtualKey = KeyValueTable.VirtualKeyOf(key);
+        // 같은 키를 여러 항목이 가지면 누를 때마다 번갈아 선택되어 어느 쪽으로 바뀔지 알 수 없다
+        var problem = key == 0 ? Ui.Get("switch.problem.noKey")
+            : virtualKey is null ? Ui.Format("switch.problem.unknownKey", name)
+            : _sharedKeys.Contains(key) ? Ui.Format("switch.problem.overlap", name)
+            : _menuKeys?.Contains(name) == true ? Ui.Format("switch.problem.menuOverlap", name)
+            : "";
+        var keys = problem == "" && virtualKey is { } value
+            ? new KeySequence(found.Name, [value]) { LinkType = target.TypeName, TargetUuid = target.Uuid }
+            : null;
+        return new SwitchResult(target, found.Name, key != 0, keys, problem);
+    }
+
     /// <param name="targetUuid">고르려는 서브툴의 고유 ID.</param>
     public SequenceResult Build(string targetUuid)
     {
@@ -108,6 +137,10 @@ internal sealed class KeySequenceBuilder
         var moves = forward <= backward
             ? Enumerable.Repeat(KeySequence.Period, forward)
             : Enumerable.Repeat(KeySequence.Comma, backward);
-        return new KeySequence(subTools[target].Name, [start.Key.VirtualKey, .. moves]);
+        return new KeySequence(subTools[target].Name, [start.Key.VirtualKey, .. moves])
+        {
+            LinkType = "subTool",
+            TargetUuid = subTools[target].Uuid,
+        };
     }
 }

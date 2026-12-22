@@ -66,7 +66,7 @@ internal sealed class SlotListViewModel : INotifyPropertyChanged
 
     public IReadOnlyList<SlotRow> Slots { get; }
 
-    /// <summary>서브툴 대신 글자로 적은 키 조합을 연결한다.</summary>
+    /// <summary>서브툴이나 도구·그룹 대신 글자로 적은 키 조합을 연결한다.</summary>
     public bool UsesCombination
     {
         get => _usesCombination;
@@ -87,7 +87,7 @@ internal sealed class SlotListViewModel : INotifyPropertyChanged
         }
     }
 
-    /// <summary>슬롯의 "연결"을 누르면 쓸 서브툴이나 키 조합이 정해졌는지.</summary>
+    /// <summary>슬롯의 "연결"을 누르면 쓸 서브툴, 도구·그룹, 키 조합이 정해졌는지.</summary>
     public bool CanLink => FindLink().Link is not null;
 
     /// <summary>연결할 수 없는 이유나 방법.</summary>
@@ -100,7 +100,7 @@ internal sealed class SlotListViewModel : INotifyPropertyChanged
         NotifyAll();
     }
 
-    /// <summary>고른 서브툴이나 적은 키 조합을 슬롯에 연결한다. 다음 슬롯 키 입력부터 쓴다(FR-004).</summary>
+    /// <summary>고른 서브툴, 도구·그룹이나 적은 키 조합을 슬롯에 연결한다. 다음 슬롯 키 입력부터 쓴다(FR-004).</summary>
     public void LinkSelected(SlotRow slot)
     {
         if (FindLink().Link is not { } link)
@@ -109,7 +109,7 @@ internal sealed class SlotListViewModel : INotifyPropertyChanged
         }
 
         // 이미 같은 것에 연결했으면 사용자가 정한 표시 이름을 지키도록 그대로 둔다
-        if ((link.SubToolUuid, link.Combination) != (slot.Link?.SubToolUuid, slot.Link?.Combination))
+        if ((link.SubToolUuid, link.Combination, link.Switch) != (slot.Link?.SubToolUuid, slot.Link?.Combination, slot.Link?.Switch))
         {
             ChangeLink(slot, link);
         }
@@ -165,6 +165,10 @@ internal sealed class SlotListViewModel : INotifyPropertyChanged
         var link = saved switch
         {
             { Type: SlotLinkSettings.SubToolType, SubtoolUuid: not "" } => SlotLink.Create(saved.SubtoolUuid, saved.SubtoolName),
+            { Type: SlotLinkSettings.ToolType, SubtoolUuid: not "" } =>
+                SlotLink.Create(new SwitchTarget(SwitchKind.Tool, saved.SubtoolUuid), saved.SubtoolName),
+            { Type: SlotLinkSettings.GroupType, SubtoolUuid: not "" } =>
+                SlotLink.Create(new SwitchTarget(SwitchKind.Group, saved.SubtoolUuid), saved.SubtoolName),
             { Type: SlotLinkSettings.KeysType } when KeyCombination.Parse(saved.Keys, out _) is { } keys => SlotLink.Create(keys),
             _ => null,
         };
@@ -173,10 +177,16 @@ internal sealed class SlotListViewModel : INotifyPropertyChanged
 
     private static SlotLinkSettings ToSettings(SlotLink link) => new()
     {
-        Type = link.Combination is null ? SlotLinkSettings.SubToolType : SlotLinkSettings.KeysType,
+        Type = link switch
+        {
+            { Switch.Kind: SwitchKind.Tool } => SlotLinkSettings.ToolType,
+            { Switch.Kind: SwitchKind.Group } => SlotLinkSettings.GroupType,
+            { Combination: not null } => SlotLinkSettings.KeysType,
+            _ => SlotLinkSettings.SubToolType,
+        },
         Label = link.Label,
         Description = link.Description,
-        SubtoolUuid = link.SubToolUuid ?? "",
+        SubtoolUuid = link.TargetUuid ?? "",
         SubtoolName = link.Combination is null ? link.Name : "",
         Keys = link.Combination?.Text ?? "",
     };
@@ -202,13 +212,23 @@ internal sealed class SlotListViewModel : INotifyPropertyChanged
                 (SlotLink.Create(uuid, _selected.Name), Ui.Format("link.guide.needsBaseKey", _selected.Name)),
             { SubToolUuid: not null } =>
                 (null, Ui.Format("link.guide.noBaseKey", _selected.Name, _selected.Detail)),
+            { Switch: { } target } when _builder?.BuildSwitch(target) is { } result => FindSwitchLink(result),
             _ => (null, Ui.Get("link.guide.pickSubTool")),
         };
     }
 
+    private (SlotLink? Link, string Guide) FindSwitchLink(SwitchResult result)
+    {
+        var name = result.Target.DisplayName(result.Name);
+        return result.Keys is not { } keys ? (null, Ui.Format("link.guide.noBaseKey", name, result.Problem))
+            : FindSlotUsing(keys.VirtualKeys[0]) is { } used ? (null, DescribeLoop(used))
+            : (SlotLink.Create(result.Target, result.Name), Ui.Format("link.guide.switch", name, keys.KeysText, result.Target.Notice));
+    }
+
     /// <summary>이 키를 보내면 앱이 다시 받게 되는 슬롯. 수정키가 있으면 슬롯 키로 받지 않는다.</summary>
-    private SlotRow? FindSlotUsing(KeyCombination keys) =>
-        keys.HasModifier ? null : Slots.FirstOrDefault(slot => slot.VirtualKey == keys.VirtualKey);
+    private SlotRow? FindSlotUsing(KeyCombination keys) => keys.HasModifier ? null : FindSlotUsing(keys.VirtualKey);
+
+    private SlotRow? FindSlotUsing(int virtualKey) => Slots.FirstOrDefault(slot => slot.VirtualKey == virtualKey);
 
     private static string DescribeLoop(SlotRow slot) => Ui.Format("link.problem.loop", slot.Title);
 
@@ -218,7 +238,15 @@ internal sealed class SlotListViewModel : INotifyPropertyChanged
         Resolve(slot, link);
         if (slot.Link != before)
         {
-            _log.Write("link", new { slot = slot.Number, before = before?.Name, after = slot.Link?.Name, by = "user" });
+            _log.Write("link", new
+            {
+                slot = slot.Number,
+                before = before?.Name,
+                after = slot.Link?.Name,
+                type = slot.Link?.TypeName,
+                uuid = slot.Link?.TargetUuid,
+                by = "user",
+            });
             Changed?.Invoke(this, EventArgs.Empty);
         }
     }
@@ -238,6 +266,10 @@ internal sealed class SlotListViewModel : INotifyPropertyChanged
         {
             slot.SetLink(link, null, Ui.Get("link.problem.notRead"));
         }
+        else if (link.Switch is { } target)
+        {
+            ResolveSwitch(slot, link, _builder.BuildSwitch(target));
+        }
         else if (_builder.Find(link.SubToolUuid!) is not { } subTool)
         {
             // 잠시 숨긴 서브툴일 수 있으므로 연결을 지우지 않는다
@@ -255,6 +287,23 @@ internal sealed class SlotListViewModel : INotifyPropertyChanged
                 };
             slot.SetLink(link.WithName(subTool.Name), result.Keys, problem);
         }
+    }
+
+    /// <param name="result">목록에 그 도구나 그룹이 없으면 null.</param>
+    private void ResolveSwitch(SlotRow slot, SlotLink link, SwitchResult? result)
+    {
+        if (result is null)
+        {
+            // 잠시 지웠다 되돌릴 수 있으므로 연결을 지우지 않는다
+            slot.SetLink(link, null, Ui.Get("link.problem.switchMissing"));
+            return;
+        }
+
+        var used = result.Keys is { } keys ? FindSlotUsing(keys.VirtualKeys[0]) : null;
+        var problem = result.Problem != "" ? Ui.Format("link.problem.cannotSwitch", result.Problem)
+            : used is null ? ""
+            : DescribeLoop(used);
+        slot.SetLink(link.WithName(result.Name), problem == "" ? result.Keys : null, problem);
     }
 
     private void CheckShortcuts()
@@ -278,10 +327,15 @@ internal sealed class SlotListViewModel : INotifyPropertyChanged
         var name = SlotKeyRules.NameOf(virtualKey);
         return Slots.FirstOrDefault(other => other != slot && other.VirtualKey == virtualKey) is { } used
             ? Ui.Format("slotKey.problem.usedBySlot", name, used.Title)
-            : Slots.FirstOrDefault(other => other.Link?.Combination is { HasModifier: false } keys && keys.VirtualKey == virtualKey) is { } linked
+            : Slots.FirstOrDefault(other => SendsAlone(other, virtualKey)) is { } linked
                 ? Ui.Format("slotKey.problem.linkedKey", name, linked.Title)
                 : null;
     }
+
+    /// <summary>이 슬롯이 조합키 없이 이 키 하나를 보내는지. 그 키를 슬롯 키로 받으면 보낸 키를 다시 받는다.</summary>
+    private static bool SendsAlone(SlotRow slot, int virtualKey) =>
+        slot.Link?.Combination is { HasModifier: false } keys ? keys.VirtualKey == virtualKey
+        : slot.Link?.Switch is not null && slot.Keys?.VirtualKeys is [var key] && key == virtualKey;
 
     // 이름이 비어 있으면 모든 속성이 바뀐 것으로 본다
     private void NotifyAll() => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(string.Empty));

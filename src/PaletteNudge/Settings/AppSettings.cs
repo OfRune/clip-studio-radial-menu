@@ -40,6 +40,8 @@ internal sealed record SlotLinkSettings
 {
     public const string SubToolType = "subtool";
     public const string KeysType = "keys";
+    public const string ToolType = "tool";
+    public const string GroupType = "group";
 
     /// <summary>연결 방법.</summary>
     public string Type { get; init; } = SubToolType;
@@ -50,10 +52,10 @@ internal sealed record SlotLinkSettings
     /// <summary>연결에 대한 설명. 비어 있어도 된다.</summary>
     public string Description { get; init; } = "";
 
-    /// <summary>연결한 서브툴의 고유 ID.</summary>
+    /// <summary>연결한 서브툴의 고유 ID. 도구·그룹으로 바꾸기(tool, group)이면 그 도구나 그룹의 고유 ID.</summary>
     public string SubtoolUuid { get; init; } = "";
 
-    /// <summary>CSP의 서브툴 이름. CSP에서 바뀌면 따라 바뀐다.</summary>
+    /// <summary>CSP의 서브툴 이름(도구·그룹이면 그 이름). CSP에서 바뀌면 따라 바뀐다.</summary>
     public string SubtoolName { get; init; } = "";
 
     /// <summary>보낼 키 조합. 예: Ctrl+F13. 서브툴이면 빈 문자열.</summary>

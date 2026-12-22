@@ -30,6 +30,20 @@ internal static class KeyValueTable
 
     private static readonly Dictionary<int, BaseKey> ByCspValue = BaseKeys.ToDictionary(key => key.CspValue);
 
+    /// <summary>
+    /// 도구나 그룹의 단축키를 보낼 때 쓰는 Windows 가상 키 코드(FR-052). 값을 확인한 키(A~Z, 1~9, F1~F24, /)만 돌려주고,
+    /// 추정인 0과 모르는 값은 null이다.
+    /// </summary>
+    public static ushort? VirtualKeyOf(int cspValue) => cspValue switch
+    {
+        >= 1 and <= 26 => (ushort)('A' + cspValue - 1),
+        >= 28 and <= 36 => (ushort)('1' + cspValue - 28),
+        >= 37 and <= 60 => (ushort)(0x70 + cspValue - 37),
+        // US와 한국어 키보드의 / 키(VK_OEM_2)
+        90 => 0xBF,
+        _ => null,
+    };
+
     /// <summary>기준 키가 아니면 null.</summary>
     public static BaseKey? FindBaseKey(int cspValue) => ByCspValue.GetValueOrDefault(cspValue);
 

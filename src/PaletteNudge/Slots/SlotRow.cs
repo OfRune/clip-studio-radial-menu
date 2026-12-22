@@ -86,8 +86,8 @@ internal sealed class SlotRow(int number, int? virtualKey, SlotLink? link, Func<
     public string LinkText =>
         Link is null ? Ui.Get("slot.noLink")
         : Link.Combination is not null ? Ui.Format("slot.linkedKeys", Link.Name)
-        : Keys is null ? Link.Name
-        : $"{Link.Name}  ({Keys.KeysText})";
+        : (Link.Switch?.DisplayName(Link.Name) ?? Link.Name) is var name && Keys is null ? name
+        : $"{name}  ({Keys.KeysText})";
 
     public string LinkButtonName => Ui.Format("slot.linkName", number);
 

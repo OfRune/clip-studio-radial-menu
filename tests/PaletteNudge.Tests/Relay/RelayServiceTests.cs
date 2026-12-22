@@ -8,7 +8,7 @@ public sealed class RelayServiceTests : IDisposable
 {
     private const ushort F13 = 0x7C;
 
-    private static readonly KeySequence Keys = new("둥근 펜", [F13, KeySequence.Period, KeySequence.Period]);
+    private static readonly KeySequence Keys = new("둥근 펜", [F13, KeySequence.Period, KeySequence.Period]) { LinkType = "subTool", TargetUuid = "R" };
 
     private readonly string _root = Directory.CreateTempSubdirectory("paletteNudge-test-").FullName;
     private readonly LogService _log;
@@ -54,7 +54,7 @@ public sealed class RelayServiceTests : IDisposable
         Assert.Empty(_delays);
         var log = Assert.Single(ReadLog());
         Assert.Contains("\"kind\":\"relay\"", log);
-        Assert.Contains("\"source\":\"test\",\"target\":\"둥근 펜\",\"keys\":[124,190,190],\"gapMs\":0,\"ms\":", log);
+        Assert.Contains("\"source\":\"test\",\"target\":\"둥근 펜\",\"type\":\"subTool\",\"uuid\":\"R\",\"keys\":[124,190,190],\"gapMs\":0,\"ms\":", log);
     }
 
     [Fact]

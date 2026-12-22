@@ -1,17 +1,33 @@
+using PaletteNudge.Tools;
+
 namespace PaletteNudge.Slots;
 
-/// <summary>슬롯에 연결한 서브툴이나 키 조합(FR-003). 서브툴은 고유 ID로 찾고 이름은 화면에만 쓴다(FR-027).</summary>
-/// <param name="SubToolUuid">서브툴의 고유 ID. 키 조합이면 null.</param>
-/// <param name="Combination">보낼 키 조합. 서브툴이면 null.</param>
-/// <param name="Name">CSP의 서브툴 이름이나 키 조합을 적은 글자.</param>
+/// <summary>
+/// 슬롯에 연결한 서브툴, 도구·그룹, 키 조합(FR-003, FR-052). 서브툴과 도구·그룹은 고유 ID로 찾고 이름은 화면에만 쓴다(FR-027).
+/// </summary>
+/// <param name="SubToolUuid">서브툴의 고유 ID. 서브툴이 아니면 null.</param>
+/// <param name="Combination">보낼 키 조합. 키 조합이 아니면 null.</param>
+/// <param name="Name">CSP의 서브툴, 도구, 그룹 이름이나 키 조합을 적은 글자.</param>
 /// <param name="Label">사용자가 정하는 표시 이름. 1~20자.</param>
 /// <param name="Description">연결에 대한 설명. 입력하는 화면은 없고 저장된 값을 지킨다.</param>
 internal sealed record SlotLink(string? SubToolUuid, KeyCombination? Combination, string Name, string Label, string Description)
 {
     public const int MaxLabelLength = 20;
 
+    /// <summary>도구·그룹으로 바꾸기 연결의 대상. 아니면 null.</summary>
+    public SwitchTarget? Switch { get; init; }
+
+    /// <summary>로그에 남길 연결 종류.</summary>
+    public string TypeName => Switch?.TypeName ?? (Combination is null ? "subTool" : "keys");
+
+    /// <summary>로그에 남길 서브툴, 도구, 그룹의 고유 ID. 키 조합이면 null.</summary>
+    public string? TargetUuid => Switch?.Uuid ?? SubToolUuid;
+
     /// <summary>표시 이름을 서브툴 이름으로 정한 새 연결.</summary>
     public static SlotLink Create(string subToolUuid, string name) => new(subToolUuid, null, name, LabelFrom(name), "");
+
+    public static SlotLink Create(SwitchTarget target, string name) =>
+        new(null, null, name, LabelFrom(name), "") { Switch = target };
 
     public static SlotLink Create(KeyCombination combination) =>
         new(null, combination, combination.Text, LabelFrom(combination.Text), "");
