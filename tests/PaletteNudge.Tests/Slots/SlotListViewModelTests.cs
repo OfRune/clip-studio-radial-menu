@@ -51,7 +51,7 @@ public sealed class SlotListViewModelTests : IDisposable
         slot.StartCapture();
 
         slot.Press(F10, hasModifier: false);
-        Assert.Contains("F10", slot.ProblemText);
+        Assert.Contains("F9~F12", slot.ProblemText);
         slot.Press(F6, hasModifier: true);
         Assert.Contains("키 하나만", slot.ProblemText);
         Assert.Equal((true, F5), (slot.IsCapturing, slot.VirtualKey));
@@ -109,7 +109,7 @@ public sealed class SlotListViewModelTests : IDisposable
         Assert.True(slot.HandleKey(Key.Enter, hasModifier: false, isRepeat: true));
         Assert.Equal("", slot.ProblemText);
         Assert.True(slot.HandleKey(Key.F10, hasModifier: false, isRepeat: false));
-        Assert.Contains("F10", slot.ProblemText);
+        Assert.Contains("F9~F12", slot.ProblemText);
         Assert.True(slot.HandleKey(Key.Escape, hasModifier: false, isRepeat: false));
         Assert.False(slot.IsCapturing);
 

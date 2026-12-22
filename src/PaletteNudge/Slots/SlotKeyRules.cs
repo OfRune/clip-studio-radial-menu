@@ -10,9 +10,8 @@ internal static class SlotKeyRules
     {
         // 1~6은 마우스 버튼이다
         <= 0x06 or > 0xFE => Ui.Get("slotKey.reject.unknown"),
-        0x78 or 0x7A => Ui.Get("slotKey.reject.baseKey"),
-        0x79 => Ui.Get("slotKey.reject.f10"),
-        0x7B => Ui.Get("slotKey.reject.f12"),
+        // F10, F12는 Windows가 쓰는 키이기도 하지만, 사용자에게는 앱이 보내는 키라는 이유 하나만 알린다
+        >= 0x78 and <= 0x7B => Ui.Get("slotKey.reject.baseKey"),
         >= 0x7C and <= 0x87 => Ui.Get("slotKey.reject.f13to24"),
         0xBC or 0xBE => Ui.Get("slotKey.reject.commaPeriod"),
         >= 0x10 and <= 0x12 or >= 0xA0 and <= 0xA5 or 0x5B or 0x5C => Ui.Get("slotKey.reject.modifier"),
