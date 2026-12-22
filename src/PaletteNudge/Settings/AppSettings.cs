@@ -22,6 +22,9 @@ internal sealed record AppSettings
     /// </summary>
     public bool SlotKeyDefaultsApplied { get; init; }
 
+    /// <summary>기본 프리셋 3개를 넣을지 판단했는지. 사용자가 지운 기본 프리셋을 다시 넣지 않는다.</summary>
+    public bool PresetDefaultsApplied { get; init; }
+
     /// <summary>슬롯 1~8에 지정한 값. 빠진 슬롯은 비어 있는 것으로 본다(FR-001).</summary>
     public IReadOnlyList<SlotSettings> Slots { get; init; } = [];
 

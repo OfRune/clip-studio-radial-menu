@@ -38,6 +38,9 @@ public partial class MainWindow : Window
     private readonly SlotListViewModel _slots;
     private readonly FeatureDb _featureDb;
     private readonly PresetListViewModel _presets;
+
+    /// <summary>트레이 메뉴의 프리셋 목록이 쓴다.</summary>
+    internal PresetListViewModel Presets => _presets;
     private readonly FeatureListViewModel _featureList;
 
     private readonly SettingsStore _settings;
@@ -74,13 +77,14 @@ public partial class MainWindow : Window
         CspArea.ToolInfoArea.DataContext = toolList;
         CspArea.BaseKeyArea.DataContext = new BaseKeyStatusViewModel(_tools);
         CspArea.ReloadToolsRequested += async (_, _) => await _tools.ReloadAsync();
-        var withDefaults = SlotKeyDefaults.Apply(settings.Current);
-        _slots = new SlotListViewModel(withDefaults.Slots, log);
         _featureDb = FeatureDb.Load(Path.Combine(AppContext.BaseDirectory, FeatureDb.FileName));
         if (_featureDb.Problem != "")
         {
             _log.Write("error", new { call = "FeatureDb.Load", type = _featureDb.Problem });
         }
+
+        var withDefaults = PresetDefaults.Apply(SlotKeyDefaults.Apply(settings.Current), _featureDb);
+        _slots = new SlotListViewModel(withDefaults.Slots, log);
 
         var featureKeys = FeatureKeys.ForWindows(null);
         _featureList = new FeatureListViewModel(_featureDb, featureKeys);
@@ -88,7 +92,8 @@ public partial class MainWindow : Window
         _slots.UseTester(new SlotTester(TestSender.ForWindows(_relay), CspProcess.IsRunning, CspProcess.BringForward));
         _slots.Changed += (_, _) => SaveSettings(_settings.Current with { Slots = _slots.ToSettings() });
         SlotArea.DataContext = _slots;
-        _presets = new PresetListViewModel(settings.Current.Presets, settings.Current.ActivePreset, _slots, message => _notices.Confirm(this, message));
+        // 트레이 메뉴에서 적용할 때는 설정 창이 숨어 있을 수 있어 주인 창 없이 묻는다
+        _presets = new PresetListViewModel(withDefaults.Presets, withDefaults.ActivePreset, _slots, message => _notices.Confirm(IsVisible ? this : null, message));
         _presets.Changed += (_, _) => SaveSettings(_settings.Current with { Presets = _presets.Saved, ActivePreset = _presets.ActiveName });
         PresetArea.DataContext = _presets;
         SlotArea.PickRequested += slot => OpenPicker(new ToolPickerWindow(_slots, slot, toolList));

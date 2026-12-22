@@ -44,7 +44,7 @@ public partial class App : Application
     internal static (MainWindow Window, TrayHost Tray) OpenShell(SettingsStore settings, ILog log, LogService? logFiles, Action shutdown)
     {
         var window = new MainWindow(settings, log, logFiles) { HidesOnClose = true };
-        var tray = new TrayHost(window.TrayStatus, window.BringToFront, () =>
+        var tray = new TrayHost(window.TrayStatus, window.Presets, window.BringToFront, () =>
         {
             window.Exit();
             shutdown();
