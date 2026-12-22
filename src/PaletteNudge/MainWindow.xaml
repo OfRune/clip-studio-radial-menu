@@ -34,7 +34,7 @@
                 <TabItem Header="{s:Ui main.tab.overlay}" Padding="12,6">
                     <TextBlock Margin="8,4" Text="{s:Ui main.areaPending}" />
                 </TabItem>
-                <TabItem Header="{s:Ui main.tab.csp}" Padding="12,6">
+                <TabItem x:Name="CspPage" Header="{s:Ui main.tab.csp}" Padding="12,6">
                     <ScrollViewer Focusable="False" VerticalScrollBarVisibility="Auto">
                         <views:CspConnectionView x:Name="CspArea" />
                     </ScrollViewer>

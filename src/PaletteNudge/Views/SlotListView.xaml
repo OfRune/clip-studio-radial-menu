@@ -1,9 +1,11 @@
 <UserControl x:Class="PaletteNudge.Views.SlotListView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:s="clr-namespace:PaletteNudge.Strings">
+             xmlns:s="clr-namespace:PaletteNudge.Strings"
+             xmlns:views="clr-namespace:PaletteNudge.Views">
     <UserControl.Resources>
         <BooleanToVisibilityConverter x:Key="BoolToVisibility" />
+        <views:VisibleWhenTextConverter x:Key="VisibleWhenText" />
         <Style x:Key="HiddenWhenEmpty" TargetType="TextBlock">
             <Style.Triggers>
                 <Trigger Property="Text" Value="">
@@ -13,6 +15,35 @@
         </Style>
     </UserControl.Resources>
     <StackPanel Margin="16">
+        <!-- 다음에 할 일을 알리는 안내(FR-044). 안내가 없으면 버튼과 함께 숨긴다 -->
+        <DockPanel Margin="0,0,0,12" Visibility="{Binding CspNoticeText, Converter={StaticResource VisibleWhenText}}">
+            <Button x:Name="GoToCspButton"
+                    Margin="12,0,0,0"
+                    Padding="10,4"
+                    VerticalAlignment="Center"
+                    Click="OnGoToCspClick"
+                    Content="{s:Ui slots.goToCsp}"
+                    DockPanel.Dock="Right" />
+            <TextBlock VerticalAlignment="Center"
+                       AutomationProperties.LiveSetting="Polite"
+                       Foreground="#B00020"
+                       Text="{Binding CspNoticeText}"
+                       TextWrapping="Wrap" />
+        </DockPanel>
+        <DockPanel Margin="0,0,0,12" Visibility="{Binding ToolsNoticeText, Converter={StaticResource VisibleWhenText}}">
+            <Button x:Name="ReloadToolsButton"
+                    Margin="12,0,0,0"
+                    Padding="10,4"
+                    VerticalAlignment="Center"
+                    Click="OnReloadToolsClick"
+                    Content="{s:Ui tools.reload}"
+                    DockPanel.Dock="Right" />
+            <TextBlock VerticalAlignment="Center"
+                       AutomationProperties.LiveSetting="Polite"
+                       Foreground="#B00020"
+                       Text="{Binding ToolsNoticeText}"
+                       TextWrapping="Wrap" />
+        </DockPanel>
         <!-- 퀵슬롯 키(ui-ux FR-036)는 원형 퀵슬롯(M7)을 만들 때 채운다. 그때까지 자리만 둔다 -->
         <StackPanel Orientation="Horizontal">
             <TextBlock VerticalAlignment="Center" Text="{s:Ui slots.quickSlotKey}" />
@@ -101,7 +132,8 @@
                                     VerticalAlignment="Center"
                                     AutomationProperties.Name="{Binding PickButtonName}"
                                     Click="OnPickClick"
-                                    Content="{s:Ui slot.pick}" />
+                                    Content="{s:Ui slot.pick}"
+                                    IsEnabled="{Binding DataContext.CanOpenPicker, RelativeSource={RelativeSource AncestorType=ItemsControl}}" />
                             <!-- 키 조합 입력칸을 지우는 M4 ⑤까지, 키 조합을 고른 동안만 보인다 -->
                             <Button Margin="8,0,0,0"
                                     Padding="10,2"
@@ -136,6 +168,9 @@
                                      Text="{Binding Label, UpdateSourceTrigger=LostFocus}" />
                             <StackPanel Margin="12,0,0,0" VerticalAlignment="Center">
                                 <TextBlock Text="{Binding LinkText}" TextWrapping="Wrap" />
+                                <TextBlock Style="{StaticResource HiddenWhenEmpty}"
+                                           Text="{Binding HintText}"
+                                           TextWrapping="Wrap" />
                                 <TextBlock Style="{StaticResource HiddenWhenEmpty}"
                                            Text="{Binding LinkNoticeText}"
                                            TextWrapping="Wrap" />

@@ -22,6 +22,7 @@ internal sealed class SlotListViewModel : INotifyPropertyChanged
     /// <summary>CSP 단축키와의 겹침 확인. 아직 읽지 못했으면 null.</summary>
     private ShortcutConflictChecker? _checker;
     private SlotTester? _tester;
+    private bool _isCspMissing;
 
     public SlotListViewModel(IReadOnlyList<SlotSettings?> saved, ILog log)
     {
@@ -39,6 +40,7 @@ internal sealed class SlotListViewModel : INotifyPropertyChanged
 
         Slots = rows;
         CheckShortcuts();
+        UpdateEmptyHint();
         foreach (var row in rows)
         {
             row.KeyChanged += (_, _) =>
@@ -99,6 +101,25 @@ internal sealed class SlotListViewModel : INotifyPropertyChanged
 
     /// <summary>서브툴 고르기 목록에서 고른 줄의 키 순서나, 연결할 수 없는 이유.</summary>
     public string PickGuideText => FindPickLink().Guide;
+
+    /// <summary>CSP를 찾지 못했을 때 슬롯 영역 위에 보일 안내(FR-044). 찾았거나 찾는 중이면 빈 문자열.</summary>
+    public string CspNoticeText => _isCspMissing ? Ui.Get("slots.cspMissing") : "";
+
+    /// <summary>도구 정보를 읽지 못해 서브툴을 고를 수 없을 때 보일 안내(FR-044). CSP를 찾지 못했으면 그 안내만 보인다.</summary>
+    public string ToolsNoticeText => !_isCspMissing && _builder is null ? Ui.Get("slots.toolsNotRead") : "";
+
+    /// <summary>도구 정보를 읽어서 서브툴 고르기 목록을 열 수 있는지.</summary>
+    public bool CanOpenPicker => _builder is not null;
+
+    /// <summary>CSP를 찾았는지 알린다. 찾는 중에는 찾지 못한 것으로 보지 않는다.</summary>
+    public void UseCspMissing(bool isMissing)
+    {
+        if (isMissing != _isCspMissing)
+        {
+            _isCspMissing = isMissing;
+            NotifyAll();
+        }
+    }
 
     /// <summary>서브툴 고르기 목록에서 고른 줄이 바뀌었다. 목록을 닫으면 null.</summary>
     public void Select(ToolTreeItem? item)
@@ -175,6 +196,8 @@ internal sealed class SlotListViewModel : INotifyPropertyChanged
         {
             Changed?.Invoke(this, EventArgs.Empty);
         }
+
+        NotifyAll();
     }
 
     /// <summary>다시 읽은 CSP 단축키로 지정된 슬롯 키가 겹치는지 다시 확인한다. 겹쳐도 막거나 지우지 않고 알린다(FR-002).</summary>
@@ -292,9 +315,14 @@ internal sealed class SlotListViewModel : INotifyPropertyChanged
                 shared = slot.Keys?.Shared,
                 by = "user",
             });
+            UpdateEmptyHint();
             Changed?.Invoke(this, EventArgs.Empty);
         }
     }
+
+    /// <summary>슬롯이 모두 비어 있으면 첫 줄에 연결하라는 안내를 보인다(FR-044).</summary>
+    private void UpdateEmptyHint() =>
+        Slots[0].SetHint(Slots.All(slot => slot.Link is null) ? Ui.Get("slots.emptyHint") : "");
 
     private void Resolve(SlotRow slot, SlotLink? link)
     {
