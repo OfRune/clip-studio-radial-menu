@@ -6,6 +6,7 @@
         Height="620"
         PreviewKeyDown="OnPreviewKeyDown"
         ShowInTaskbar="False"
+        Style="{DynamicResource AppWindow}"
         WindowStartupLocation="CenterOwner">
     <DockPanel Margin="16">
         <DockPanel Margin="0,0,0,8" DockPanel.Dock="Top">
@@ -86,8 +87,8 @@
                                 </Style>
                             </TextBlock.Style>
                         </TextBlock>
-                        <TextBlock Foreground="#555555" Text="{Binding Detail}" TextWrapping="Wrap" />
-                        <TextBlock Foreground="#555555" Text="{Binding Description}" TextWrapping="Wrap" />
+                        <TextBlock Foreground="{DynamicResource TextFillColorSecondaryBrush}" Text="{Binding Detail}" TextWrapping="Wrap" />
+                        <TextBlock Foreground="{DynamicResource TextFillColorSecondaryBrush}" Text="{Binding Description}" TextWrapping="Wrap" />
                     </StackPanel>
                 </DataTemplate>
             </ListBox.ItemTemplate>

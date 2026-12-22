@@ -25,7 +25,7 @@
                     DockPanel.Dock="Right" />
             <TextBlock VerticalAlignment="Center"
                        AutomationProperties.LiveSetting="Polite"
-                       Foreground="#B00020"
+                       Foreground="{DynamicResource SystemFillColorCriticalBrush}"
                        Text="{Binding CspNoticeText}"
                        TextWrapping="Wrap" />
         </DockPanel>
@@ -39,7 +39,7 @@
                     DockPanel.Dock="Right" />
             <TextBlock VerticalAlignment="Center"
                        AutomationProperties.LiveSetting="Polite"
-                       Foreground="#B00020"
+                       Foreground="{DynamicResource SystemFillColorCriticalBrush}"
                        Text="{Binding ToolsNoticeText}"
                        TextWrapping="Wrap" />
         </DockPanel>
@@ -47,6 +47,7 @@
         <StackPanel Orientation="Horizontal">
             <TextBlock VerticalAlignment="Center" Text="{s:Ui slots.quickSlotKey}" />
             <Button Width="120"
+                    MinHeight="30"
                     Margin="12,0,0,0"
                     Padding="10,4"
                     AutomationProperties.Name="{s:Ui slots.quickSlotKey}"
@@ -66,10 +67,12 @@
                         <Grid.RowDefinitions>
                             <RowDefinition Height="Auto" />
                             <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
                         </Grid.RowDefinitions>
                         <TextBlock VerticalAlignment="Center" Text="{Binding Title}" />
                         <Button Grid.Column="1"
                                 Padding="10,4"
+                                HorizontalAlignment="Stretch"
                                 AutomationProperties.Name="{Binding KeyInputName}"
                                 Click="OnSlotKeyClick"
                                 Content="{Binding KeyText}"
@@ -79,7 +82,7 @@
                                 <Style BasedOn="{StaticResource {x:Type Button}}" TargetType="Button">
                                     <Style.Triggers>
                                         <DataTrigger Binding="{Binding HasProblem}" Value="True">
-                                            <Setter Property="BorderBrush" Value="#B00020" />
+                                            <Setter Property="BorderBrush" Value="{DynamicResource SystemFillColorCriticalBrush}" />
                                             <Setter Property="BorderThickness" Value="2" />
                                         </DataTrigger>
                                     </Style.Triggers>
@@ -95,7 +98,7 @@
                                 IsEnabled="{Binding CanClear}" />
                         <StackPanel Grid.Column="3" Margin="12,0,0,0" VerticalAlignment="Center">
                             <TextBlock AutomationProperties.LiveSetting="Polite"
-                                       Foreground="#B00020"
+                                       Foreground="{DynamicResource SystemFillColorCriticalBrush}"
                                        Style="{StaticResource HiddenWhenEmpty}"
                                        Text="{Binding ProblemText}"
                                        TextWrapping="Wrap" />
@@ -140,24 +143,28 @@
                                      IsEnabled="{Binding CanUnlink}"
                                      MaxLength="20"
                                      Text="{Binding Label, UpdateSourceTrigger=LostFocus}" />
-                            <StackPanel Margin="12,0,0,0" VerticalAlignment="Center">
-                                <TextBlock Text="{Binding LinkText}" TextWrapping="Wrap" />
-                                <TextBlock Style="{StaticResource HiddenWhenEmpty}"
-                                           Text="{Binding HintText}"
-                                           TextWrapping="Wrap" />
-                                <TextBlock Style="{StaticResource HiddenWhenEmpty}"
-                                           Text="{Binding LinkNoticeText}"
-                                           TextWrapping="Wrap" />
-                                <TextBlock Foreground="#B00020"
-                                           Style="{StaticResource HiddenWhenEmpty}"
-                                           Text="{Binding LinkProblemText}"
-                                           TextWrapping="Wrap" />
-                                <TextBlock AutomationProperties.LiveSetting="Polite"
-                                           Style="{StaticResource HiddenWhenEmpty}"
-                                           Text="{Binding TestText}"
-                                           TextWrapping="Wrap" />
-                            </StackPanel>
                         </DockPanel>
+                        <!-- 연결 상태와 안내는 버튼 줄 아래에 창 너비만큼 보인다. 버튼 줄에 두면 남는 너비가 없어 글자마다 줄이 바뀐다 -->
+                        <StackPanel Grid.Row="2"
+                                    Grid.Column="1"
+                                    Grid.ColumnSpan="3"
+                                    Margin="0,4,0,0">
+                            <TextBlock Text="{Binding LinkText}" TextWrapping="Wrap" />
+                            <TextBlock Style="{StaticResource HiddenWhenEmpty}"
+                                       Text="{Binding HintText}"
+                                       TextWrapping="Wrap" />
+                            <TextBlock Style="{StaticResource HiddenWhenEmpty}"
+                                       Text="{Binding LinkNoticeText}"
+                                       TextWrapping="Wrap" />
+                            <TextBlock Foreground="{DynamicResource SystemFillColorCriticalBrush}"
+                                       Style="{StaticResource HiddenWhenEmpty}"
+                                       Text="{Binding LinkProblemText}"
+                                       TextWrapping="Wrap" />
+                            <TextBlock AutomationProperties.LiveSetting="Polite"
+                                       Style="{StaticResource HiddenWhenEmpty}"
+                                       Text="{Binding TestText}"
+                                       TextWrapping="Wrap" />
+                        </StackPanel>
                     </Grid>
                 </DataTemplate>
             </ItemsControl.ItemTemplate>

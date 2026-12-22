@@ -34,6 +34,9 @@ public partial class App : Application
             _log.Write("error", new { call = "StringTable.Load", type = Ui.Table.Problem });
         }
 
+        // 어두운 모양에 맞춰 모든 창의 제목 표시줄도 어둡게 한다(main-app 설계 6.4절)
+        EventManager.RegisterClassHandler(typeof(Window), FrameworkElement.LoadedEvent, new RoutedEventHandler((sender, _) => NativeMethods.UseDarkTitleBar((Window)sender)));
+
         // 설정 창을 닫아도 트레이에 남고, 트레이의 "종료"로만 끝낸다(FR-020)
         ShutdownMode = ShutdownMode.OnExplicitShutdown;
         (var window, _tray) = OpenShell(SettingsStore.ForCurrentUser(), _log, _log as LogService, Shutdown);
