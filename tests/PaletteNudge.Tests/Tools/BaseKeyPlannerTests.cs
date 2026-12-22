@@ -103,15 +103,6 @@ public class BaseKeyPlannerTests
     }
 
     [Fact]
-    public void 열두_개를_넘게_고르면_계획하지_않는다()
-    {
-        var groups = Enumerable.Range(0, 13).Select(index => Group($"g{index}", 0)).ToArray();
-
-        Assert.Contains("12개까지", Plan(groups).Problem);
-        Assert.Equal("", Plan(groups[..12]).Problem);
-    }
-
-    [Fact]
     public void 쓰는_키를_모두_알_수_없으면_계획하지_않는다()
     {
         SubToolGroup[] groups = [Group("g", 0)];

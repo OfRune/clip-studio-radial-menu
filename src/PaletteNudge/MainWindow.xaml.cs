@@ -311,7 +311,7 @@ public partial class MainWindow : Window
         }
     }
 
-    /// <summary>첫 실행에서 CSP를 찾고 도구를 읽으면 기준 키 지정 화면을 한 번만 연다(FR-031).</summary>
+    /// <summary>첫 실행에서 CSP를 찾고 도구를 읽으면 첫 설정 도움 화면을 한 번만 연다(FR-031).</summary>
     private void OpenSetupOnFirstRun()
     {
         if (!IsLoaded || _settings.Current.FirstRunSetupDone || FindSetupProblem() != "")
@@ -341,13 +341,14 @@ public partial class MainWindow : Window
         var setup = new BaseKeySetupViewModel(
             _tools.Result,
             _tools.MenuKeys,
+            AutoGroupTable.GroupUuids,
             () => (
                 ToolReader.Read(CspSettingsFolder.ToolFilePathIn(folder)),
                 MenuShortcutReader.Read(CspSettingsFolder.MenuShortcutPathIn(folder))),
             CspProcess.IsRunning,
             plan => writer.Apply(install, folder, plan),
             _log);
-        // 트레이에만 있는 동안에는 기준 키 지정 화면의 주인 창부터 보인다
+        // 트레이에만 있는 동안에는 첫 설정 도움 화면의 주인 창부터 보인다
         if (!IsVisible)
         {
             BringToFront();

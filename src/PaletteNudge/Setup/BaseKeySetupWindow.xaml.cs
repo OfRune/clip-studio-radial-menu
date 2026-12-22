@@ -6,7 +6,7 @@ using PaletteNudge.Notify;
 
 namespace PaletteNudge.Setup;
 
-/// <summary>기준 키를 지정하는 창(FR-046).</summary>
+/// <summary>첫 설정 도움 창: 기준 키를 지정한다(FR-046).</summary>
 public partial class BaseKeySetupWindow : Window
 {
     private static readonly TimeSpan CspCheckInterval = TimeSpan.FromSeconds(1);
@@ -42,10 +42,6 @@ public partial class BaseKeySetupWindow : Window
             Close();
         }
     }
-
-    private void OnNextClick(object sender, RoutedEventArgs e) => _setup.GoToConfirm();
-
-    private void OnBackClick(object sender, RoutedEventArgs e) => _setup.GoBackToChoose();
 
     private void OnExcludeClick(object sender, RoutedEventArgs e)
     {
