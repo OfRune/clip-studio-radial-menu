@@ -21,6 +21,9 @@ internal static class NativeMethods
     private const uint KeyEventExtendedKey = 0x0001;
     private const uint KeyEventKeyUp = 0x0002;
 
+    /// <summary>창 제목 표시줄을 어두운 모양으로 그린다(DWMWA_USE_IMMERSIVE_DARK_MODE, Windows 10 20H1 이후).</summary>
+    private const int DwmUseImmersiveDarkMode = 20;
+
     /// <summary>최소화된 창을 원래 크기로 되돌린다(SW_RESTORE).</summary>
     private const int ShowRestore = 9;
 
@@ -390,4 +393,18 @@ internal static class NativeMethods
     [DllImport("kernel32.dll", SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]
     private static extern bool CloseHandle(nint handle);
+
+    /// <summary>창의 제목 표시줄을 어둡게 그린다. 지원하지 않는 Windows에서는 그대로 둔다.</summary>
+    internal static void UseDarkTitleBar(System.Windows.Window window)
+    {
+        var handle = new System.Windows.Interop.WindowInteropHelper(window).Handle;
+        if (handle != 0)
+        {
+            var on = 1;
+            _ = DwmSetWindowAttribute(handle, DwmUseImmersiveDarkMode, ref on, sizeof(int));
+        }
+    }
+
+    [DllImport("dwmapi.dll")]
+    private static extern int DwmSetWindowAttribute(nint window, int attribute, ref int value, int size);
 }

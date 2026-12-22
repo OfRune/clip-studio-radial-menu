@@ -14,7 +14,7 @@
     <DockPanel>
         <TextBlock DockPanel.Dock="Top"
                    AutomationProperties.LiveSetting="Polite"
-                   Foreground="#B00020"
+                   Foreground="{DynamicResource SystemFillColorCriticalBrush}"
                    Text="{Binding ErrorText}"
                    TextWrapping="Wrap" />
         <DockPanel Margin="0,8,0,0" DockPanel.Dock="Top">

@@ -73,7 +73,7 @@
                 <DataTemplate>
                     <StackPanel Orientation="Horizontal">
                         <TextBlock Text="{Binding Name}" />
-                        <TextBlock Margin="12,0,0,0" Foreground="#555555" Text="{Binding State}" />
+                        <TextBlock Margin="12,0,0,0" Foreground="{DynamicResource TextFillColorSecondaryBrush}" Text="{Binding State}" />
                     </StackPanel>
                 </DataTemplate>
             </ListBox.ItemTemplate>

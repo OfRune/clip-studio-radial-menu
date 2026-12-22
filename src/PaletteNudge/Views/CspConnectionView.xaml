@@ -36,10 +36,10 @@
                         Click="OnChooseExeClick"
                         Content="{s:Ui csp.choose}"
                         IsEnabled="{Binding CanDetect}" />
-                <TextBlock Grid.Row="1" Grid.Column="1" Foreground="#B00020" Text="{Binding ExeErrorText}" TextWrapping="Wrap" />
+                <TextBlock Grid.Row="1" Grid.Column="1" Foreground="{DynamicResource SystemFillColorCriticalBrush}" Text="{Binding ExeErrorText}" TextWrapping="Wrap" />
                 <TextBlock Grid.Row="2" Grid.Column="0" Margin="0,6,0,0" Text="{s:Ui csp.version}" />
                 <TextBlock Grid.Row="2" Grid.Column="1" Margin="0,6,0,0" Text="{Binding VersionText}" TextWrapping="Wrap" />
-                <TextBlock Grid.Row="3" Grid.Column="1" Foreground="#B00020" Text="{Binding WarningText}" TextWrapping="Wrap" />
+                <TextBlock Grid.Row="3" Grid.Column="1" Foreground="{DynamicResource SystemFillColorCriticalBrush}" Text="{Binding WarningText}" TextWrapping="Wrap" />
                 <TextBlock Grid.Row="4" Grid.Column="0" Margin="0,6,0,0" Text="{s:Ui csp.settingsFolder}" />
                 <TextBlock Grid.Row="4" Grid.Column="1" Margin="0,6,0,0" Text="{Binding FolderText}" TextWrapping="Wrap" />
                 <Button Grid.Row="4"
@@ -51,8 +51,8 @@
                         Click="OnChooseFolderClick"
                         Content="{s:Ui csp.choose}"
                         IsEnabled="{Binding CanDetect}" />
-                <TextBlock Grid.Row="5" Grid.Column="1" Foreground="#B00020" Text="{Binding FolderErrorText}" TextWrapping="Wrap" />
-                <TextBlock Grid.Row="6" Grid.Column="1" Foreground="#B00020" Text="{Binding FolderWarningText}" TextWrapping="Wrap" />
+                <TextBlock Grid.Row="5" Grid.Column="1" Foreground="{DynamicResource SystemFillColorCriticalBrush}" Text="{Binding FolderErrorText}" TextWrapping="Wrap" />
+                <TextBlock Grid.Row="6" Grid.Column="1" Foreground="{DynamicResource SystemFillColorCriticalBrush}" Text="{Binding FolderWarningText}" TextWrapping="Wrap" />
                 <StackPanel Grid.Row="7"
                             Grid.Column="1"
                             Margin="0,6,0,0"
@@ -105,7 +105,7 @@
                 </StackPanel>
                 <TextBlock Margin="0,4,0,0"
                            AutomationProperties.LiveSetting="Polite"
-                           Foreground="#B00020"
+                           Foreground="{DynamicResource SystemFillColorCriticalBrush}"
                            Text="{Binding ErrorText}"
                            TextWrapping="Wrap" />
             </StackPanel>
