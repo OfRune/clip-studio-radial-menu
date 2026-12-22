@@ -126,6 +126,9 @@ preset.confirm.apply,"지금 슬롯 연결은 프리셋으로 저장되어 있�
 preset.confirm.delete,"프리셋 ""{0}""을(를) 지울까요? 슬롯 연결은 그대로 둡니다"
 preset.confirm.overwrite,"같은 이름의 프리셋 ""{0}""이(가) 있습니다. 지금 연결로 덮어쓸까요?"
 preset.count,{0}/{1}
+preset.default.finish,마무리
+preset.default.lineColor,선화·채색
+preset.default.sketch,스케치
 preset.delete,지우기
 preset.deleted,"""{0}""을(를) 지웠습니다"
 preset.empty,"저장한 프리셋이 없습니다. 이름을 적고 ""지금 연결 저장""을 누르세요"
@@ -254,6 +257,7 @@ tray.exit,종료
 tray.open,설정 열기
 tray.overlay,오버레이 켜기/끄기
 tray.preset,프리셋
+tray.presetEmpty,저장한 프리셋 없음
 tray.state.caution,PaletteNudge: CSP를 찾지 못했거나 키를 보낼 수 없음
 tray.state.normal,PaletteNudge: CSP 연결됨
 tray.state.waiting,PaletteNudge: CSP를 기다리는 중
