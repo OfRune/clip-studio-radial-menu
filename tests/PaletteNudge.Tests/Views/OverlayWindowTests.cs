@@ -1,5 +1,6 @@
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Threading;
 using PaletteNudge.Logging;
@@ -23,10 +24,30 @@ public class OverlayWindowTests
             Assert.True(NativeMethods.IsNoActivate(new WindowInteropHelper(window).Handle));
             Assert.False(window.IsActive);
             Assert.Equal((false, true), (window.ShowInTaskbar, window.Topmost));
-            Assert.Equal(8, ((ItemsControl)((System.Windows.Controls.Panel)window.Content).Children[1]).Items.Count);
+            Assert.Equal(8, window.IconList.Items.Count);
             window.Close();
         });
     }
+
+    [Fact]
+    public void 아이콘_위는_마우스를_받고_아이콘_사이_틈과_숨긴_제목_표시줄_자리는_아래로_통과한다()
+    {
+        RunOnStaThread(() =>
+        {
+            var window = Open();
+            var first = (FrameworkElement)window.IconList.ItemContainerGenerator.ContainerFromIndex(0);
+
+            Assert.NotNull(HitAt(window, first, new Point(first.ActualWidth / 2, first.ActualHeight / 2)));
+            // 아이콘은 사방 2픽셀을 띄우므로 오른쪽 끝 1픽셀은 다음 아이콘과의 틈이다
+            Assert.Null(HitAt(window, first, new Point(first.ActualWidth - 1, first.ActualHeight / 2)));
+            Assert.Null(HitAt(window, window.TitleBar, new Point(4, 4)));
+            window.Close();
+        });
+    }
+
+    // 마우스 입력과 같게 보이지 않는 요소는 빼고 찾는다
+    private static IInputElement? HitAt(Window window, UIElement element, Point point) =>
+        window.InputHitTest(element.TranslatePoint(point, window));
 
     [Fact]
     public void 우클릭_메뉴의_설정_열기와_끄기를_알린다()

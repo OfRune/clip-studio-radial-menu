@@ -4,7 +4,7 @@
         xmlns:s="clr-namespace:PaletteNudge.Strings"
         Title="{s:Ui overlay.title}"
         AllowsTransparency="True"
-        Background="Transparent"
+        Background="{x:Null}"
         Opacity="{Binding Opacity}"
         ResizeMode="NoResize"
         ShowActivated="False"
@@ -36,10 +36,11 @@
                        Foreground="#D0D0D0"
                        Text="{s:Ui overlay.title}" />
         </Border>
-        <ItemsControl Focusable="False" ItemsSource="{Binding Icons}">
+        <!-- 아이콘 사이 틈에는 배경을 두지 않아 그곳의 클릭도 CSP로 통과한다 -->
+        <ItemsControl x:Name="IconList" Focusable="False" ItemsSource="{Binding Icons}">
             <ItemsControl.ItemsPanel>
                 <ItemsPanelTemplate>
-                    <StackPanel Background="#E0202020" Orientation="Horizontal" />
+                    <StackPanel Orientation="Horizontal" />
                 </ItemsPanelTemplate>
             </ItemsControl.ItemsPanel>
             <ItemsControl.ItemTemplate>
