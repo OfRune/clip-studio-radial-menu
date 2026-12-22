@@ -22,6 +22,8 @@ public partial class SlotListView : UserControl
 
     private void OnUnlinkClick(object sender, RoutedEventArgs e) => Slots.Unlink(SlotOf(sender));
 
+    private async void OnTestClick(object sender, RoutedEventArgs e) => await Slots.TestAsync(SlotOf(sender));
+
     private void OnSlotKeyLostFocus(object sender, KeyboardFocusChangedEventArgs e) => SlotOf(sender).CancelCapture();
 
     /// <summary>키를 받는 동안에는 Enter, Alt, F10처럼 창이 쓰는 키도 슬롯 키 입력으로 다룬다(FR-041).</summary>

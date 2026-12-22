@@ -94,6 +94,19 @@ internal sealed class SlotRow(int number, int? virtualKey, SlotLink? link, Func<
 
     public string LinkButtonName => Ui.Format("slot.linkName", number);
 
+    /// <summary>시험 전송의 진행이나 결과. 시험하지 않았으면 빈 문자열.</summary>
+    public string TestText { get; private set; } = "";
+
+    /// <summary>이 슬롯을 시험하는 중인지. 시험 전송 버튼이 취소 버튼이 된다.</summary>
+    public bool IsTesting { get; private set; }
+
+    /// <summary>다른 슬롯을 시험하는 중이면 시험 전송 버튼을 누를 수 없다.</summary>
+    public bool CanTest { get; private set; } = true;
+
+    public string TestButtonText => IsTesting ? Ui.Get("slot.testCancel") : Ui.Get("slot.test");
+
+    public string TestButtonName => IsTesting ? Ui.Format("slot.testCancelName", number) : Ui.Format("slot.testName", number);
+
     public string UnlinkButtonName => Ui.Format("slot.unlinkName", number);
 
     public bool CanUnlink => Link is not null;
@@ -184,6 +197,19 @@ internal sealed class SlotRow(int number, int? virtualKey, SlotLink? link, Func<
     public void SetLink(SlotLink? link, KeySequence? keys, string problem, string notice = "")
     {
         (Link, Keys, LinkProblemText, LinkNoticeText) = (link, keys, problem, notice);
+        NotifyAll();
+    }
+
+    public void SetTestText(string text)
+    {
+        TestText = text;
+        NotifyAll();
+    }
+
+    /// <param name="testing">시험 중인 슬롯. 없으면 null.</param>
+    public void SetTesting(SlotRow? testing)
+    {
+        (IsTesting, CanTest) = (testing == this, testing is null || testing == this);
         NotifyAll();
     }
 

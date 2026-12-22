@@ -67,6 +67,7 @@ public partial class MainWindow : Window
         CspArea.ReloadToolsRequested += async (_, _) => await _tools.ReloadAsync();
         var withDefaults = SlotKeyDefaults.Apply(settings.Current);
         _slots = new SlotListViewModel(withDefaults.Slots, log);
+        _slots.UseTester(new SlotTester(TestSender.ForWindows(_relay), CspProcess.IsRunning, CspProcess.BringForward));
         _slots.Changed += (_, _) => SaveSettings(_settings.Current with { Slots = _slots.ToSettings() });
         SlotArea.DataContext = _slots;
         ToolArea.Selected += _slots.Select;
