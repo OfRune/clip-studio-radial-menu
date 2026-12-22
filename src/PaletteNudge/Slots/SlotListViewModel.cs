@@ -1,5 +1,7 @@
 using System.ComponentModel;
+using PaletteNudge.Features;
 using PaletteNudge.Logging;
+using PaletteNudge.Relay;
 using PaletteNudge.Settings;
 using PaletteNudge.Tools;
 using PaletteNudge.Strings;
@@ -13,8 +15,11 @@ internal sealed class SlotListViewModel : INotifyPropertyChanged
 
     private readonly ILog _log;
     private ToolTreeItem? _selected;
-    private bool _usesCombination;
-    private string _combinationText = "";
+    private FeatureRow? _selectedFeature;
+    private FeatureDb _features = FeatureDb.BuiltIn;
+
+    /// <summary>사용자의 CSP 단축키. 단축키 파일을 읽기 전에는 CSP 기본 단축키를 쓴다.</summary>
+    private FeatureKeys _featureKeys = FeatureKeys.ForWindows(null);
 
     /// <summary>마지막으로 읽은 도구 정보로 만든 계산기. 아직 읽지 못했으면 null.</summary>
     private KeySequenceBuilder? _builder;
@@ -69,38 +74,17 @@ internal sealed class SlotListViewModel : INotifyPropertyChanged
 
     public IReadOnlyList<SlotRow> Slots { get; }
 
-    /// <summary>서브툴이나 도구·그룹 대신 글자로 적은 키 조합을 연결한다.</summary>
-    public bool UsesCombination
-    {
-        get => _usesCombination;
-        set
-        {
-            _usesCombination = value;
-            NotifyAll();
-        }
-    }
-
-    public string CombinationText
-    {
-        get => _combinationText;
-        set
-        {
-            _combinationText = value;
-            NotifyAll();
-        }
-    }
-
-    /// <summary>슬롯의 "키 조합 연결"을 누르면 쓸 키 조합이 정해졌는지. 키 조합을 고르지 않았으면 false.</summary>
-    public bool CanLinkCombination => _usesCombination && FindCombinationLink().Link is not null;
-
-    /// <summary>키 조합을 고른 동안 연결할 수 없는 이유나 방법. 키 조합을 고르지 않았으면 빈 문자열.</summary>
-    public string GuideText => _usesCombination ? FindCombinationLink().Guide : "";
-
     /// <summary>서브툴 고르기 목록에서 고른 줄을 연결할 수 있는지.</summary>
     public bool CanPick => FindPickLink().Link is not null;
 
     /// <summary>서브툴 고르기 목록에서 고른 줄의 키 순서나, 연결할 수 없는 이유.</summary>
     public string PickGuideText => FindPickLink().Guide;
+
+    /// <summary>기능 고르기 목록에서 고른 기능을 연결할 수 있는지.</summary>
+    public bool CanPickFeature => FindFeatureLink().Link is not null;
+
+    /// <summary>기능 고르기 목록에서 고른 기능의 단축키나, 연결할 수 없는 이유.</summary>
+    public string FeatureGuideText => FindFeatureLink().Guide;
 
     /// <summary>CSP를 찾지 못했을 때 슬롯 영역 위에 보일 안내(FR-044). 찾았거나 찾는 중이면 빈 문자열.</summary>
     public string CspNoticeText => _isCspMissing ? Ui.Get("slots.cspMissing") : "";
@@ -128,13 +112,32 @@ internal sealed class SlotListViewModel : INotifyPropertyChanged
         NotifyAll();
     }
 
-    /// <summary>적은 키 조합을 슬롯에 연결한다. 다음 슬롯 키 입력부터 쓴다(FR-004).</summary>
-    public void LinkCombination(SlotRow slot)
+    /// <summary>기능 고르기 목록에서 고른 줄이 바뀌었다. 목록을 닫으면 null.</summary>
+    public void SelectFeature(FeatureRow? row)
     {
-        if (CanLinkCombination && FindCombinationLink().Link is { } link)
+        _selectedFeature = row;
+        NotifyAll();
+    }
+
+    /// <summary>기능 고르기 목록에서 고른 기능을 슬롯에 연결한다. 다음 슬롯 키 입력부터 쓴다(FR-004, D17).</summary>
+    public void LinkPickedFeature(SlotRow slot)
+    {
+        if (FindFeatureLink().Link is { } link)
         {
             Link(slot, link);
         }
+    }
+
+    /// <summary>기능 DB와, 다시 읽은 사용자의 CSP 단축키로 기능 연결을 다시 확인한다.</summary>
+    public void UseFeatures(FeatureDb features, FeatureKeys keys)
+    {
+        (_features, _featureKeys) = (features, keys);
+        foreach (var slot in Slots.Where(slot => slot.Link?.FeatureId is not null))
+        {
+            Resolve(slot, slot.Link);
+        }
+
+        NotifyAll();
     }
 
     /// <summary>서브툴 고르기 목록에서 고른 서브툴이나 도구·그룹을 슬롯에 연결한다. 다음 슬롯 키 입력부터 쓴다(FR-004, FR-042).</summary>
@@ -149,7 +152,8 @@ internal sealed class SlotListViewModel : INotifyPropertyChanged
     private void Link(SlotRow slot, SlotLink link)
     {
         // 이미 같은 것에 연결했으면 사용자가 정한 표시 이름을 지키도록 그대로 둔다
-        if ((link.SubToolUuid, link.Combination, link.Switch) != (slot.Link?.SubToolUuid, slot.Link?.Combination, slot.Link?.Switch))
+        if ((link.SubToolUuid, link.Combination, link.Switch, link.FeatureId)
+            != (slot.Link?.SubToolUuid, slot.Link?.Combination, slot.Link?.Switch, slot.Link?.FeatureId))
         {
             ChangeLink(slot, link);
         }
@@ -227,6 +231,7 @@ internal sealed class SlotListViewModel : INotifyPropertyChanged
                 SlotLink.Create(new SwitchTarget(SwitchKind.Tool, saved.SubtoolUuid), saved.SubtoolName),
             { Type: SlotLinkSettings.GroupType, SubtoolUuid: not "" } =>
                 SlotLink.Create(new SwitchTarget(SwitchKind.Group, saved.SubtoolUuid), saved.SubtoolName),
+            { Type: SlotLinkSettings.FeatureType, FeatureId: not "" } => SlotLink.CreateFeature(saved.FeatureId, saved.SubtoolName),
             { Type: SlotLinkSettings.KeysType } when KeyCombination.Parse(saved.Keys, out _) is { } keys => SlotLink.Create(keys),
             _ => null,
         };
@@ -239,6 +244,7 @@ internal sealed class SlotListViewModel : INotifyPropertyChanged
         {
             { Switch.Kind: SwitchKind.Tool } => SlotLinkSettings.ToolType,
             { Switch.Kind: SwitchKind.Group } => SlotLinkSettings.GroupType,
+            { FeatureId: not null } => SlotLinkSettings.FeatureType,
             { Combination: not null } => SlotLinkSettings.KeysType,
             _ => SlotLinkSettings.SubToolType,
         },
@@ -247,18 +253,19 @@ internal sealed class SlotListViewModel : INotifyPropertyChanged
         SubtoolUuid = link.TargetUuid ?? "",
         SubtoolName = link.Combination is null ? link.Name : "",
         Keys = link.Combination?.Text ?? "",
+        FeatureId = link.FeatureId ?? "",
     };
 
-    private (SlotLink? Link, string Guide) FindCombinationLink()
+    private (SlotLink? Link, string Guide) FindFeatureLink()
     {
-        if (_combinationText.Trim() == "")
+        if (_selectedFeature is not { } row)
         {
-            return (null, Ui.Get("link.guide.combination"));
+            return (null, Ui.Get("features.guide.pick"));
         }
 
-        return KeyCombination.Parse(_combinationText, out var problem) is not { } keys ? (null, problem)
+        return row.Keys is not { } keys ? (null, Ui.Format("link.guide.noBaseKey", row.Name, row.Detail))
             : FindSlotUsing(keys) is { } used ? (null, DescribeLoop(used))
-            : (SlotLink.Create(keys), Ui.Get("link.guide.pressLink"));
+            : (SlotLink.CreateFeature(row.Item.Id, row.Name), Ui.Format("features.guide.selected", row.Name, keys.StepsText));
     }
 
     private (SlotLink? Link, string Guide) FindPickLink()
@@ -297,6 +304,13 @@ internal sealed class SlotListViewModel : INotifyPropertyChanged
 
     private SlotRow? FindSlotUsing(int virtualKey) => Slots.FirstOrDefault(slot => slot.VirtualKey == virtualKey);
 
+    /// <summary>기능의 단계 중 수정키 없이 보내는 키를 슬롯 키로 쓰는 슬롯(shortcut-mapping FR-003).</summary>
+    private SlotRow? FindSlotUsing(KeySequence feature) =>
+        Slots.FirstOrDefault(slot => slot.VirtualKey is { } key && SendsUnmodified(feature, key));
+
+    private static bool SendsUnmodified(KeySequence feature, int virtualKey) =>
+        feature.Steps.Any(step => step.Modifiers.Count == 0 && step.VirtualKeys.Contains((ushort)virtualKey));
+
     private static string DescribeLoop(SlotRow slot) => Ui.Format("link.problem.loop", slot.Title);
 
     private void ChangeLink(SlotRow slot, SlotLink? link)
@@ -311,7 +325,7 @@ internal sealed class SlotListViewModel : INotifyPropertyChanged
                 before = before?.Name,
                 after = slot.Link?.Name,
                 type = slot.Link?.TypeName,
-                uuid = slot.Link?.TargetUuid,
+                uuid = slot.Link?.TargetUuid ?? slot.Link?.FeatureId,
                 shared = slot.Keys?.Shared,
                 by = "user",
             });
@@ -332,8 +346,13 @@ internal sealed class SlotListViewModel : INotifyPropertyChanged
         }
         else if (link.Combination is { } keys)
         {
+            // 앞서 저장한 키 조합 연결은 계속 보내지만 새로 만들 수 없으므로 기능으로 바꾸라고 알린다(D17)
             var used = FindSlotUsing(keys);
-            slot.SetLink(link, used is null ? keys.ToSequence() : null, used is null ? "" : DescribeLoop(used));
+            slot.SetLink(link, used is null ? keys.ToSequence() : null, used is null ? "" : DescribeLoop(used), Ui.Get("link.notice.useFeature"));
+        }
+        else if (link.FeatureId is { } id)
+        {
+            ResolveFeature(slot, link, id);
         }
         else if (_builder is null)
         {
@@ -360,6 +379,24 @@ internal sealed class SlotListViewModel : INotifyPropertyChanged
                 };
             slot.SetLink(link.WithName(subTool.Name), result.Keys, problem);
         }
+    }
+
+    private void ResolveFeature(SlotRow slot, SlotLink link, string id)
+    {
+        if (_features.Find(id) is not { } item)
+        {
+            // 기능 DB를 바꿨다 되돌릴 수 있으므로 연결을 지우지 않는다
+            slot.SetLink(link, null, Ui.Get("link.problem.featureMissing"));
+            return;
+        }
+
+        var (sequence, problem) = _featureKeys.ToSequence(item, _features);
+        var used = sequence is null ? null : FindSlotUsing(sequence);
+        problem = sequence is null ? Ui.Format("link.problem.cannotSend", problem)
+            : used is null ? ""
+            : DescribeLoop(used);
+        var notice = problem == "" && _featureKeys.UsesDefaults ? Ui.Get("features.usesDefaults") : "";
+        slot.SetLink(link.WithName(item.Name), problem == "" ? sequence : null, problem, notice);
     }
 
     /// <param name="result">목록에 그 도구나 그룹이 없으면 null.</param>
@@ -405,9 +442,10 @@ internal sealed class SlotListViewModel : INotifyPropertyChanged
                 : null;
     }
 
-    /// <summary>이 슬롯이 조합키 없이 이 키 하나를 보내는지. 그 키를 슬롯 키로 받으면 보낸 키를 다시 받는다.</summary>
+    /// <summary>이 슬롯이 조합키 없이 이 키를 보내는지. 그 키를 슬롯 키로 받으면 보낸 키를 다시 받는다.</summary>
     private static bool SendsAlone(SlotRow slot, int virtualKey) =>
         slot.Link?.Combination is { HasModifier: false } keys ? keys.VirtualKey == virtualKey
+        : slot.Link?.FeatureId is not null ? slot.Keys is { } feature && SendsUnmodified(feature, virtualKey)
         : slot.Link?.Switch is not null && slot.Keys?.VirtualKeys is [var key] && key == virtualKey;
 
     // 이름이 비어 있으면 모든 속성이 바뀐 것으로 본다

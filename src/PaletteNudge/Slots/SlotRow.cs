@@ -92,10 +92,14 @@ internal sealed class SlotRow(int number, int? virtualKey, SlotLink? link, Func<
     public string LinkText =>
         Link is null ? Ui.Get("slot.noLink")
         : Link.Combination is not null ? Ui.Format("slot.linkedKeys", Link.Name)
+        : Link.FeatureId is not null ? Keys is null ? Link.Name : $"{Link.Name}  ({Keys.StepsText})"
         : (Link.Switch?.DisplayName(Link.Name) ?? Link.Name) is var name && Keys is null ? name
         : $"{name}  ({Keys.KeysText})";
 
-    public string LinkButtonName => Ui.Format("slot.linkName", number);
+    public string FeatureButtonName => Ui.Format("slot.featureName", number);
+
+    /// <summary>기능 고르기 목록 창의 제목.</summary>
+    public string FeatureTitle => Ui.Format("features.title", number);
 
     public string PickButtonName => Ui.Format("slot.pickName", number);
 

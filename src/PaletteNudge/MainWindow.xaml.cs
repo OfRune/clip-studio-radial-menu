@@ -1,11 +1,13 @@
 using System.ComponentModel;
 using System.Diagnostics;
+using System.IO;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Threading;
 using PaletteNudge.Csp;
+using PaletteNudge.Features;
 using PaletteNudge.Logging;
 using PaletteNudge.Notify;
 using PaletteNudge.Relay;
@@ -33,6 +35,8 @@ public partial class MainWindow : Window
     private readonly ToolCatalog _tools;
     private readonly HotkeyService _hotkeys;
     private readonly SlotListViewModel _slots;
+    private readonly FeatureDb _featureDb;
+    private readonly FeatureListViewModel _featureList;
 
     private readonly SettingsStore _settings;
     private readonly ILog _log;
@@ -42,8 +46,8 @@ public partial class MainWindow : Window
     private bool _isWatching;
     private bool _isExiting;
 
-    /// <summary>열려 있는 서브툴 고르기 목록. 없으면 null.</summary>
-    private ToolPickerWindow? _picker;
+    /// <summary>열려 있는 서브툴 고르기나 기능 고르기 목록. 없으면 null.</summary>
+    private Window? _picker;
 
     /// <param name="notices">팝업을 띄우는 곳. 없으면 Windows 팝업을 쓴다.</param>
     internal MainWindow(SettingsStore settings, ILog log, LogService? logFiles, NoticeService? notices = null)
@@ -70,10 +74,20 @@ public partial class MainWindow : Window
         CspArea.ReloadToolsRequested += async (_, _) => await _tools.ReloadAsync();
         var withDefaults = SlotKeyDefaults.Apply(settings.Current);
         _slots = new SlotListViewModel(withDefaults.Slots, log);
+        _featureDb = FeatureDb.Load(Path.Combine(AppContext.BaseDirectory, FeatureDb.FileName));
+        if (_featureDb.Problem != "")
+        {
+            _log.Write("error", new { call = "FeatureDb.Load", type = _featureDb.Problem });
+        }
+
+        var featureKeys = FeatureKeys.ForWindows(null);
+        _featureList = new FeatureListViewModel(_featureDb, featureKeys);
+        _slots.UseFeatures(_featureDb, featureKeys);
         _slots.UseTester(new SlotTester(TestSender.ForWindows(_relay), CspProcess.IsRunning, CspProcess.BringForward));
         _slots.Changed += (_, _) => SaveSettings(_settings.Current with { Slots = _slots.ToSettings() });
         SlotArea.DataContext = _slots;
-        SlotArea.PickRequested += slot => OpenPicker(slot, toolList);
+        SlotArea.PickRequested += slot => OpenPicker(new ToolPickerWindow(_slots, slot, toolList));
+        SlotArea.FeatureRequested += slot => OpenPicker(new FeaturePickerWindow(_slots, slot, _featureList));
         SlotArea.GoToCspRequested += (_, _) => Pages.SelectedItem = CspPage;
         SlotArea.ReloadToolsRequested += async (_, _) => await _tools.ReloadAsync();
         _slots.BaseKeyRequested += (_, groupUuid) => OpenSetup([groupUuid]);
@@ -245,6 +259,10 @@ public partial class MainWindow : Window
             var isRead = _tools.LastReadAt is not null;
             _slots.UseTools(isRead ? new KeySequenceBuilder(_tools.Result, _tools.MenuKeys) : null);
             _slots.UseShortcuts(isRead ? new ShortcutConflictChecker(_tools.Result.KeyOwners, _tools.MenuCommands) : null);
+            // 단축키 파일을 읽지 못했으면 CSP 기본 단축키로 보내고 그렇다고 알린다
+            var featureKeys = FeatureKeys.ForWindows(isRead ? _tools.MenuShortcuts : null);
+            _featureList.UseKeys(featureKeys);
+            _slots.UseFeatures(_featureDb, featureKeys);
         }
     }
 
@@ -339,11 +357,11 @@ public partial class MainWindow : Window
     }
 
     /// <param name="groupUuids">기준 키를 지정할 그룹. 첫 설정 도움은 자동 등록 그룹, 남은 기준 키는 연결한 서브툴의 그룹 하나다.</param>
-    /// <summary>서브툴 고르기 목록을 연다. 다른 슬롯의 목록이 열려 있으면 먼저 닫는다. 고른 줄은 모든 슬롯이 함께 쓰기 때문이다.</summary>
-    private void OpenPicker(SlotRow slot, ToolListViewModel toolList)
+    /// <summary>서브툴 고르기나 기능 고르기 목록을 연다. 다른 목록이 열려 있으면 먼저 닫는다. 고른 줄은 모든 슬롯이 함께 쓰기 때문이다.</summary>
+    private void OpenPicker(Window picker)
     {
         _picker?.Close();
-        var picker = new ToolPickerWindow(_slots, slot, toolList) { Owner = this };
+        picker.Owner = this;
         picker.Closed += (_, _) =>
         {
             if (_picker == picker)

@@ -3,7 +3,8 @@ namespace PaletteNudge.Settings;
 /// <summary>설정 파일(settings.json)에 저장하는 값. 항목은 기능을 만들면서 늘린다.</summary>
 internal sealed record AppSettings
 {
-    public const int SupportedVersion = 1;
+    /// <summary>2부터 기능 고르기 연결(feature)을 저장한다. 1인 파일은 그대로 읽고 다음에 저장할 때 2로 적는다.</summary>
+    public const int SupportedVersion = 2;
 
     /// <summary>파일 형식의 버전. 형식이 바뀌어도 이전 파일을 읽을 수 있게 함께 저장한다.</summary>
     public int Version { get; init; } = SupportedVersion;
@@ -43,6 +44,9 @@ internal sealed record SlotLinkSettings
     public const string ToolType = "tool";
     public const string GroupType = "group";
 
+    /// <summary>기능 DB의 항목(단축키 기능, 매크로). 2026-12-22부터 키 조합(keys) 대신 쓴다(D17).</summary>
+    public const string FeatureType = "feature";
+
     /// <summary>연결 방법.</summary>
     public string Type { get; init; } = SubToolType;
 
@@ -58,8 +62,13 @@ internal sealed record SlotLinkSettings
     /// <summary>CSP의 서브툴 이름(도구·그룹이면 그 이름). CSP에서 바뀌면 따라 바뀐다.</summary>
     public string SubtoolName { get; init; } = "";
 
-    /// <summary>보낼 키 조합. 예: Ctrl+F13. 서브툴이면 빈 문자열.</summary>
+    /// <summary>
+    /// 보낼 키 조합. 예: Ctrl+F13. 키 조합(keys)이 아니면 빈 문자열. 새로 만들 수는 없고 앞서 저장한 연결만 계속 쓴다(D17).
+    /// </summary>
     public string Keys { get; init; } = "";
+
+    /// <summary>연결한 기능 DB 항목의 ID. 예: F0005. 기능(feature)이 아니면 빈 문자열.</summary>
+    public string FeatureId { get; init; } = "";
 }
 
 internal sealed record SlotKeySettings

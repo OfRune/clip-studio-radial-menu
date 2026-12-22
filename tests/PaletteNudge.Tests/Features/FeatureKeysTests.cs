@@ -73,14 +73,15 @@ public sealed class FeatureKeysTests : IDisposable
     }
 
     [Fact]
-    public void 단축키_기능은_기능_이름으로_키_순서를_만든다()
+    public void 단축키_기능은_기능_이름과_단계_하나로_키_순서를_만든다()
     {
         var (sequence, problem) = Keys(new MenuShortcut("filesave", "S", Ctrl)).ToSequence(Save with { Name = "저장" }, MacroDb);
 
         Assert.Equal(("저장", "feature", ""), (sequence?.Name, sequence?.LinkType, problem));
         Assert.Equal([(ushort)'S'], sequence!.VirtualKeys);
-        Assert.Equal([KeySequence.Ctrl], sequence.Modifiers);
-        Assert.Empty(sequence.Steps);
+        Assert.Empty(sequence.Modifiers);
+        Assert.Equal("Ctrl+S", sequence.StepsText);
+        Assert.Equal([KeySequence.Ctrl], Assert.Single(sequence.Steps).Modifiers);
     }
 
     [Fact]
@@ -91,7 +92,7 @@ public sealed class FeatureKeysTests : IDisposable
         var (sequence, problem) = keys.ToSequence(MacroDb.Find("M1")!, MacroDb);
 
         Assert.Equal("", problem);
-        Assert.Equal(("모두 선택 후 복사", "feature"), (sequence!.Name, sequence.LinkType));
+        Assert.Equal(("모두 선택 후 복사", "feature", "M1"), (sequence!.Name, sequence.LinkType, sequence.TargetUuid));
         Assert.Equal(["Ctrl+A", "Ctrl+Shift+C", "Ctrl+A"], sequence.Steps.Select(step => step.Name));
         Assert.Equal([(ushort)'A', (ushort)'C', (ushort)'A'], sequence.VirtualKeys);
         Assert.Empty(sequence.Modifiers);

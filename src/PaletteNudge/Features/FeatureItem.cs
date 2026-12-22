@@ -23,4 +23,8 @@ internal sealed record FeatureItem(
     string Description,
     string Command,
     IReadOnlyList<string> DefaultKeys,
-    IReadOnlyList<string> Steps);
+    IReadOnlyList<string> Steps)
+{
+    /// <summary>사용자 시험에서 기능 고르기 목록의 맨 위에 먼저 보일 기능인지(D13).</summary>
+    public bool IsFirst { get; init; }
+}

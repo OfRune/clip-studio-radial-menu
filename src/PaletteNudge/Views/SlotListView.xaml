@@ -4,7 +4,6 @@
              xmlns:s="clr-namespace:PaletteNudge.Strings"
              xmlns:views="clr-namespace:PaletteNudge.Views">
     <UserControl.Resources>
-        <BooleanToVisibilityConverter x:Key="BoolToVisibility" />
         <views:VisibleWhenTextConverter x:Key="VisibleWhenText" />
         <Style x:Key="HiddenWhenEmpty" TargetType="TextBlock">
             <Style.Triggers>
@@ -54,28 +53,6 @@
                     IsEnabled="False" />
             <TextBlock Margin="12,0,0,0" VerticalAlignment="Center" Text="{s:Ui slots.quickSlotPending}" />
         </StackPanel>
-        <StackPanel Margin="0,12,0,0" Orientation="Horizontal">
-            <TextBlock VerticalAlignment="Center" Text="{s:Ui slots.linkKind}" />
-            <RadioButton Margin="12,0,0,0"
-                         VerticalAlignment="Center"
-                         Content="{s:Ui slots.linkKind.subTool}"
-                         GroupName="LinkKind"
-                         IsChecked="True" />
-            <RadioButton Margin="12,0,0,0"
-                         VerticalAlignment="Center"
-                         Content="{s:Ui slots.linkKind.combination}"
-                         GroupName="LinkKind"
-                         IsChecked="{Binding UsesCombination}" />
-            <TextBox Width="150"
-                     Margin="8,0,0,0"
-                     AutomationProperties.Name="{s:Ui slots.combinationInputName}"
-                     IsEnabled="{Binding UsesCombination}"
-                     Text="{Binding CombinationText, UpdateSourceTrigger=PropertyChanged}" />
-        </StackPanel>
-        <TextBlock Margin="0,4,0,0"
-                   AutomationProperties.LiveSetting="Polite"
-                   Text="{Binding GuideText}"
-                   TextWrapping="Wrap" />
         <ItemsControl Margin="0,8,0,0" Focusable="False" ItemsSource="{Binding Slots}">
             <ItemsControl.ItemTemplate>
                 <DataTemplate>
@@ -134,15 +111,12 @@
                                     Click="OnPickClick"
                                     Content="{s:Ui slot.pick}"
                                     IsEnabled="{Binding DataContext.CanOpenPicker, RelativeSource={RelativeSource AncestorType=ItemsControl}}" />
-                            <!-- 키 조합 입력칸을 지우는 M4 ⑤까지, 키 조합을 고른 동안만 보인다 -->
                             <Button Margin="8,0,0,0"
                                     Padding="10,2"
                                     VerticalAlignment="Center"
-                                    AutomationProperties.Name="{Binding LinkButtonName}"
-                                    Click="OnLinkClick"
-                                    Content="{s:Ui slot.link}"
-                                    IsEnabled="{Binding DataContext.CanLinkCombination, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
-                                    Visibility="{Binding DataContext.UsesCombination, Converter={StaticResource BoolToVisibility}, RelativeSource={RelativeSource AncestorType=ItemsControl}}" />
+                                    AutomationProperties.Name="{Binding FeatureButtonName}"
+                                    Click="OnFeatureClick"
+                                    Content="{s:Ui slot.feature}" />
                             <Button Margin="8,0,0,0"
                                     Padding="10,2"
                                     VerticalAlignment="Center"

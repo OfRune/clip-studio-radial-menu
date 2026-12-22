@@ -15,6 +15,9 @@ internal sealed class FeatureDb
     private static readonly Encoding StrictUtf8 = new UTF8Encoding(encoderShouldEmitUTF8Identifier: true, throwOnInvalidBytes: true);
     private static readonly string[] Columns = ["id", "kind", "stage", "name", "description", "command", "defaultKeys", "steps"];
 
+    /// <summary>없어도 되는 열. 1이면 먼저 볼 기능이다(D13).</summary>
+    private const string FirstColumn = "first";
+
     private readonly Dictionary<string, FeatureItem> _byId;
 
     private FeatureDb(IReadOnlyList<FeatureItem> items, string problem)
@@ -92,11 +95,13 @@ internal sealed class FeatureDb
             throw new FormatException("기능 DB의 열이 모자랍니다");
         }
 
+        index[FirstColumn] = header.IndexOf(FirstColumn);
+
         var items = new List<FeatureItem>();
         var ids = new HashSet<string>();
         foreach (var row in rows.Skip(1))
         {
-            string Cell(string column) => index[column] < row.Count ? row[index[column]].Trim() : "";
+            string Cell(string column) => index[column] is var position && position >= 0 && position < row.Count ? row[position].Trim() : "";
             FeatureKind? kind = Cell("kind") switch
             {
                 "shortcut" => FeatureKind.Shortcut,
@@ -106,7 +111,10 @@ internal sealed class FeatureDb
             if (kind is { } value && Cell("id") is { Length: > 0 } id && Cell("name") != "" && ids.Add(id))
             {
                 items.Add(new FeatureItem(
-                    id, value, Cell("stage"), Cell("name"), Cell("description"), Cell("command"), Split(Cell("defaultKeys")), Split(Cell("steps"))));
+                    id, value, Cell("stage"), Cell("name"), Cell("description"), Cell("command"), Split(Cell("defaultKeys")), Split(Cell("steps")))
+                {
+                    IsFirst = Cell(FirstColumn) == "1",
+                });
             }
         }
 
