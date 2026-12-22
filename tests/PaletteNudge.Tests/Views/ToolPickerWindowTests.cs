@@ -1,6 +1,7 @@
 using System.Reflection;
 using System.Windows;
 using System.Windows.Controls.Primitives;
+using System.Windows.Input;
 using System.Windows.Threading;
 using PaletteNudge.Logging;
 using PaletteNudge.Relay;
@@ -41,13 +42,20 @@ public class ToolPickerWindowTests
             slots.Select(Item("G", "G펜"));
             Click(closed.CloseButton);
 
+            var (_, escaped) = Open(slots, slot: 0);
+            slots.Select(Item("G", "G펜"));
+            var escape = new KeyEventArgs(Keyboard.PrimaryDevice, PresentationSource.FromVisual(escaped), 0, Key.Escape)
+            {
+                RoutedEvent = Keyboard.PreviewKeyDownEvent,
+            };
+            escaped.Tools.RaiseEvent(escape);
+
             var (_, deactivated) = Open(slots, slot: 0);
             slots.Select(Item("G", "G펜"));
             typeof(Window).GetMethod("OnDeactivated", BindingFlags.NonPublic | BindingFlags.Instance)!.Invoke(deactivated, [EventArgs.Empty]);
 
-            // Esc는 IsCancel인 닫기 버튼을 누른 것으로 온다
-            Assert.True(closed.CloseButton.IsCancel);
-            Assert.Equal((false, false), (closed.IsVisible, deactivated.IsVisible));
+            Assert.True(escape.Handled);
+            Assert.Equal((false, false, false), (closed.IsVisible, escaped.IsVisible, deactivated.IsVisible));
             Assert.Null(slots.Slots[0].Link);
             Assert.False(slots.CanPick);
         });

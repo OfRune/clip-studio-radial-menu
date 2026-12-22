@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using System.Windows;
+using System.Windows.Input;
 using PaletteNudge.Slots;
 using PaletteNudge.Tools;
 
@@ -51,8 +52,17 @@ public partial class ToolPickerWindow : Window
 
     private void OnLinkClick(object sender, RoutedEventArgs e) => Link();
 
-    // 대화 상자로 띄우지 않은 창은 IsCancel만으로 닫히지 않는다. Esc도 이 버튼을 누른 것으로 온다
     private void OnCloseClick(object sender, RoutedEventArgs e) => CloseOnce();
+
+    // 대화 상자로 띄우지 않은 창은 IsCancel로 닫히지 않으므로 Esc를 직접 받는다. 검색 칸에 글자를 쓰는 중이어도 닫는다
+    private void OnPreviewKeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key == Key.Escape)
+        {
+            e.Handled = true;
+            CloseOnce();
+        }
+    }
 
     private void Link()
     {

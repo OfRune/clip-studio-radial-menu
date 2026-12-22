@@ -5,6 +5,7 @@
         xmlns:views="clr-namespace:PaletteNudge.Views"
         Width="480"
         Height="560"
+        PreviewKeyDown="OnPreviewKeyDown"
         ShowInTaskbar="False"
         WindowStartupLocation="CenterOwner">
     <DockPanel Margin="16">
@@ -22,8 +23,7 @@
                     Margin="8,0,0,0"
                     Padding="16,4"
                     Click="OnCloseClick"
-                    Content="{s:Ui picker.close}"
-                    IsCancel="True" />
+                    Content="{s:Ui picker.close}" />
         </StackPanel>
         <TextBlock Margin="0,8,0,0"
                    AutomationProperties.LiveSetting="Polite"
