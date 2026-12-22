@@ -218,6 +218,128 @@ internal static class NativeMethods
         public uint Flags;
     }
 
+    /// <summary>창을 누르거나 보여도 활성 창이 되지 않게 하고, 작업 표시줄과 Alt+Tab에 보이지 않게 한다(mapping-overlay FR-009).</summary>
+    internal static void MakeNoActivate(nint window)
+    {
+        var style = GetWindowLongPtr(window, ExtendedStyleIndex);
+        SetWindowLongPtr(window, ExtendedStyleIndex, style | ExStyleNoActivate | ExStyleToolWindow);
+    }
+
+    /// <summary>창이 눌러도 활성 창이 되지 않는 창인지.</summary>
+    internal static bool IsNoActivate(nint window) => (GetWindowLongPtr(window, ExtendedStyleIndex) & ExStyleNoActivate) != 0;
+
+    /// <summary>창 왼쪽 위의 화면 좌표와 크기(물리 픽셀).</summary>
+    internal static (int X, int Y, int Width, int Height) GetWindowBounds(nint window) =>
+        GetWindowRect(window, out var rect) ? (rect.Left, rect.Top, rect.Right - rect.Left, rect.Bottom - rect.Top) : (0, 0, 0, 0);
+
+    /// <summary>창을 활성으로 만들지 않고 옮긴다(물리 픽셀).</summary>
+    internal static void MoveWindow(nint window, int x, int y) =>
+        SetWindowPos(window, 0, x, y, 0, 0, SetPosNoSize | SetPosNoZOrder | SetPosNoActivate);
+
+    /// <summary>마우스 커서의 화면 좌표(물리 픽셀).</summary>
+    internal static (int X, int Y) GetCursorPosition() => GetCursorPos(out var point) ? (point.X, point.Y) : (0, 0);
+
+    /// <summary>창이 가장 많이 걸친 모니터의 장치 이름.</summary>
+    internal static string MonitorNameOf(nint window) =>
+        GetMonitorInfo(MonitorFromWindow(window, MonitorDefaultToNearest), out var info) ? info.Device : "";
+
+    /// <summary>연결된 모니터와 작업 영역(물리 픽셀).</summary>
+    internal static IReadOnlyList<Overlay.MonitorArea> GetMonitors()
+    {
+        var monitors = new List<Overlay.MonitorArea>();
+        EnumDisplayMonitors(0, 0, (monitor, _, _, _) =>
+        {
+            if (GetMonitorInfo(monitor, out var info))
+            {
+                var work = info.Work;
+                monitors.Add(new Overlay.MonitorArea(info.Device, work.Left, work.Top, work.Right, work.Bottom, (info.Flags & MonitorInfoPrimary) != 0));
+            }
+
+            return true;
+        }, 0);
+        return monitors;
+    }
+
+    private const int ExtendedStyleIndex = -20;
+    private const nint ExStyleNoActivate = 0x08000000;
+    private const nint ExStyleToolWindow = 0x00000080;
+    private const uint SetPosNoSize = 0x0001;
+    private const uint SetPosNoZOrder = 0x0004;
+    private const uint SetPosNoActivate = 0x0010;
+    private const uint MonitorDefaultToNearest = 2;
+    private const uint MonitorInfoPrimary = 1;
+
+    /// <summary>창을 눌렀을 때 활성으로 만들지 묻는 창 메시지(WM_MOUSEACTIVATE).</summary>
+    internal const int MouseActivateMessage = 0x0021;
+
+    /// <summary>WM_MOUSEACTIVATE에 돌려주는 값: 활성으로 만들지 않고 누름은 받는다(MA_NOACTIVATE).</summary>
+    internal const int NoActivate = 3;
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct Rect
+    {
+        public int Left;
+        public int Top;
+        public int Right;
+        public int Bottom;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct Point
+    {
+        public int X;
+        public int Y;
+    }
+
+    [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+    private struct MonitorInfo
+    {
+        public int Size;
+        public Rect Monitor;
+        public Rect Work;
+        public uint Flags;
+
+        [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 32)]
+        public string Device;
+    }
+
+    private delegate bool MonitorCallback(nint monitor, nint deviceContext, nint rect, nint data);
+
+    [DllImport("user32.dll", EntryPoint = "GetWindowLongPtrW")]
+    private static extern nint GetWindowLongPtr(nint window, int index);
+
+    [DllImport("user32.dll", EntryPoint = "SetWindowLongPtrW")]
+    private static extern nint SetWindowLongPtr(nint window, int index, nint value);
+
+    [DllImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool GetWindowRect(nint window, out Rect rect);
+
+    [DllImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool SetWindowPos(nint window, nint insertAfter, int x, int y, int width, int height, uint flags);
+
+    [DllImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool GetCursorPos(out Point point);
+
+    [DllImport("user32.dll")]
+    private static extern nint MonitorFromWindow(nint window, uint flags);
+
+    [DllImport("user32.dll", EntryPoint = "GetMonitorInfoW", CharSet = CharSet.Unicode)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool GetMonitorInfoCore(nint monitor, ref MonitorInfo info);
+
+    private static bool GetMonitorInfo(nint monitor, out MonitorInfo info)
+    {
+        info = new MonitorInfo { Size = Marshal.SizeOf<MonitorInfo>(), Device = "" };
+        return GetMonitorInfoCore(monitor, ref info);
+    }
+
+    [DllImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool EnumDisplayMonitors(nint deviceContext, nint clip, MonitorCallback callback, nint data);
+
     [DllImport("user32.dll", SetLastError = true)]
     private static extern uint SendInput(uint count, KeyInput[] inputs, int size);
 

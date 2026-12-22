@@ -52,6 +52,9 @@ internal sealed class SlotKeyReceiver
         UpdateKeys();
     }
 
+    /// <summary>슬롯 키로 키 순서를 보냈다. 값은 슬롯 번호다(mapping-overlay FR-010).</summary>
+    public event Action<int>? Sent;
+
     /// <summary>CSP가 활성 창이 되거나 아니게 되었을 때 슬롯 키를 등록하거나 푼다.</summary>
     public void SetCspActive(bool isActive)
     {
@@ -96,6 +99,7 @@ internal sealed class SlotKeyReceiver
             {
                 // 키 사이 간격이 있으면 보내는 데 시간이 걸리므로 다 보낸 때부터 잰다
                 _sent[number] = (keys, _now());
+                Sent?.Invoke(number);
                 if (slot.VirtualKey is { } virtualKey)
                 {
                     _ = WaitForReleaseAsync(number, virtualKey);

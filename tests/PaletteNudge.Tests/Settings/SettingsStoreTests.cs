@@ -81,6 +81,17 @@ public sealed class SettingsStoreTests : IDisposable
     }
 
     [Fact]
+    public void 오버레이_설정을_저장하고_다시_읽으며_없으면_켜진_보통_크기로_시작한다()
+    {
+        Assert.Equal(new OverlaySettings { Enabled = true, Size = "normal", Opacity = 100, Position = null }, new AppSettings().Overlay);
+        var overlay = new OverlaySettings { Enabled = false, Size = "large", Opacity = 60, Position = new OverlayPosition(@"\\.\DISPLAY2", -2000, 300) };
+
+        Assert.True(new SettingsStore(Folder).Save(new AppSettings { Overlay = overlay }));
+
+        Assert.Equal(overlay, new SettingsStore(Folder).Current.Overlay);
+    }
+
+    [Fact]
     public void 프리셋과_적용_중인_프리셋을_슬롯_키_없이_저장하고_다시_읽는다()
     {
         var link = new SlotLinkSettings { Type = "feature", FeatureId = "F0005", Label = "저장", SubtoolName = "저장" };
