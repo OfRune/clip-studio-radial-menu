@@ -32,6 +32,7 @@
                   Margin="0,8,0,0"
                   AutomationProperties.Name="{s:Ui tools.treeName}"
                   ItemsSource="{Binding Tools}"
+                  MouseDoubleClick="OnToolDoubleClick"
                   SelectedItemChanged="OnToolSelected">
             <TreeView.ItemTemplate>
                 <HierarchicalDataTemplate ItemsSource="{Binding Children}">

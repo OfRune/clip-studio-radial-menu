@@ -15,6 +15,7 @@ using PaletteNudge.Shell;
 using PaletteNudge.Slots;
 using PaletteNudge.Strings;
 using PaletteNudge.Tools;
+using PaletteNudge.Views;
 
 namespace PaletteNudge;
 
@@ -41,6 +42,9 @@ public partial class MainWindow : Window
     private bool _isWatching;
     private bool _isExiting;
 
+    /// <summary>열려 있는 서브툴 고르기 목록. 없으면 null.</summary>
+    private ToolPickerWindow? _picker;
+
     /// <param name="notices">팝업을 띄우는 곳. 없으면 Windows 팝업을 쓴다.</param>
     internal MainWindow(SettingsStore settings, ILog log, LogService? logFiles, NoticeService? notices = null)
     {
@@ -61,7 +65,6 @@ public partial class MainWindow : Window
         CspArea.DetectRequested += async (_, _) => await DetectCspAsync();
         CspArea.SetupRequested += (_, _) => OpenSetup(AutoGroupTable.GroupUuids);
         var toolList = new ToolListViewModel(_tools);
-        ToolArea.DataContext = toolList;
         CspArea.ToolInfoArea.DataContext = toolList;
         CspArea.BaseKeyArea.DataContext = new BaseKeyStatusViewModel(_tools);
         CspArea.ReloadToolsRequested += async (_, _) => await _tools.ReloadAsync();
@@ -70,7 +73,7 @@ public partial class MainWindow : Window
         _slots.UseTester(new SlotTester(TestSender.ForWindows(_relay), CspProcess.IsRunning, CspProcess.BringForward));
         _slots.Changed += (_, _) => SaveSettings(_settings.Current with { Slots = _slots.ToSettings() });
         SlotArea.DataContext = _slots;
-        ToolArea.Selected += _slots.Select;
+        SlotArea.PickRequested += slot => OpenPicker(slot, toolList);
         _slots.BaseKeyRequested += (_, groupUuid) => OpenSetup([groupUuid]);
         _hotkeys = new HotkeyService(
             (id, key) => NativeMethods.RegisterKey(new WindowInteropHelper(this).Handle, id, key),
@@ -333,6 +336,22 @@ public partial class MainWindow : Window
     }
 
     /// <param name="groupUuids">기준 키를 지정할 그룹. 첫 설정 도움은 자동 등록 그룹, 남은 기준 키는 연결한 서브툴의 그룹 하나다.</param>
+    /// <summary>서브툴 고르기 목록을 연다. 다른 슬롯의 목록이 열려 있으면 먼저 닫는다. 고른 줄은 모든 슬롯이 함께 쓰기 때문이다.</summary>
+    private void OpenPicker(SlotRow slot, ToolListViewModel toolList)
+    {
+        _picker?.Close();
+        var picker = new ToolPickerWindow(_slots, slot, toolList) { Owner = this };
+        picker.Closed += (_, _) =>
+        {
+            if (_picker == picker)
+            {
+                _picker = null;
+            }
+        };
+        _picker = picker;
+        picker.Show();
+    }
+
     private void OpenSetup(IReadOnlyList<string> groupUuids)
     {
         if (_isSetupOpen || FindSetupProblem() != "" || _cspStatus is not { Install: { } install, SelectedFolder.FolderPath: { } folder })

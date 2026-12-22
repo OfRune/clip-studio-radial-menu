@@ -149,14 +149,14 @@ public sealed class SlotListViewModelTests : IDisposable
         list.Changed += (_, _) => changed++;
         list.UseTools(Tools(("G", "G펜", 49), ("R", "둥근 펜", 0)));
         var slot = list.Slots[0];
-        Assert.Equal((false, "연결 없음"), (list.CanLink, slot.LinkText));
-        list.LinkSelected(slot);
+        Assert.Equal((false, "연결 없음"), (list.CanPick, slot.LinkText));
+        list.LinkPicked(slot);
         Assert.Null(slot.Link);
 
         list.Select(Item("R", "둥근 펜"));
-        Assert.True(list.CanLink);
-        list.LinkSelected(slot);
-        list.LinkSelected(slot);
+        Assert.True(list.CanPick);
+        list.LinkPicked(slot);
+        list.LinkPicked(slot);
 
         Assert.Equal([0x7C, KeySequence.Period], slot.Keys!.VirtualKeys);
         Assert.Equal("둥근 펜  (F13 .)", slot.LinkText);
@@ -179,10 +179,10 @@ public sealed class SlotListViewModelTests : IDisposable
         var list = Create();
 
         list.Select(new ToolTreeItem("연필", "기준 키 없음", [], SubToolUuid: "P"));
-        list.LinkSelected(list.Slots[0]);
+        list.LinkPicked(list.Slots[0]);
 
-        Assert.False(list.CanLink);
-        Assert.Contains("기준 키 없음", list.GuideText);
+        Assert.False(list.CanPick);
+        Assert.Contains("기준 키 없음", list.PickGuideText);
         Assert.Null(list.Slots[0].Link);
     }
 
@@ -195,10 +195,10 @@ public sealed class SlotListViewModelTests : IDisposable
         list.BaseKeyRequested += (_, group) => requested.Add(group);
 
         list.Select(new ToolTreeItem("둥근 펜", "기준 키 없음", [], SubToolUuid: "R"));
-        Assert.True(list.CanLink);
-        Assert.Contains("남은 기준 키", list.GuideText);
-        list.LinkSelected(list.Slots[0]);
-        list.LinkSelected(list.Slots[0]);
+        Assert.True(list.CanPick);
+        Assert.Contains("남은 기준 키", list.PickGuideText);
+        list.LinkPicked(list.Slots[0]);
+        list.LinkPicked(list.Slots[0]);
 
         Assert.Equal(["S", "S"], requested);
         Assert.Equal(("둥근 펜", null), (list.Slots[0].LinkText, list.Slots[0].Keys));
@@ -215,7 +215,7 @@ public sealed class SlotListViewModelTests : IDisposable
         list.BaseKeyRequested += (_, _) => requested++;
 
         list.Select(new ToolTreeItem("G펜", "기준 키 없음", [], SubToolUuid: "G"));
-        list.LinkSelected(list.Slots[0]);
+        list.LinkPicked(list.Slots[0]);
 
         Assert.Equal(0, requested);
         Assert.Equal("G펜", list.Slots[0].LinkText);
@@ -230,8 +230,8 @@ public sealed class SlotListViewModelTests : IDisposable
 
         list.Select(new ToolTreeItem("둥근 펜", "기준 키 F13: 메뉴 명령이나 자동 동작과 겹침", [], SubToolUuid: "R"));
 
-        Assert.False(list.CanLink);
-        Assert.Contains("겹침", list.GuideText);
+        Assert.False(list.CanPick);
+        Assert.Contains("겹침", list.PickGuideText);
     }
 
     [Fact]
@@ -243,11 +243,11 @@ public sealed class SlotListViewModelTests : IDisposable
         var slot = list.Slots[0];
 
         list.Select(new ToolTreeItem("레이어 이동", "도구 키 K", [], Switch: Tool));
-        Assert.Equal((true, "고른 항목: 레이어 이동 (도구)  (K). 마지막에 쓴 서브툴이 선택됩니다"), (list.CanLink, list.GuideText));
-        list.LinkSelected(slot);
+        Assert.Equal((true, "고른 항목: 레이어 이동 (도구)  (K). 마지막에 쓴 서브툴이 선택됩니다"), (list.CanPick, list.PickGuideText));
+        list.LinkPicked(slot);
         list.Select(new ToolTreeItem("펜", "", [], Switch: Group));
-        Assert.Equal("고른 항목: 펜 (그룹)  (X). 그룹에서 마지막에 쓴 서브툴이 선택됩니다", list.GuideText);
-        list.LinkSelected(list.Slots[1]);
+        Assert.Equal("고른 항목: 펜 (그룹)  (X). 그룹에서 마지막에 쓴 서브툴이 선택됩니다", list.PickGuideText);
+        list.LinkPicked(list.Slots[1]);
 
         Assert.Equal(("레이어 이동 (도구)  (K)", "레이어 이동", ""), (slot.LinkText, slot.Link!.Label, slot.LinkProblemText));
         Assert.Equal(("K", "tool", "T"), (slot.Keys!.KeysText, slot.Keys.LinkType, slot.Keys.TargetUuid));
@@ -275,8 +275,8 @@ public sealed class SlotListViewModelTests : IDisposable
         list.Select(new ToolTreeItem("펜", "", [], Switch: Group));
         Assert.Equal(
             (true, "고른 항목: 펜 (그룹)  (K). 그룹에서 마지막에 쓴 서브툴이 선택됩니다. 키 K를 함께 쓰는 항목: 레이어 이동. 누를 때마다 번갈아 선택됩니다"),
-            (list.CanLink, list.GuideText));
-        list.LinkSelected(slot);
+            (list.CanPick, list.PickGuideText));
+        list.LinkPicked(slot);
 
         Assert.Equal(("K", true, ""), (slot.Keys?.KeysText, slot.Keys?.Shared, slot.LinkProblemText));
         Assert.Equal("키 K를 함께 쓰는 항목: 레이어 이동. 누를 때마다 번갈아 선택됩니다", slot.LinkNoticeText);
@@ -292,7 +292,7 @@ public sealed class SlotListViewModelTests : IDisposable
         var list = Create();
         list.UseTools(SwitchTools(toolKey: LetterK, groupKey: LetterX));
         list.Select(new ToolTreeItem("레이어 이동", "", [], Switch: Tool));
-        list.LinkSelected(list.Slots[0]);
+        list.LinkPicked(list.Slots[0]);
         var slot = list.Slots[0];
 
         list.UseTools(SwitchTools(toolKey: LetterK, groupKey: LetterX, new HashSet<string> { "K" }));
@@ -310,7 +310,7 @@ public sealed class SlotListViewModelTests : IDisposable
 
         list.Select(new ToolTreeItem("레이어 이동", "", [], Switch: Tool));
 
-        Assert.Equal((false, "레이어 이동 (도구): 연결할 수 없습니다(단축키 없음)"), (list.CanLink, list.GuideText));
+        Assert.Equal((false, "레이어 이동 (도구): 연결할 수 없습니다(단축키 없음)"), (list.CanPick, list.PickGuideText));
     }
 
     [Fact]
@@ -319,10 +319,10 @@ public sealed class SlotListViewModelTests : IDisposable
         var list = Create(Saved(2, 'K'));
         list.UseTools(SwitchTools(toolKey: LetterK, groupKey: LetterX));
         list.Select(new ToolTreeItem("레이어 이동", "", [], Switch: Tool));
-        Assert.Equal((false, "슬롯 2의 슬롯 키와 같아서 보낼 수 없습니다"), (list.CanLink, list.GuideText));
+        Assert.Equal((false, "슬롯 2의 슬롯 키와 같아서 보낼 수 없습니다"), (list.CanPick, list.PickGuideText));
 
         list.Select(new ToolTreeItem("펜", "", [], Switch: Group));
-        list.LinkSelected(list.Slots[0]);
+        list.LinkPicked(list.Slots[0]);
         list.Slots[2].StartCapture();
         list.Slots[2].Press('X', hasModifier: false);
 
@@ -378,8 +378,8 @@ public sealed class SlotListViewModelTests : IDisposable
         list.UseTools(Tools(("G", "G펜", 49)));
         list.Select(Item("G", "G펜"));
 
-        list.LinkSelected(list.Slots[0]);
-        list.LinkSelected(list.Slots[1]);
+        list.LinkPicked(list.Slots[0]);
+        list.LinkPicked(list.Slots[1]);
 
         Assert.All(list.Slots.Take(2), slot => Assert.NotNull(slot.Keys));
     }
@@ -398,7 +398,7 @@ public sealed class SlotListViewModelTests : IDisposable
         slot.Label = "선 따기";
         Assert.Equal(("선 따기", 1), (slot.Label, changed));
         list.Select(Item("G", "G펜"));
-        list.LinkSelected(slot);
+        list.LinkPicked(slot);
         list.UseTools(Tools(("G", "새 펜", 49)));
         Assert.Equal(("선 따기", "새 펜  (F13)"), (slot.Label, slot.LinkText));
         Assert.Equal("선 따기", Create([.. list.ToSettings()]).Slots[0].Label);
@@ -427,16 +427,35 @@ public sealed class SlotListViewModelTests : IDisposable
     }
 
     [Fact]
+    public void 서브툴_고르기는_키_조합을_고른_동안에도_고른_줄을_연결하고_키_조합_연결은_키_조합을_고른_때만_쓴다()
+    {
+        var list = Create();
+        list.UseTools(Tools(("G", "G펜", 49)));
+        list.UsesCombination = true;
+        list.CombinationText = "Ctrl+F13";
+        list.Select(Item("G", "G펜"));
+
+        list.LinkPicked(list.Slots[0]);
+        list.UsesCombination = false;
+        list.LinkCombination(list.Slots[1]);
+
+        Assert.Equal(("G", null), (list.Slots[0].Link?.SubToolUuid, list.Slots[1].Link));
+        Assert.Equal((false, ""), (list.CanLinkCombination, list.GuideText));
+        list.Select(null);
+        Assert.Equal((false, "서브툴이나 도구, 그룹을 고른 뒤 \"연결\"을 누르세요. Enter를 누르거나 두 번 눌러도 됩니다"), (list.CanPick, list.PickGuideText));
+    }
+
+    [Fact]
     public void 키_조합을_연결하고_저장하며_도구_정보가_없어도_쓴다()
     {
         var list = Create();
         list.UsesCombination = true;
-        Assert.False(list.CanLink);
+        Assert.False(list.CanLinkCombination);
         list.CombinationText = "Ctrl+";
-        Assert.Equal((false, true), (list.CanLink, list.GuideText.Contains("마지막에 키")));
+        Assert.Equal((false, true), (list.CanLinkCombination, list.GuideText.Contains("마지막에 키")));
 
         list.CombinationText = "ctrl+f13";
-        list.LinkSelected(list.Slots[0]);
+        list.LinkCombination(list.Slots[0]);
         list.Slots[0].Label = "색조 보정";
 
         var restored = Create([.. list.ToSettings()]).Slots[0];
@@ -451,12 +470,12 @@ public sealed class SlotListViewModelTests : IDisposable
         var list = Create(Saved(2, F5));
         list.UsesCombination = true;
         list.CombinationText = "F5";
-        Assert.Equal((false, "슬롯 2의 슬롯 키와 같아서 보낼 수 없습니다"), (list.CanLink, list.GuideText));
+        Assert.Equal((false, "슬롯 2의 슬롯 키와 같아서 보낼 수 없습니다"), (list.CanLinkCombination, list.GuideText));
         list.CombinationText = "Ctrl+F5";
-        Assert.True(list.CanLink);
+        Assert.True(list.CanLinkCombination);
 
         list.CombinationText = "F6";
-        list.LinkSelected(list.Slots[0]);
+        list.LinkCombination(list.Slots[0]);
         list.Slots[2].StartCapture();
         list.Slots[2].Press(F6, hasModifier: false);
 
