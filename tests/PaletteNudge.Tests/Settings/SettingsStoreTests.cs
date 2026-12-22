@@ -39,7 +39,7 @@ public sealed class SettingsStoreTests : IDisposable
 
         // 읽은 목록은 다른 객체라서 레코드끼리 비교하면 항상 다르다
         Assert.Equal(Sample.Slots, store.Current.Slots);
-        Assert.Equal(Sample, store.Current with { Slots = Sample.Slots });
+        Assert.Equal(Sample, store.Current with { Slots = Sample.Slots, Presets = Sample.Presets });
         Assert.Equal("", store.LoadNotice);
         Assert.Equal([FilePath], Directory.GetFiles(Folder));
         Assert.Contains("그림 도구", File.ReadAllText(FilePath));
@@ -89,6 +89,24 @@ public sealed class SettingsStoreTests : IDisposable
         Assert.True(new SettingsStore(Folder).Save(new AppSettings { Overlay = overlay }));
 
         Assert.Equal(overlay, new SettingsStore(Folder).Current.Overlay);
+    }
+
+    [Fact]
+    public void 프리셋과_적용_중인_프리셋을_슬롯_키_없이_저장하고_다시_읽는다()
+    {
+        var link = new SlotLinkSettings { Type = "feature", FeatureId = "F0005", Label = "저장", SubtoolName = "저장" };
+        var settings = new AppSettings
+        {
+            Presets = [new PresetSettings { Name = "채색", Slots = [new SlotSettings { No = 1, Link = link }] }],
+            ActivePreset = "채색",
+        };
+
+        Assert.True(new SettingsStore(Folder).Save(settings));
+
+        var read = new SettingsStore(Folder).Current;
+        Assert.Equal("채색", read.ActivePreset);
+        var preset = Assert.Single(read.Presets);
+        Assert.Equal(("채색", link, null), (preset.Name, Assert.Single(preset.Slots).Link, preset.Slots[0].Key));
     }
 
     [Fact]

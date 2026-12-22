@@ -29,7 +29,7 @@
                     </ScrollViewer>
                 </TabItem>
                 <TabItem Header="{s:Ui main.tab.preset}" Padding="12,6">
-                    <TextBlock Margin="8,4" Text="{s:Ui main.areaPending}" />
+                    <views:PresetView x:Name="PresetArea" />
                 </TabItem>
                 <TabItem Header="{s:Ui main.tab.overlay}" Padding="12,6">
                     <views:OverlaySettingsView x:Name="OverlayArea" />

@@ -216,6 +216,33 @@ public sealed class MainWindowTests : IDisposable
     }
 
     [Fact]
+    public void 처음_실행에_넣은_기본_프리셋을_저장하고_지운_뒤_다시_실행해도_되살리지_않는다()
+    {
+        // 기본 슬롯 키(F1~F8)를 실제로 등록하지 않도록 슬롯 키 판단은 끝난 설정으로 시작한다
+        new SettingsStore(_root).Save(new AppSettings { SlotKeyDefaultsApplied = true });
+        var notices = new NoticeService((_, _, _, _, _) => MessageBoxResult.Yes, () => DateTime.UtcNow);
+        RunOnStaThread(() =>
+        {
+            var window = new MainWindow(new SettingsStore(_root), _log, _log, notices);
+            Assert.Equal(["스케치", "선화·채색", "마무리"], window.Presets.Names);
+            var saved = new SettingsStore(_root).Current;
+            Assert.True(saved.PresetDefaultsApplied);
+            Assert.Equal(3, saved.Presets.Count);
+
+            window.Presets.Selected = window.Presets.Presets[0];
+            window.Presets.DeleteSelected();
+            window.Exit();
+        });
+
+        RunOnStaThread(() =>
+        {
+            var window = new MainWindow(new SettingsStore(_root), _log, _log);
+            Assert.Equal(["선화·채색", "마무리"], window.Presets.Names);
+            window.Exit();
+        });
+    }
+
+    [Fact]
     public void 종료하면_창에_등록한_슬롯_키를_Windows에서_모두_푼다()
     {
         const int F24 = 0x87;
