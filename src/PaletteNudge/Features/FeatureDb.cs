@@ -13,7 +13,7 @@ internal sealed class FeatureDb
     public const string FileName = "features.csv";
 
     private static readonly Encoding StrictUtf8 = new UTF8Encoding(encoderShouldEmitUTF8Identifier: true, throwOnInvalidBytes: true);
-    private static readonly string[] Columns = ["id", "kind", "category", "name", "description", "command", "defaultKeys", "steps"];
+    private static readonly string[] Columns = ["id", "kind", "stage", "name", "description", "command", "defaultKeys", "steps"];
 
     private readonly Dictionary<string, FeatureItem> _byId;
 
@@ -64,7 +64,7 @@ internal sealed class FeatureDb
     /// <summary>이름, 설명, 작업 단계에 글자가 들어 있는 항목. 비우면 모두 돌려준다.</summary>
     public IReadOnlyList<FeatureItem> Search(string text) =>
         text.Trim() is not { Length: > 0 } trimmed ? Items
-        : [.. Items.Where(item => Contains(item.Name, trimmed) || Contains(item.Description, trimmed) || Contains(item.Category, trimmed))];
+        : [.. Items.Where(item => Contains(item.Name, trimmed) || Contains(item.Description, trimmed) || Contains(item.Stage, trimmed))];
 
     private static bool Contains(string value, string text) => value.Contains(text, StringComparison.CurrentCultureIgnoreCase);
 
@@ -106,7 +106,7 @@ internal sealed class FeatureDb
             if (kind is { } value && Cell("id") is { Length: > 0 } id && Cell("name") != "" && ids.Add(id))
             {
                 items.Add(new FeatureItem(
-                    id, value, Cell("category"), Cell("name"), Cell("description"), Cell("command"), Split(Cell("defaultKeys")), Split(Cell("steps"))));
+                    id, value, Cell("stage"), Cell("name"), Cell("description"), Cell("command"), Split(Cell("defaultKeys")), Split(Cell("steps"))));
             }
         }
 

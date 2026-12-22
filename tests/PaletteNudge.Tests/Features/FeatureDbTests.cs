@@ -7,7 +7,7 @@ namespace PaletteNudge.Tests.Features;
 /// <summary>기능 DB(D14, shortcut-mapping FR-003).</summary>
 public sealed class FeatureDbTests : IDisposable
 {
-    private const string Header = "id,kind,category,name,description,command,defaultKeys,steps\n";
+    private const string Header = "id,kind,stage,name,description,command,defaultKeys,steps\n";
 
     private readonly string _root = Directory.CreateTempSubdirectory("paletteNudge-test-").FullName;
 
@@ -24,7 +24,7 @@ public sealed class FeatureDbTests : IDisposable
         Assert.Equal(items.Count, items.Select(item => item.Id).Distinct().Count());
         Assert.All(items.Where(item => item.Kind == FeatureKind.Shortcut), item => Assert.NotEqual("", item.Command));
         var save = FeatureDb.BuiltIn.Find("F0005")!;
-        Assert.Equal(("저장", "파일", "filesave", "Ctrl+S"), (save.Name, save.Category, save.Command, save.DefaultKeys.Single()));
+        Assert.Equal(("저장", "파일", "filesave", "Ctrl+S"), (save.Name, save.Stage, save.Command, save.DefaultKeys.Single()));
         Assert.Equal("", FeatureDb.BuiltIn.Problem);
     }
 
@@ -85,7 +85,7 @@ public sealed class FeatureDbTests : IDisposable
     [Theory]
     [InlineData("id,name\nF1,저장\n")]
     [InlineData("")]
-    [InlineData("id,kind,category,name,description,command,defaultKeys,steps\nF1,shortcut,파일,\"저장,,filesave,,\n")]
+    [InlineData("id,kind,stage,name,description,command,defaultKeys,steps\nF1,shortcut,파일,\"저장,,filesave,,\n")]
     public void 깨진_파일이면_내장_목록을_쓰고_이유를_남긴다(string text)
     {
         File.WriteAllText(FilePath, text, new UTF8Encoding(true));

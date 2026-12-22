@@ -1,4 +1,4 @@
-﻿id,kind,category,name,description,command,defaultKeys,steps
+﻿id,kind,stage,name,description,command,defaultKeys,steps
 F0001,shortcut,파일,새 캔버스,새 작품 캔버스를 만든다.,filenew,Ctrl+N,
 F0002,shortcut,파일,클립보드에서 새 캔버스,복사해 둔 이미지 크기 그대로 새 캔버스를 만든다. 참고 자료를 바로 띄울 때 쓴다.,filenewfromclipboard,,
 F0003,shortcut,파일,열기,작품 파일을 연다.,fileopen,Ctrl+O,
