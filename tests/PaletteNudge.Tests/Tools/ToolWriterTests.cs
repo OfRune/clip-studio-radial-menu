@@ -255,7 +255,7 @@ public sealed class ToolWriterTests : IDisposable
     private BaseKeyPlan Plan()
     {
         var read = ToolReader.Read(ToolFile);
-        var groups = read.Tools.SelectMany(tool => tool.Groups).Select(group => group.Uuid).ToHashSet();
+        var groups = read.Tools.SelectMany(tool => tool.Groups).Select(group => group.Uuid).ToList();
         return BaseKeyPlanner.Plan(read, MenuShortcutReader.Read(MenuFile), groups);
     }
 

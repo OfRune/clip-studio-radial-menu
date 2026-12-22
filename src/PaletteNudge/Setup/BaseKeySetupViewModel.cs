@@ -215,7 +215,7 @@ internal sealed class BaseKeySetupViewModel : INotifyPropertyChanged
             return;
         }
 
-        Tools = CreateChoices(SelectedUuids());
+        Tools = CreateChoices(SelectedUuids().ToHashSet());
         ShowPlan(notice);
     }
 
@@ -237,8 +237,8 @@ internal sealed class BaseKeySetupViewModel : INotifyPropertyChanged
         MoveTo(SetupStep.Result);
     }
 
-    private HashSet<string> SelectedUuids() =>
-        Tools.SelectMany(tool => tool.Groups).Where(group => group.IsSelected).Select(group => group.Uuid).ToHashSet();
+    private List<string> SelectedUuids() =>
+        Tools.SelectMany(tool => tool.Groups).Where(group => group.IsSelected).Select(group => group.Uuid).ToList();
 
     private List<ToolChoice> CreateChoices(IReadOnlySet<string> selected)
     {

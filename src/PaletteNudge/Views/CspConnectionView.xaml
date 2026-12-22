@@ -110,5 +110,41 @@
                            TextWrapping="Wrap" />
             </StackPanel>
         </GroupBox>
+        <GroupBox x:Name="BaseKeyArea"
+                  Margin="0,4,0,0"
+                  Header="{s:Ui baseKeys.header}"
+                  Padding="12">
+            <StackPanel>
+                <TextBlock Text="{s:Ui baseKeys.intro}" TextWrapping="Wrap" />
+                <TextBlock Margin="0,8,0,0" Text="{Binding EmptyText}">
+                    <TextBlock.Style>
+                        <Style TargetType="TextBlock">
+                            <Style.Triggers>
+                                <Trigger Property="Text" Value="">
+                                    <Setter Property="Visibility" Value="Collapsed" />
+                                </Trigger>
+                            </Style.Triggers>
+                        </Style>
+                    </TextBlock.Style>
+                </TextBlock>
+                <DataGrid Margin="0,8,0,0"
+                          AutoGenerateColumns="False"
+                          AutomationProperties.Name="{s:Ui baseKeys.tableName}"
+                          CanUserAddRows="False"
+                          CanUserDeleteRows="False"
+                          CanUserReorderColumns="False"
+                          CanUserSortColumns="False"
+                          HeadersVisibility="Column"
+                          IsReadOnly="True"
+                          ItemsSource="{Binding Rows}">
+                    <DataGrid.Columns>
+                        <DataGridTextColumn Binding="{Binding Group}" Header="{s:Ui baseKeys.group}" />
+                        <DataGridTextColumn Binding="{Binding BaseSubTool}" Header="{s:Ui baseKeys.baseSubTool}" />
+                        <DataGridTextColumn Binding="{Binding Key}" Header="{s:Ui baseKeys.key}" />
+                        <DataGridTextColumn Width="*" Binding="{Binding State}" Header="{s:Ui baseKeys.state}" />
+                    </DataGrid.Columns>
+                </DataGrid>
+            </StackPanel>
+        </GroupBox>
     </StackPanel>
 </UserControl>

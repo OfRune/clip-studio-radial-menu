@@ -207,7 +207,7 @@ internal sealed class ToolWriter(string backupRoot, Func<bool> isCspRunning, ILo
     private static BaseKeyPlan PlanAgain(string settingsFolder, BaseKeyPlan plan) => BaseKeyPlanner.Plan(
         ToolReader.Read(CspSettingsFolder.ToolFilePathIn(settingsFolder)),
         MenuShortcutReader.Read(CspSettingsFolder.MenuShortcutPathIn(settingsFolder)),
-        plan.Items.Select(item => item.Group.Uuid).ToHashSet());
+        plan.Items.Select(item => item.Group.Uuid).ToList());
 
     private string BackUp(string toolFolder)
     {

@@ -5,6 +5,16 @@ app.openFolderFailed,"폴더를 열지 못했습니다.
 {1}"
 app.openLogFolder,로그 폴더 열기
 app.saveFailed,설정을 저장하지 못했습니다. 바꾼 설정은 앱을 끄면 사라집니다
+baseKeys.baseSubTool,기준 서브툴
+baseKeys.empty,보여 줄 그룹이 없습니다. CSP의 도구 정보를 읽은 뒤에 보입니다.
+baseKeys.group,그룹
+baseKeys.header,기준 키
+baseKeys.intro,"첫 설정 도움이 기준 키를 자동으로 지정하는 그룹(사용자의 CSP에 있는 것만)과, 이미 F13~F24 기준 키가 있는 다른 그룹입니다."
+baseKeys.key,기준 키
+baseKeys.planned,첫 설정 도움에서 지정
+baseKeys.ready,준비됨
+baseKeys.state,상태
+baseKeys.tableName,그룹별 기준 키 상태
 combination.problem.duplicate,같은 수정키를 두 번 적었습니다
 combination.problem.modifier,"키 앞에는 Ctrl, Shift, Alt만 붙일 수 있습니다"
 combination.problem.noKey,Ctrl+F13처럼 마지막에 키 하나를 적어 주세요
