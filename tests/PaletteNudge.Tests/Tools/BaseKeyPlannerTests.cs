@@ -50,18 +50,18 @@ public class BaseKeyPlannerTests
     }
 
     [Fact]
-    public void 서브툴이나_메뉴가_쓰지_않는_키를_F13부터_고른다()
+    public void 서브툴이나_메뉴가_쓰지_않는_키를_F13부터_고르고_F24_다음에는_F9부터_고른다()
     {
-        // F13은 고르지 않은 그룹이, F15는 숨긴 서브툴이, F17은 메뉴가 쓴다
-        var groups = Enumerable.Range(0, 10).Select(index => Group($"g{index}", 0)).Append(Group("고르지 않음", F13)).ToArray();
+        // F13은 고르지 않은 그룹이, F15는 숨긴 서브툴이, F17과 F10은 메뉴가 쓴다
+        var groups = Enumerable.Range(0, 13).Select(index => Group($"g{index}", 0)).Append(Group("고르지 않음", F13)).ToArray();
         var selected = groups.SkipLast(1).Select(group => group.Uuid).ToList();
 
-        var plan = BaseKeyPlanner.Plan(FakeRead.Of(groups, F15), new HashSet<string> { "F17", "F1", "1" }, selected);
+        var plan = BaseKeyPlanner.Plan(FakeRead.Of(groups, F15), new HashSet<string> { "F17", "F10", "F1", "1" }, selected);
 
         Assert.Equal(
-            ["F14", "F16", "F18", "F19", "F20", "F21", "F22", "F23", "F24", null],
+            ["F14", "F16", "F18", "F19", "F20", "F21", "F22", "F23", "F24", "F9", "F11", "F12", null],
             plan.Items.Select(item => item.Base?.Key.Name));
-        Assert.Equal("쓰이지 않는 기준 키(F13~F24)가 없음", plan.Items[^1].Problem);
+        Assert.Equal("쓰이지 않는 기준 키(F13~F24, F9~F12)가 없음", plan.Items[^1].Problem);
         Assert.False(plan.Items[^1].IsChange);
     }
 

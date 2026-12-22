@@ -46,16 +46,16 @@ public class AutoGroupPlannerTests
     [Fact]
     public void 키가_모자라면_우선순위가_앞선_그룹부터_받고_못_받은_그룹은_이유를_적는다()
     {
-        // 자동 등록이 아닌 그룹과 메뉴가 F13~F24 중 아홉 개를 써서 세 개만 남는다
+        // 자동 등록이 아닌 그룹과 메뉴가 기준 키 16개 중 열세 개를 써서 F22, F23, F24만 남는다
         var others = Enumerable.Range(0, 6).Select(index => Group($"다른{index}", F13 + index)).ToArray();
         SubToolGroup[] groups = [.. Auto.Reverse().Select(uuid => Group(uuid, 0)), .. others];
-        var menuKeys = new HashSet<string> { "F19", "F20", "F21" };
+        var menuKeys = new HashSet<string> { "F19", "F20", "F21", "F9", "F10", "F11", "F12" };
 
         var plan = AutoGroupPlanner.Plan(FakeRead.Of(groups), menuKeys);
 
         Assert.Equal(Auto, plan.Items.Select(item => item.Group.Uuid));
         Assert.Equal(["F22", "F23", "F24"], plan.Items.Take(3).Select(item => item.Base?.Key.Name));
-        Assert.All(plan.Items.Skip(3), item => Assert.Equal(("쓰이지 않는 기준 키(F13~F24)가 없음", null), (item.Problem, item.Base)));
+        Assert.All(plan.Items.Skip(3), item => Assert.Equal(("쓰이지 않는 기준 키(F13~F24, F9~F12)가 없음", null), (item.Problem, item.Base)));
     }
 
     [Fact]

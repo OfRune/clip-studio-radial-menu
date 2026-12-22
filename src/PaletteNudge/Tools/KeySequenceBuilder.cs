@@ -40,7 +40,7 @@ internal sealed class KeySequenceBuilder
     /// <summary>목록에 보이는 서브툴을 고유 ID로 찾는다. 지웠거나 숨긴 서브툴이면 null.</summary>
     public SubTool? Find(string uuid) => _groups.SelectMany(group => group.SubTools).FirstOrDefault(subTool => subTool.Uuid == uuid);
 
-    /// <summary>단축키가 F13~F24인 서브툴 중 그룹에서 가장 앞의 것을 찾는다.</summary>
+    /// <summary>단축키가 기준 키(F13~F24, F9~F12)인 서브툴 중 그룹에서 가장 앞의 것을 찾는다.</summary>
     public BaseResult FindBase(SubToolGroup group)
     {
         var found = group.SubTools
@@ -63,8 +63,8 @@ internal sealed class KeySequenceBuilder
     }
 
     /// <summary>
-    /// 서브툴이 든 그룹에 F13~F24가 하나도 없으면, 그 그룹에 남은 기준 키를 지정하는 계획(FR-031 남은 기준 키).
-    /// 그룹에 이미 F13~F24가 있으면(겹쳐 쓸 수 없어도) 새로 지정하지 않으므로 null이다. 서브툴이 목록에 없어도 null이다.
+    /// 서브툴이 든 그룹에 기준 키가 하나도 없으면, 그 그룹에 남은 기준 키를 지정하는 계획(FR-031 남은 기준 키).
+    /// 그룹에 이미 기준 키가 있으면(겹쳐 쓸 수 없어도) 새로 지정하지 않으므로 null이다. 서브툴이 목록에 없어도 null이다.
     /// </summary>
     /// <returns>지정할 수 있으면 <see cref="BaseKeyPlanItem.Base"/>가 있고, 없으면 <see cref="BaseKeyPlanItem.Problem"/>에 이유가 있다.</returns>
     public BaseKeyPlanItem? PlanBaseFor(string subToolUuid)

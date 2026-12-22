@@ -9,8 +9,7 @@ public class SlotKeyRulesTests
     [Theory]
     [InlineData(0x70, "F1")]
     [InlineData(0x74, "F5")]
-    [InlineData(0x78, "F9")]
-    [InlineData(0x7A, "F11")]
+    [InlineData(0x77, "F8")]
     [InlineData(0x24, "Home")]
     [InlineData(0x2D, "Insert")]
     public void 거부_키가_아니면_안내_없이_쓸_수_있다(int key, string name)
@@ -42,8 +41,7 @@ public class SlotKeyRulesTests
     }
 
     [Theory]
-    [InlineData("F10", 0x79)]
-    [InlineData("F12", 0x7B)]
+    [InlineData("기준 키", 0x78, 0x79, 0x7A, 0x7B)]
     [InlineData("F13~F24", 0x7C, 0x87)]
     [InlineData("서브툴", 0xBC, 0xBE)]
     [InlineData("Ctrl", 0x10, 0x11, 0x12, 0x5B, 0x5C, 0xA0, 0xA5)]

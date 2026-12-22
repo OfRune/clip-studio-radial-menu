@@ -2,7 +2,7 @@ using PaletteNudge.Strings;
 
 namespace PaletteNudge.Tools;
 
-/// <summary>정한 그룹마다 기준 서브툴과 지정할 키(F13~F24)를 정한다(FR-031). 파일은 바꾸지 않는다.</summary>
+/// <summary>정한 그룹마다 기준 서브툴과 지정할 키(F13~F24, F9~F12)를 정한다(FR-031). 파일은 바꾸지 않는다.</summary>
 internal static class BaseKeyPlanner
 {
     /// <param name="menuKeys">메뉴 명령과 자동 동작이 수정키 없이 쓰는 키의 이름. 읽지 못했으면 null.</param>

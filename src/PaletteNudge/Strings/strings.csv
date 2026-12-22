@@ -9,7 +9,7 @@ baseKeys.baseSubTool,기준 서브툴
 baseKeys.empty,보여 줄 그룹이 없습니다. CSP의 도구 정보를 읽은 뒤에 보입니다.
 baseKeys.group,그룹
 baseKeys.header,기준 키
-baseKeys.intro,"첫 설정 도움이 기준 키를 자동으로 지정하는 그룹(사용자의 CSP에 있는 것만)과, 이미 F13~F24 기준 키가 있는 다른 그룹입니다."
+baseKeys.intro,"첫 설정 도움이 기준 키를 자동으로 지정하는 그룹(사용자의 CSP에 있는 것만)과, 이미 기준 키(F13~F24, F9~F12)가 있는 다른 그룹입니다."
 baseKeys.key,기준 키
 baseKeys.planned,첫 설정 도움에서 지정
 baseKeys.ready,준비됨
@@ -55,7 +55,7 @@ csp.notSettingsFolder,CSP 설정 폴더가 아니라서 지정하지 않았습�
 csp.pickExe,"""직접 지정""을 눌러 CLIPStudioPaint.exe를 골라 주세요"
 csp.settingsFolder,설정 폴더
 csp.setup,첫 설정 도움 다시 시작
-csp.setupTip,자주 쓰는 그룹에 서브툴을 고를 때 쓸 기준 키(F13~F24)를 CSP에 지정합니다
+csp.setupTip,"자주 쓰는 그룹에 서브툴을 고를 때 쓸 기준 키(F13~F24, F9~F12)를 CSP에 지정합니다"
 csp.statusHeader,CSP 상태
 csp.toolFileUnreadable,도구 파일을 읽지 못했습니다
 csp.toolFileUnsupported,지원하지 않는 구조입니다
@@ -73,7 +73,7 @@ info.version,PaletteNudge 버전 {0}
 keyValue.unknown,알 수 없는 키({0})
 keyValue.zeroGuess,0(추정)
 link.guide.combination,"CSP에서 기능에 지정한 단축키를 적어 주세요. 예: Ctrl+F13, Shift+F14, Ctrl+Z"
-link.guide.needsBaseKey,{0}: 기준 키가 없는 그룹입니다. 연결하면 첫 설정 도움에서 이 그룹에 남은 기준 키(F13~F24)를 지정합니다
+link.guide.needsBaseKey,"{0}: 기준 키가 없는 그룹입니다. 연결하면 첫 설정 도움에서 이 그룹에 남은 기준 키(F13~F24, F9~F12)를 지정합니다"
 link.guide.noBaseKey,{0}: 연결할 수 없습니다({1})
 link.guide.pickSubTool,"오른쪽 도구 목록에서 서브툴을 고른 뒤, 연결할 슬롯의 ""연결""을 누르세요"
 link.guide.pressLink,"연결할 슬롯의 ""연결""을 누르세요"
@@ -91,7 +91,7 @@ main.tab.preset,프리셋
 main.tab.slots,슬롯
 main.toolsHeader,도구
 plan.menuNotRead,"CSP의 메뉴 단축키를 읽지 못해, 쓰이지 않는 기준 키를 고를 수 없습니다"
-plan.noFreeKey,쓰이지 않는 기준 키(F13~F24)가 없음
+plan.noFreeKey,"쓰이지 않는 기준 키(F13~F24, F9~F12)가 없음"
 plan.noSubTool,서브툴이 없음
 plan.partialRead,도구 정보의 일부를 읽지 못해 기준 키를 지정할 수 없습니다
 sequence.menuOverlap,기준 키 {0}: 메뉴 명령이나 자동 동작과 겹침
@@ -110,7 +110,7 @@ setup.cancel,취소
 setup.close,닫기
 setup.closeCsp,CSP를 종료해 주세요
 setup.closeCspDetail,작업 중인 그림을 저장한 뒤 CSP를 종료해 주세요. 종료되면 자동으로 이어서 진행합니다. 이 앱이 CSP를 강제로 끄지는 않습니다.
-setup.confirmIntro,"자주 쓰는 그룹 중 CSP에 있는 그룹에 기준 키(F13~F24)를 지정합니다. 슬롯 키는 이 키에서 시작해 원하는 서브툴까지 이동합니다. 아래 내용대로 CSP의 서브툴 단축키를 바꾸며, 확인하기 전에는 CSP 파일을 건드리지 않고 고치기 전에 자동으로 백업합니다."
+setup.confirmIntro,"자주 쓰는 그룹 중 CSP에 있는 그룹에 기준 키(F13~F24, 모자라면 F9~F12)를 지정합니다. 슬롯 키는 이 키에서 시작해 원하는 서브툴까지 이동합니다. 아래 내용대로 CSP의 서브툴 단축키를 바꾸며, 확인하기 전에는 CSP 파일을 건드리지 않고 고치기 전에 자동으로 백업합니다."
 setup.done,기준 키를 지정했습니다. CSP를 다시 시작해 주세요
 setup.exclude,이 그룹 제외
 setup.excludeName,{0} 제외
@@ -120,6 +120,7 @@ setup.noGroups,기준 키를 지정할 그룹이 CSP에 없습니다
 setup.nothingToDo,새로 지정할 키가 없습니다
 setup.openBackup,백업 폴더 열기
 setup.place,{0}번째 {1}
+setup.pressableKey,"{0}은(는) 키보드에 있는 키라서, CSP에서 실수로 누르면 서브툴이 바뀔 수 있습니다"
 setup.readFailed,CSP의 도구 정보나 메뉴 단축키를 읽지 못해 고치지 않았습니다
 setup.replaced,기존 단축키 {0}이(가) 없어집니다
 setup.retry,다시 시도
@@ -153,10 +154,9 @@ slotKey.problem.taken,다른 프로그램이 이 키를 쓰고 있습니다
 slotKey.problem.usedBySlot,{0}은(는) {1}에서 쓰고 있습니다
 slotKey.problem.withModifier,"Ctrl, Alt, Shift, Win 없이 키 하나만 눌러 주세요"
 slotKey.reject.arrow,방향키는 화면과 선택을 옮기는 키라서 쓸 수 없습니다
+slotKey.reject.baseKey,F9~F12는 앱이 서브툴 기준 키로 CSP에 보내는 키라서 쓸 수 없습니다
 slotKey.reject.commaPeriod,", 와 . 은 앱이 서브툴을 옮길 때 CSP로 보내는 키라서 쓸 수 없습니다"
 slotKey.reject.editing,"Esc, Enter, Space, Tab, Backspace, Delete는 CSP와 입력칸에서 쓰는 키라서 쓸 수 없습니다"
-slotKey.reject.f10,F10은 Windows가 메뉴를 여는 키라서 쓸 수 없습니다
-slotKey.reject.f12,F12는 Windows가 예약한 키라서 쓸 수 없습니다
 slotKey.reject.f13to24,F13~F24는 앱이 CSP로 보내는 키라서 쓸 수 없습니다
 slotKey.reject.modifier,"Ctrl, Alt, Shift, Win은 슬롯 키로 쓸 수 없습니다"
 slotKey.reject.unknown,알 수 없는 키라서 쓸 수 없습니다
