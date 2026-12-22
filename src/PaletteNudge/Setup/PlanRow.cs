@@ -8,8 +8,9 @@ namespace PaletteNudge.Setup;
 /// <param name="Summary">기준 서브툴과 키. 정할 수 없으면 그 이유.</param>
 /// <param name="Warning">없어지는 기존 키. 없으면 빈 문자열.</param>
 /// <param name="Sequences">서브툴마다 고르는 데 보낼 키 순서.</param>
+/// <param name="Notice">새로 지정할 키를 사용자가 직접 누를 수 있으면 그 안내. 없으면 빈 문자열.</param>
 internal sealed record PlanRow(
-    string GroupUuid, string Title, string Summary, string Warning, IReadOnlyList<string> Sequences)
+    string GroupUuid, string Title, string Summary, string Warning, IReadOnlyList<string> Sequences, string Notice = "")
 {
     /// <summary>기존 키가 없어지는 그룹은 여기서 뺄 수 있다.</summary>
     public bool CanExclude => Warning != "";
@@ -37,6 +38,7 @@ internal sealed record PlanRow(
             item.Group.SubTools
                 .Select((subTool, index) =>
                     $"{subTool.Name}: {KeySequenceBuilder.Build(item.Group.SubTools, start, index).KeysText}")
-                .ToList());
+                .ToList(),
+            item.IsChange && start.Key.IsPressable ? Ui.Format("setup.pressableKey", start.Key.Name) : "");
     }
 }

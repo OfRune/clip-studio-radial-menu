@@ -33,11 +33,11 @@ public class BaseKeyStatusRowTests
     {
         // F13을 두 그룹이 함께 써서 겹치고, 나머지 키는 메뉴가 모두 쓴다
         SubToolGroup[] groups = [Group(Auto[0], F13), Group("다른 그룹", F13), Group(Auto[1], 0)];
-        var menuKeys = Enumerable.Range(14, 11).Select(number => $"F{number}").ToHashSet();
+        var menuKeys = Enumerable.Range(14, 11).Concat(Enumerable.Range(9, 4)).Select(number => $"F{number}").ToHashSet();
 
         var rows = BaseKeyStatusRow.CreateAll(FakeRead.Of(groups), menuKeys);
 
-        Assert.Equal(["기준 키 F13: 다른 서브툴과 겹침", "쓰이지 않는 기준 키(F13~F24)가 없음", "기준 키 F13: 다른 서브툴과 겹침"], rows.Select(row => row.State));
+        Assert.Equal(["기준 키 F13: 다른 서브툴과 겹침", "쓰이지 않는 기준 키(F13~F24, F9~F12)가 없음", "기준 키 F13: 다른 서브툴과 겹침"], rows.Select(row => row.State));
         Assert.All(rows, row => Assert.Equal(("", ""), (row.BaseSubTool, row.Key)));
     }
 

@@ -207,7 +207,7 @@ public sealed class SlotListViewModelTests : IDisposable
     public void 남은_기준_키가_없으면_연결하되_요청하지_않고_슬롯_줄에_이유를_보인다()
     {
         var list = Create();
-        var allKeys = Enumerable.Range(13, 12).Select(number => $"F{number}").ToHashSet();
+        var allKeys = Enumerable.Range(9, 16).Select(number => $"F{number}").ToHashSet();
         list.UseTools(Tools(allKeys, ("G", "G펜", 0)));
         var requested = 0;
         list.BaseKeyRequested += (_, _) => requested++;
@@ -217,7 +217,7 @@ public sealed class SlotListViewModelTests : IDisposable
 
         Assert.Equal(0, requested);
         Assert.Equal("G펜", list.Slots[0].LinkText);
-        Assert.Equal("기준 키가 없고 지정할 수도 없습니다: 쓰이지 않는 기준 키(F13~F24)가 없음", list.Slots[0].LinkProblemText);
+        Assert.Equal("기준 키가 없고 지정할 수도 없습니다: 쓰이지 않는 기준 키(F13~F24, F9~F12)가 없음", list.Slots[0].LinkProblemText);
     }
 
     [Fact]
@@ -230,6 +230,14 @@ public sealed class SlotListViewModelTests : IDisposable
 
         Assert.False(list.CanLink);
         Assert.Contains("겹침", list.GuideText);
+    }
+
+    [Fact]
+    public void 설정_파일의_F9에서_F12_슬롯_키는_기준_키라서_비운다()
+    {
+        var list = Create(Saved(1, 0x78), Saved(2, 0x7B), Saved(3, 0x77));
+
+        Assert.Equal([null, null, 0x77, null, null, null, null, null], list.Slots.Select(slot => slot.VirtualKey));
     }
 
     [Fact]

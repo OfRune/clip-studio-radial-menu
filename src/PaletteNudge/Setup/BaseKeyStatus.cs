@@ -11,7 +11,7 @@ namespace PaletteNudge.Setup;
 internal sealed record BaseKeyStatusRow(string Group, string BaseSubTool, string Key, string State)
 {
     /// <summary>
-    /// 자동 등록 그룹 중 CSP에 있는 그룹을 우선순위대로 보이고, 그 밖에 F13~F24를 가진 그룹을 CSP 순서로 덧붙인다.
+    /// 자동 등록 그룹 중 CSP에 있는 그룹을 우선순위대로 보이고, 그 밖에 기준 키를 가진 그룹을 CSP 순서로 덧붙인다.
     /// 자동 등록 그룹에 아직 기준 키가 없으면 첫 설정 도움이 지정할 키를 보인다.
     /// </summary>
     public static IReadOnlyList<BaseKeyStatusRow> CreateAll(ToolReadResult read, IReadOnlySet<string>? menuKeys)

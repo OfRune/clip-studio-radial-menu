@@ -120,6 +120,8 @@ public class KeySequenceBuilderTests
     [InlineData(F13, "F13", 0x7C)]
     [InlineData(F14, "F14", 0x7D)]
     [InlineData(F24, "F24", 0x87)]
+    [InlineData(45, "F9", 0x78)]
+    [InlineData(48, "F12", 0x7B)]
     public void 기준_키의_이름과_가상_키_코드를_안다(int value, string name, int virtualKey)
     {
         var key = KeyValueTable.FindBaseKey(value);
@@ -131,7 +133,7 @@ public class KeySequenceBuilderTests
     [Theory]
     [InlineData(0)]
     [InlineData(Digit1)]
-    [InlineData(48)] // F12
+    [InlineData(44)] // F8
     [InlineData(61)]
     public void 기준_키가_아닌_키는_찾지_않는다(int value)
     {
