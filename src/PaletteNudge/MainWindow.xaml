@@ -7,18 +7,19 @@
         Width="840"
         Height="640"
         ResizeMode="CanMinimize"
+        Style="{DynamicResource AppWindow}"
         WindowStartupLocation="CenterScreen">
     <Grid Margin="16">
         <DockPanel>
             <TextBlock x:Name="SettingsNotice"
                        DockPanel.Dock="Top"
                        AutomationProperties.LiveSetting="Polite"
-                       Foreground="#B00020"
+                       Foreground="{DynamicResource SystemFillColorCriticalBrush}"
                        TextWrapping="Wrap" />
             <TextBlock x:Name="PermissionNotice"
                        DockPanel.Dock="Top"
                        AutomationProperties.LiveSetting="Polite"
-                       Foreground="#B00020"
+                       Foreground="{DynamicResource SystemFillColorCriticalBrush}"
                        TextWrapping="Wrap" />
             <!-- 왼쪽 영역 메뉴(FR-033) -->
             <TabControl x:Name="Pages" Margin="0,4,0,0" TabStripPlacement="Left">

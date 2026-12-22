@@ -1,3 +1,17 @@
 <Application x:Class="PaletteNudge.App"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" />
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <!-- 설정 창은 PureRef 같은 어두운 분위기만 따른다(main-app 설계 6.4절, D23). 밝은 모양은 고르지 않는다 -->
+    <Application.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="pack://application:,,,/PresentationFramework.Fluent;component/Themes/Fluent.Dark.xaml" />
+            </ResourceDictionary.MergedDictionaries>
+            <!-- 창의 하위 형식에는 Window 기본 모양이 붙지 않아 창마다 이 모양을 쓴다 -->
+            <Style x:Key="AppWindow" TargetType="Window">
+                <Setter Property="Background" Value="{DynamicResource ApplicationBackgroundBrush}" />
+                <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
+            </Style>
+        </ResourceDictionary>
+    </Application.Resources>
+</Application>
