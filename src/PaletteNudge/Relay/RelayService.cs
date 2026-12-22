@@ -96,7 +96,17 @@ internal sealed class RelayService(
         }
 
         var elapsed = Stopwatch.GetElapsedTime(start).TotalMilliseconds;
-        log.Write("relay", new { source, target = sequence.Name, keys = sequence.Modifiers.Concat(keys), gapMs, ms = Math.Round(elapsed, 3) });
+        log.Write("relay", new
+        {
+            source,
+            target = sequence.Name,
+            type = sequence.LinkType,
+            uuid = sequence.TargetUuid,
+            shared = sequence.Shared,
+            keys = sequence.Modifiers.Concat(keys),
+            gapMs,
+            ms = Math.Round(elapsed, 3),
+        });
         return SendResult.Sent;
     }
 

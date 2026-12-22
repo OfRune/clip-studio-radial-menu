@@ -24,6 +24,8 @@ public sealed class ToolReaderTests : IDisposable
         // 숨긴 서브툴의 키도 이미 쓰는 키다
         Assert.Equal([30, 49], result.UsedKeys.Order());
         Assert.Equal(new Dictionary<int, string> { [30] = "숨김", [49] = "둥근 펜" }, result.KeyOwners);
+        // 숨긴 서브툴의 이름도 같은 키를 함께 쓰는 항목으로 알린다
+        Assert.Equal([("둥근 펜", 49), ("숨김", 30)], result.KeyUsers.Select(user => (user.Name, user.Key)));
         var tool = Assert.Single(result.Tools);
         Assert.Equal("펜", tool.Name);
         Assert.Equal(["펜", "마커"], tool.Groups.Select(group => group.Name));
@@ -31,6 +33,20 @@ public sealed class ToolReaderTests : IDisposable
             [new SubTool($"{7:X32}", "G펜", 0), new SubTool($"{5:X32}", "둥근 펜", 49)],
             tool.Groups[0].SubTools);
         Assert.Equal(["사인펜"], tool.Groups[1].SubTools.Select(subTool => subTool.Name));
+    }
+
+    [Fact]
+    public void 도구와_그룹에_지정된_단축키도_읽는다()
+    {
+        FakeToolFile.CreatePens(FilePath);
+        FakeToolFile.Execute(FilePath, $"UPDATE Node SET NodeShortCutKey = 16 WHERE NodeUuid = {FakeToolFile.Uuid(2)}");
+        FakeToolFile.Execute(FilePath, $"UPDATE Node SET NodeShortCutKey = 11 WHERE NodeUuid = {FakeToolFile.Uuid(4)}");
+
+        var result = ToolReader.Read(FilePath);
+
+        var tool = Assert.Single(result.Tools);
+        Assert.Equal((16, 0, 11), (tool.ShortcutKey, tool.Groups[0].ShortcutKey, tool.Groups[1].ShortcutKey));
+        Assert.Equal([11, 16, 49], result.UsedKeys.Order());
     }
 
     [Theory]

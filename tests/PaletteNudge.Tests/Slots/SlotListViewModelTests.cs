@@ -13,6 +13,8 @@ public sealed class SlotListViewModelTests : IDisposable
     private const int F5 = 0x74;
     private const int F6 = 0x75;
     private const int F10 = 0x79;
+    private const int LetterK = 11;
+    private const int LetterX = 24;
 
     private readonly string _root = Directory.CreateTempSubdirectory("paletteNudge-test-").FullName;
     private readonly LogService _log;
@@ -167,8 +169,8 @@ public sealed class SlotListViewModelTests : IDisposable
         Assert.Equal((null, null, 2), (slot.Link, slot.Keys, changed));
         Assert.True(_log.Close(TimeSpan.FromSeconds(30)));
         var log = File.ReadAllText(Assert.Single(Directory.GetFiles(_root)));
-        Assert.Contains("\"kind\":\"link\",\"data\":{\"slot\":1,\"before\":null,\"after\":\"둥근 펜\",\"by\":\"user\"}", log);
-        Assert.Contains("\"before\":\"둥근 펜\",\"after\":null", log);
+        Assert.Contains("\"kind\":\"link\",\"data\":{\"slot\":1,\"before\":null,\"after\":\"둥근 펜\",\"type\":\"subTool\",\"uuid\":\"R\",\"shared\":null,\"by\":\"user\"}", log);
+        Assert.Contains("\"before\":\"둥근 펜\",\"after\":null,\"type\":null,\"uuid\":null", log);
     }
 
     [Fact]
@@ -230,6 +232,102 @@ public sealed class SlotListViewModelTests : IDisposable
 
         Assert.False(list.CanLink);
         Assert.Contains("겹침", list.GuideText);
+    }
+
+    [Fact]
+    public void 도구나_그룹을_고르면_그_키_하나를_보내도록_연결하고_저장하고_로그에_남긴다()
+    {
+        var list = Create();
+        var tools = SwitchTools(toolKey: LetterK, groupKey: LetterX);
+        list.UseTools(tools);
+        var slot = list.Slots[0];
+
+        list.Select(new ToolTreeItem("레이어 이동", "도구 키 K", [], Switch: Tool));
+        Assert.Equal((true, "고른 항목: 레이어 이동 (도구)  (K). 마지막에 쓴 서브툴이 선택됩니다"), (list.CanLink, list.GuideText));
+        list.LinkSelected(slot);
+        list.Select(new ToolTreeItem("펜", "", [], Switch: Group));
+        Assert.Equal("고른 항목: 펜 (그룹)  (X). 그룹에서 마지막에 쓴 서브툴이 선택됩니다", list.GuideText);
+        list.LinkSelected(list.Slots[1]);
+
+        Assert.Equal(("레이어 이동 (도구)  (K)", "레이어 이동", ""), (slot.LinkText, slot.Link!.Label, slot.LinkProblemText));
+        Assert.Equal(("K", "tool", "T"), (slot.Keys!.KeysText, slot.Keys.LinkType, slot.Keys.TargetUuid));
+        Assert.Equal("펜 (그룹)  (X)", list.Slots[1].LinkText);
+        var saved = list.ToSettings();
+        Assert.Equal(("tool", "T", "레이어 이동"), (saved[0].Link!.Type, saved[0].Link!.SubtoolUuid, saved[0].Link!.SubtoolName));
+        Assert.Equal(("group", "P"), (saved[1].Link!.Type, saved[1].Link!.SubtoolUuid));
+        var restored = Create([.. saved]);
+        restored.UseTools(tools);
+        Assert.Equal((Tool, Group), (restored.Slots[0].Link?.Switch, restored.Slots[1].Link?.Switch));
+        Assert.Equal("K", restored.Slots[0].Keys?.KeysText);
+        Assert.True(_log.Close(TimeSpan.FromSeconds(30)));
+        var log = File.ReadAllText(Assert.Single(Directory.GetFiles(_root)));
+        Assert.Contains("\"after\":\"레이어 이동\",\"type\":\"tool\",\"uuid\":\"T\"", log);
+        Assert.Contains("\"after\":\"펜\",\"type\":\"group\",\"uuid\":\"P\",\"shared\":false", log);
+    }
+
+    [Fact]
+    public void 다른_그룹과_같은_키도_연결하고_번갈아_선택된다고_안내하고_로그에_남긴다()
+    {
+        var list = Create();
+        list.UseTools(SwitchTools(toolKey: LetterK, groupKey: LetterK));
+        var slot = list.Slots[0];
+
+        list.Select(new ToolTreeItem("펜", "", [], Switch: Group));
+        Assert.Equal(
+            (true, "고른 항목: 펜 (그룹)  (K). 그룹에서 마지막에 쓴 서브툴이 선택됩니다. 키 K를 함께 쓰는 항목: 레이어 이동. 누를 때마다 번갈아 선택됩니다"),
+            (list.CanLink, list.GuideText));
+        list.LinkSelected(slot);
+
+        Assert.Equal(("K", true, ""), (slot.Keys?.KeysText, slot.Keys?.Shared, slot.LinkProblemText));
+        Assert.Equal("키 K를 함께 쓰는 항목: 레이어 이동. 누를 때마다 번갈아 선택됩니다", slot.LinkNoticeText);
+        list.UseTools(SwitchTools(toolKey: LetterK, groupKey: LetterX));
+        Assert.Equal(("X", ""), (slot.Keys?.KeysText, slot.LinkNoticeText));
+        Assert.True(_log.Close(TimeSpan.FromSeconds(30)));
+        Assert.Contains("\"type\":\"group\",\"uuid\":\"P\",\"shared\":true", File.ReadAllText(Assert.Single(Directory.GetFiles(_root))));
+    }
+
+    [Fact]
+    public void 다시_읽은_도구_키가_메뉴와_겹치거나_도구가_없어지면_보내지_않고_이유를_보인다()
+    {
+        var list = Create();
+        list.UseTools(SwitchTools(toolKey: LetterK, groupKey: LetterX));
+        list.Select(new ToolTreeItem("레이어 이동", "", [], Switch: Tool));
+        list.LinkSelected(list.Slots[0]);
+        var slot = list.Slots[0];
+
+        list.UseTools(SwitchTools(toolKey: LetterK, groupKey: LetterX, new HashSet<string> { "K" }));
+        Assert.Equal((null, "키를 보낼 수 없습니다: 단축키 K: 메뉴 명령이나 자동 동작과 겹침"), (slot.Keys, slot.LinkProblemText));
+        list.UseTools(new KeySequenceBuilder(ToolReadResult.Empty, null));
+        Assert.Equal((null, "연결이 끊겼습니다. CSP에서 지운 도구나 그룹입니다"), (slot.Keys, slot.LinkProblemText));
+        Assert.Equal(Tool, slot.Link?.Switch);
+    }
+
+    [Fact]
+    public void 키가_없는_도구는_연결하지_않고_이유를_알린다()
+    {
+        var list = Create();
+        list.UseTools(SwitchTools(toolKey: 0, groupKey: LetterX));
+
+        list.Select(new ToolTreeItem("레이어 이동", "", [], Switch: Tool));
+
+        Assert.Equal((false, "레이어 이동 (도구): 연결할 수 없습니다(단축키 없음)"), (list.CanLink, list.GuideText));
+    }
+
+    [Fact]
+    public void 도구_키가_슬롯_키와_같으면_되풀이되므로_보내지_않고_그_키를_슬롯_키로_받지_않는다()
+    {
+        var list = Create(Saved(2, 'K'));
+        list.UseTools(SwitchTools(toolKey: LetterK, groupKey: LetterX));
+        list.Select(new ToolTreeItem("레이어 이동", "", [], Switch: Tool));
+        Assert.Equal((false, "슬롯 2의 슬롯 키와 같아서 보낼 수 없습니다"), (list.CanLink, list.GuideText));
+
+        list.Select(new ToolTreeItem("펜", "", [], Switch: Group));
+        list.LinkSelected(list.Slots[0]);
+        list.Slots[2].StartCapture();
+        list.Slots[2].Press('X', hasModifier: false);
+
+        Assert.Null(list.Slots[2].VirtualKey);
+        Assert.Contains("슬롯 1", list.Slots[2].ProblemText);
     }
 
     [Fact]
@@ -456,6 +554,20 @@ public sealed class SlotListViewModelTests : IDisposable
             UsedKeys = [.. subTools.Select(item => item.Key).Where(key => key != 0)],
         },
         menuKeys);
+
+    private static readonly SwitchTarget Tool = new(SwitchKind.Tool, "T");
+    private static readonly SwitchTarget Group = new(SwitchKind.Group, "P");
+
+    /// <summary>도구 "레이어 이동"(T) 안에 그룹 "펜"(P)과 서브툴 G펜이 있다.</summary>
+    /// <param name="menuKeys">메뉴가 쓰는 키. 없으면 메뉴가 아무 키도 쓰지 않는다.</param>
+    private static KeySequenceBuilder SwitchTools(int toolKey, int groupKey, IReadOnlySet<string>? menuKeys = null) => new(
+        ToolReadResult.Empty with
+        {
+            Tools = [new Tool("T", "레이어 이동", [new SubToolGroup("P", "펜", [new SubTool("G", "G펜", 0)], groupKey)], toolKey)],
+            UsedKeys = [.. new[] { toolKey, groupKey }.Where(key => key != 0)],
+            KeyUsers = [.. new[] { new KeyUser("T", "레이어 이동", toolKey), new KeyUser("P", "펜", groupKey) }.Where(user => user.Key != 0)],
+        },
+        menuKeys ?? new HashSet<string>());
 
     private static SlotSettings Linked(int number, string uuid, string name) =>
         new() { No = number, Link = new SlotLinkSettings { SubtoolUuid = uuid, SubtoolName = name } };
