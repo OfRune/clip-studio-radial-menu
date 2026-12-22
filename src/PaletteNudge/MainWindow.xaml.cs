@@ -59,7 +59,7 @@ public partial class MainWindow : Window
             InfoArea.ClearLogsRequested += (_, _) => ClearLogs(logFiles);
         }
         CspArea.DetectRequested += async (_, _) => await DetectCspAsync();
-        CspArea.SetupRequested += (_, _) => OpenSetup();
+        CspArea.SetupRequested += (_, _) => OpenSetup(AutoGroupTable.GroupUuids);
         var toolList = new ToolListViewModel(_tools);
         ToolArea.DataContext = toolList;
         CspArea.ToolInfoArea.DataContext = toolList;
@@ -70,6 +70,7 @@ public partial class MainWindow : Window
         _slots.Changed += (_, _) => SaveSettings(_settings.Current with { Slots = _slots.ToSettings() });
         SlotArea.DataContext = _slots;
         ToolArea.Selected += _slots.Select;
+        _slots.BaseKeyRequested += (_, groupUuid) => OpenSetup([groupUuid]);
         _hotkeys = new HotkeyService(
             (id, key) => NativeMethods.RegisterKey(new WindowInteropHelper(this).Handle, id, key),
             id => NativeMethods.UnregisterKey(new WindowInteropHelper(this).Handle, id));
@@ -325,12 +326,13 @@ public partial class MainWindow : Window
             // 기다리는 사이 다시 읽어 두 번 예약되었을 수 있다
             if (!_settings.Current.FirstRunSetupDone)
             {
-                OpenSetup();
+                OpenSetup(AutoGroupTable.GroupUuids);
             }
         });
     }
 
-    private void OpenSetup()
+    /// <param name="groupUuids">기준 키를 지정할 그룹. 첫 설정 도움은 자동 등록 그룹, 남은 기준 키는 연결한 서브툴의 그룹 하나다.</param>
+    private void OpenSetup(IReadOnlyList<string> groupUuids)
     {
         if (_isSetupOpen || FindSetupProblem() != "" || _cspStatus is not { Install: { } install, SelectedFolder.FolderPath: { } folder })
         {
@@ -341,7 +343,7 @@ public partial class MainWindow : Window
         var setup = new BaseKeySetupViewModel(
             _tools.Result,
             _tools.MenuKeys,
-            AutoGroupTable.GroupUuids,
+            groupUuids,
             () => (
                 ToolReader.Read(CspSettingsFolder.ToolFilePathIn(folder)),
                 MenuShortcutReader.Read(CspSettingsFolder.MenuShortcutPathIn(folder))),

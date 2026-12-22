@@ -19,6 +19,7 @@ internal sealed record SequenceResult(KeySequence? Keys, BaseSubTool? Base, stri
 /// <summary>읽은 도구 목록에서 기준 서브툴과, 목표 서브툴까지 보낼 키 순서를 계산한다(FR-028, FR-029).</summary>
 internal sealed class KeySequenceBuilder
 {
+    private readonly ToolReadResult _read;
     private readonly List<SubToolGroup> _groups;
     private readonly HashSet<int> _sharedKeys;
     private readonly IReadOnlySet<string>? _menuKeys;
@@ -26,7 +27,7 @@ internal sealed class KeySequenceBuilder
     /// <param name="menuKeys">메뉴 명령과 자동 동작이 수정키 없이 쓰는 키의 이름. 모르면 null이고 겹침을 확인하지 않는다.</param>
     public KeySequenceBuilder(ToolReadResult read, IReadOnlySet<string>? menuKeys)
     {
-        _menuKeys = menuKeys;
+        (_read, _menuKeys) = (read, menuKeys);
         _groups = read.Tools.SelectMany(tool => tool.Groups).ToList();
         // 숨긴 서브툴과 겹쳐도 안 되므로 목록이 아니라 파일의 모든 키를 본다
         _sharedKeys = read.UsedKeys
@@ -59,6 +60,24 @@ internal sealed class KeySequenceBuilder
         return _menuKeys?.Contains(key.Name) == true
             ? new BaseResult(null, Ui.Format("sequence.menuOverlap", key.Name))
             : new BaseResult(new BaseSubTool(found.subTool, found.index, key), "");
+    }
+
+    /// <summary>
+    /// 서브툴이 든 그룹에 F13~F24가 하나도 없으면, 그 그룹에 남은 기준 키를 지정하는 계획(FR-031 남은 기준 키).
+    /// 그룹에 이미 F13~F24가 있으면(겹쳐 쓸 수 없어도) 새로 지정하지 않으므로 null이다. 서브툴이 목록에 없어도 null이다.
+    /// </summary>
+    /// <returns>지정할 수 있으면 <see cref="BaseKeyPlanItem.Base"/>가 있고, 없으면 <see cref="BaseKeyPlanItem.Problem"/>에 이유가 있다.</returns>
+    public BaseKeyPlanItem? PlanBaseFor(string subToolUuid)
+    {
+        var tool = _read.Tools.FirstOrDefault(tool => tool.Groups.Any(group => group.SubTools.Any(subTool => subTool.Uuid == subToolUuid)));
+        var group = tool?.Groups.First(group => group.SubTools.Any(subTool => subTool.Uuid == subToolUuid));
+        if (tool is null || group is null || group.SubTools.Any(subTool => KeyValueTable.FindBaseKey(subTool.ShortcutKey) is not null))
+        {
+            return null;
+        }
+
+        var plan = BaseKeyPlanner.Plan(_read, _menuKeys, [group.Uuid]);
+        return plan.Items.FirstOrDefault() ?? new BaseKeyPlanItem(tool.Name, group, null, plan.Problem);
     }
 
     /// <param name="targetUuid">고르려는 서브툴의 고유 ID.</param>

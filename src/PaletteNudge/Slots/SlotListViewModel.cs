@@ -58,6 +58,12 @@ internal sealed class SlotListViewModel : INotifyPropertyChanged
     /// <summary>저장할 값이 바뀌었다.</summary>
     public event EventHandler? Changed;
 
+    /// <summary>
+    /// 기준 키가 없는 그룹의 서브툴을 연결해서, 그 그룹에 남은 기준 키를 지정해야 한다(FR-031, FR-046). 값은 그룹의 고유 ID다.
+    /// 남은 키가 없으면 알리지 않고 슬롯 줄에 이유를 보인다.
+    /// </summary>
+    public event EventHandler<string>? BaseKeyRequested;
+
     public IReadOnlyList<SlotRow> Slots { get; }
 
     /// <summary>서브툴 대신 글자로 적은 키 조합을 연결한다.</summary>
@@ -97,11 +103,21 @@ internal sealed class SlotListViewModel : INotifyPropertyChanged
     /// <summary>고른 서브툴이나 적은 키 조합을 슬롯에 연결한다. 다음 슬롯 키 입력부터 쓴다(FR-004).</summary>
     public void LinkSelected(SlotRow slot)
     {
+        if (FindLink().Link is not { } link)
+        {
+            return;
+        }
+
         // 이미 같은 것에 연결했으면 사용자가 정한 표시 이름을 지키도록 그대로 둔다
-        if (FindLink().Link is { } link
-            && (link.SubToolUuid, link.Combination) != (slot.Link?.SubToolUuid, slot.Link?.Combination))
+        if ((link.SubToolUuid, link.Combination) != (slot.Link?.SubToolUuid, slot.Link?.Combination))
         {
             ChangeLink(slot, link);
+        }
+
+        // 같은 서브툴을 다시 연결해도 묻는다. 지난번에 첫 설정 도움을 닫았을 수 있다
+        if (link.SubToolUuid is { } uuid && _builder?.PlanBaseFor(uuid) is { Base: not null } planned)
+        {
+            BaseKeyRequested?.Invoke(this, planned.Group.Uuid);
         }
     }
 
@@ -182,6 +198,8 @@ internal sealed class SlotListViewModel : INotifyPropertyChanged
         return _selected switch
         {
             { SubToolUuid: { } uuid, Keys: { } keys } => (SlotLink.Create(uuid, _selected.Name), Ui.Format("link.guide.selected", _selected.Name, keys.KeysText)),
+            { SubToolUuid: { } uuid } when _builder?.PlanBaseFor(uuid) is not null =>
+                (SlotLink.Create(uuid, _selected.Name), Ui.Format("link.guide.needsBaseKey", _selected.Name)),
             { SubToolUuid: not null } =>
                 (null, Ui.Format("link.guide.noBaseKey", _selected.Name, _selected.Detail)),
             _ => (null, Ui.Get("link.guide.pickSubTool")),
@@ -228,7 +246,14 @@ internal sealed class SlotListViewModel : INotifyPropertyChanged
         else
         {
             var result = _builder.Build(subTool.Uuid);
-            slot.SetLink(link.WithName(subTool.Name), result.Keys, result.Problem);
+            var problem = result.Problem == "" ? ""
+                : _builder.PlanBaseFor(subTool.Uuid) switch
+                {
+                    { Base: { } planned } => Ui.Format("link.problem.needsBaseKey", planned.Key.Name),
+                    { } item => Ui.Format("link.problem.cannotAssign", item.Problem),
+                    null => result.Problem,
+                };
+            slot.SetLink(link.WithName(subTool.Name), result.Keys, problem);
         }
     }
 
