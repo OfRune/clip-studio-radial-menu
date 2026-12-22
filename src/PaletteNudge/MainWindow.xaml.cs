@@ -63,6 +63,7 @@ public partial class MainWindow : Window
         var toolList = new ToolListViewModel(_tools);
         ToolArea.DataContext = toolList;
         CspArea.ToolInfoArea.DataContext = toolList;
+        CspArea.BaseKeyArea.DataContext = new BaseKeyStatusViewModel(_tools);
         CspArea.ReloadToolsRequested += async (_, _) => await _tools.ReloadAsync();
         var withDefaults = SlotKeyDefaults.Apply(settings.Current);
         _slots = new SlotListViewModel(withDefaults.Slots, log);

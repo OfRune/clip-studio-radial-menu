@@ -54,7 +54,7 @@ public class BaseKeyPlannerTests
     {
         // F13은 고르지 않은 그룹이, F15는 숨긴 서브툴이, F17은 메뉴가 쓴다
         var groups = Enumerable.Range(0, 10).Select(index => Group($"g{index}", 0)).Append(Group("고르지 않음", F13)).ToArray();
-        var selected = groups.SkipLast(1).Select(group => group.Uuid).ToHashSet();
+        var selected = groups.SkipLast(1).Select(group => group.Uuid).ToList();
 
         var plan = BaseKeyPlanner.Plan(FakeRead.Of(groups, F15), new HashSet<string> { "F17", "F1", "1" }, selected);
 
@@ -63,6 +63,16 @@ public class BaseKeyPlannerTests
             plan.Items.Select(item => item.Base?.Key.Name));
         Assert.Equal("쓰이지 않는 기준 키(F13~F24)가 없음", plan.Items[^1].Problem);
         Assert.False(plan.Items[^1].IsChange);
+    }
+
+    [Fact]
+    public void 넘긴_그룹_순서대로_키를_나눠_주고_같은_그룹은_한_번만_계획한다()
+    {
+        SubToolGroup[] groups = [Group("a", 0), Group("b", 0), Group("c", 0)];
+
+        var plan = BaseKeyPlanner.Plan(FakeRead.Of(groups), new HashSet<string>(), ["c", "없는 그룹", "a", "c"]);
+
+        Assert.Equal([("c", "F13"), ("a", "F14")], plan.Items.Select(item => (item.Group.Uuid, item.Base?.Key.Name)));
     }
 
     [Fact]
@@ -78,7 +88,7 @@ public class BaseKeyPlannerTests
     [Fact]
     public void 있는_기준_키가_숨긴_서브툴과_겹쳐도_쓰지_않는다()
     {
-        var plan = BaseKeyPlanner.Plan(FakeRead.Of([Group("a", F13)], F13), new HashSet<string>(), new HashSet<string> { "a" });
+        var plan = BaseKeyPlanner.Plan(FakeRead.Of([Group("a", F13)], F13), new HashSet<string>(), ["a"]);
 
         Assert.Contains("겹침", Assert.Single(plan.Items).Problem);
     }
@@ -107,10 +117,10 @@ public class BaseKeyPlannerTests
         SubToolGroup[] groups = [Group("g", 0)];
         var read = FakeRead.Of(groups);
 
-        Assert.Contains("메뉴 단축키", BaseKeyPlanner.Plan(read, menuKeys: null, new HashSet<string> { "g" }).Problem);
+        Assert.Contains("메뉴 단축키", BaseKeyPlanner.Plan(read, menuKeys: null, ["g"]).Problem);
         Assert.Contains(
             "도구 정보",
-            BaseKeyPlanner.Plan(read with { HasBrokenLinks = true }, new HashSet<string>(), new HashSet<string> { "g" }).Problem);
+            BaseKeyPlanner.Plan(read with { HasBrokenLinks = true }, new HashSet<string>(), ["g"]).Problem);
     }
 
     [Fact]
@@ -130,5 +140,5 @@ public class BaseKeyPlannerTests
         new(uuid, uuid, keys.Select((key, index) => new SubTool($"{uuid}{index}", $"{uuid}{index}", key)).ToList());
 
     private static BaseKeyPlan Plan(SubToolGroup[] groups) =>
-        BaseKeyPlanner.Plan(FakeRead.Of(groups), new HashSet<string>(), groups.Select(group => group.Uuid).ToHashSet());
+        BaseKeyPlanner.Plan(FakeRead.Of(groups), new HashSet<string>(), groups.Select(group => group.Uuid).ToList());
 }
