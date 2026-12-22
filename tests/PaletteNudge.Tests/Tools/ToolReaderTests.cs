@@ -24,6 +24,8 @@ public sealed class ToolReaderTests : IDisposable
         // 숨긴 서브툴의 키도 이미 쓰는 키다
         Assert.Equal([30, 49], result.UsedKeys.Order());
         Assert.Equal(new Dictionary<int, string> { [30] = "숨김", [49] = "둥근 펜" }, result.KeyOwners);
+        // 숨긴 서브툴의 이름도 같은 키를 함께 쓰는 항목으로 알린다
+        Assert.Equal([("둥근 펜", 49), ("숨김", 30)], result.KeyUsers.Select(user => (user.Name, user.Key)));
         var tool = Assert.Single(result.Tools);
         Assert.Equal("펜", tool.Name);
         Assert.Equal(["펜", "마커"], tool.Groups.Select(group => group.Name));

@@ -220,9 +220,18 @@ internal sealed class SlotListViewModel : INotifyPropertyChanged
     private (SlotLink? Link, string Guide) FindSwitchLink(SwitchResult result)
     {
         var name = result.Target.DisplayName(result.Name);
-        return result.Keys is not { } keys ? (null, Ui.Format("link.guide.noBaseKey", name, result.Problem))
-            : FindSlotUsing(keys.VirtualKeys[0]) is { } used ? (null, DescribeLoop(used))
-            : (SlotLink.Create(result.Target, result.Name), Ui.Format("link.guide.switch", name, keys.KeysText, result.Target.Notice));
+        if (result.Keys is not { } keys)
+        {
+            return (null, Ui.Format("link.guide.noBaseKey", name, result.Problem));
+        }
+
+        if (FindSlotUsing(keys.VirtualKeys[0]) is { } used)
+        {
+            return (null, DescribeLoop(used));
+        }
+
+        var guide = Ui.Format("link.guide.switch", name, keys.KeysText, result.Target.Notice);
+        return (SlotLink.Create(result.Target, result.Name), result.SharedNotice == "" ? guide : Ui.Format("link.guide.shared", guide, result.SharedNotice));
     }
 
     /// <summary>이 키를 보내면 앱이 다시 받게 되는 슬롯. 수정키가 있으면 슬롯 키로 받지 않는다.</summary>
@@ -245,6 +254,7 @@ internal sealed class SlotListViewModel : INotifyPropertyChanged
                 after = slot.Link?.Name,
                 type = slot.Link?.TypeName,
                 uuid = slot.Link?.TargetUuid,
+                shared = slot.Keys?.Shared,
                 by = "user",
             });
             Changed?.Invoke(this, EventArgs.Empty);
@@ -303,7 +313,7 @@ internal sealed class SlotListViewModel : INotifyPropertyChanged
         var problem = result.Problem != "" ? Ui.Format("link.problem.cannotSwitch", result.Problem)
             : used is null ? ""
             : DescribeLoop(used);
-        slot.SetLink(link.WithName(result.Name), problem == "" ? result.Keys : null, problem);
+        slot.SetLink(link.WithName(result.Name), problem == "" ? result.Keys : null, problem, problem == "" ? result.SharedNotice : "");
     }
 
     private void CheckShortcuts()

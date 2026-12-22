@@ -12,7 +12,14 @@ internal sealed record ToolReadResult(IReadOnlyList<Tool> Tools, bool HasBrokenL
 
     /// <summary>단축키 값마다 그 키를 쓰는 도구나 서브툴의 이름. 여럿이면 보이는 항목을 먼저 고른다.</summary>
     public IReadOnlyDictionary<int, string> KeyOwners { get; init; } = new Dictionary<int, string>();
+
+    /// <summary>숨긴 서브툴까지 단축키가 있는 모든 도구, 그룹, 서브툴. 보이는 항목이 먼저다.</summary>
+    public IReadOnlyList<KeyUser> KeyUsers { get; init; } = [];
 }
+
+/// <summary>단축키를 가진 도구, 그룹, 서브툴 하나.</summary>
+/// <param name="Key">CSP에 저장된 단축키 값.</param>
+internal sealed record KeyUser(string Uuid, string Name, int Key);
 
 /// <summary>도구 파일에서 도구, 보조 도구 그룹, 서브툴을 CSP에 보이는 순서로 읽는다(FR-026).</summary>
 internal static class ToolReader
@@ -42,12 +49,15 @@ internal static class ToolReader
                 .ToList(), tool.ShortcutKey))
             .ToList();
         var usedKeys = nodes.Values.Select(node => node.ShortcutKey).Where(key => key != 0).ToList();
-        var keyOwners = nodes.Values
+        var keyUsers = nodes.Values
             .Where(node => node.ShortcutKey != 0)
             .OrderBy(node => node.IsHidden)
-            .GroupBy(node => node.ShortcutKey)
+            .Select(node => new KeyUser(node.Uuid, node.Name, node.ShortcutKey))
+            .ToList();
+        var keyOwners = keyUsers
+            .GroupBy(user => user.Key)
             .ToDictionary(group => group.Key, group => group.First().Name);
-        return new ToolReadResult(tools, links.AreBroken, usedKeys) { KeyOwners = keyOwners };
+        return new ToolReadResult(tools, links.AreBroken, usedKeys) { KeyOwners = keyOwners, KeyUsers = keyUsers };
     }
 
     private static string? ReadRoot(SqliteConnection connection)

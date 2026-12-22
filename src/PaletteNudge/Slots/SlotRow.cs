@@ -82,6 +82,9 @@ internal sealed class SlotRow(int number, int? virtualKey, SlotLink? link, Func<
     /// <summary>연결이 있는데 쓸 수 없는 이유.</summary>
     public string LinkProblemText { get; private set; } = "";
 
+    /// <summary>연결은 쓸 수 있지만 알아 둘 내용. 예: 다른 그룹과 같은 키라서 번갈아 선택된다.</summary>
+    public string LinkNoticeText { get; private set; } = "";
+
     /// <summary>실제로 연결된 CSP의 서브툴과 보낼 키, 또는 키 조합. 사용자가 정한 표시 이름은 옆의 입력칸(<see cref="Label"/>)에 보인다.</summary>
     public string LinkText =>
         Link is null ? Ui.Get("slot.noLink")
@@ -177,9 +180,10 @@ internal sealed class SlotRow(int number, int? virtualKey, SlotLink? link, Func<
     public void Clear() => Set(null);
 
     /// <summary>연결과, 그 연결로 보낼 키 순서 또는 쓸 수 없는 이유를 함께 바꾼다.</summary>
-    public void SetLink(SlotLink? link, KeySequence? keys, string problem)
+    /// <param name="notice">쓸 수 있는 연결에 함께 보일 안내.</param>
+    public void SetLink(SlotLink? link, KeySequence? keys, string problem, string notice = "")
     {
-        (Link, Keys, LinkProblemText) = (link, keys, problem);
+        (Link, Keys, LinkProblemText, LinkNoticeText) = (link, keys, problem, notice);
         NotifyAll();
     }
 

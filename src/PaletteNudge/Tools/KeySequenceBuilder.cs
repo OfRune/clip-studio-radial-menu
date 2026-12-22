@@ -81,7 +81,8 @@ internal sealed class KeySequenceBuilder
     }
 
     /// <summary>
-    /// 도구나 그룹으로 바꾸는 키 하나(FR-052). 단축키가 CSP 전체에서 그 도구나 그룹 하나만 쓰는 조합키 없는 키여야 한다.
+    /// 도구나 그룹으로 바꾸는 키 하나(FR-052). 단축키는 조합키 없는 키이고 메뉴 명령, 자동 동작과 겹치지 않아야 한다.
+    /// 다른 도구, 그룹, 서브툴과 같은 키는 사용자가 번갈아 고르려고 둔 것으로 보고 보낸다.
     /// 목록에 그 도구나 그룹이 없으면 null.
     /// </summary>
     public SwitchResult? BuildSwitch(SwitchTarget target)
@@ -97,16 +98,17 @@ internal sealed class KeySequenceBuilder
         var key = found.ShortcutKey;
         var name = KeyValueTable.NameOf(key);
         var virtualKey = KeyValueTable.VirtualKeyOf(key);
-        // 같은 키를 여러 항목이 가지면 누를 때마다 번갈아 선택되어 어느 쪽으로 바뀔지 알 수 없다
         var problem = key == 0 ? Ui.Get("switch.problem.noKey")
             : virtualKey is null ? Ui.Format("switch.problem.unknownKey", name)
-            : _sharedKeys.Contains(key) ? Ui.Format("switch.problem.overlap", name)
             : _menuKeys?.Contains(name) == true ? Ui.Format("switch.problem.menuOverlap", name)
             : "";
+        var others = key == 0 ? []
+            : _read.KeyUsers.Where(user => user.Key == key && user.Uuid != target.Uuid).Select(user => user.Name).Distinct().ToList();
         var keys = problem == "" && virtualKey is { } value
-            ? new KeySequence(found.Name, [value]) { LinkType = target.TypeName, TargetUuid = target.Uuid }
+            ? new KeySequence(found.Name, [value]) { LinkType = target.TypeName, TargetUuid = target.Uuid, Shared = others.Count > 0 }
             : null;
-        return new SwitchResult(target, found.Name, key != 0, keys, problem);
+        var sharedNotice = others.Count > 0 ? Ui.Format("switch.shared", name, string.Join(", ", others)) : "";
+        return new SwitchResult(target, found.Name, key != 0, keys, problem, sharedNotice);
     }
 
     /// <param name="targetUuid">고르려는 서브툴의 고유 ID.</param>

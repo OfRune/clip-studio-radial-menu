@@ -62,9 +62,12 @@ internal sealed record ToolTreeItem(
             Switch: result.Target);
     }
 
-    /// <summary>단축키가 없으면 빈 문자열, 보낼 수 있으면 그 키, 아니면 이유.</summary>
+    /// <summary>단축키가 없으면 빈 문자열, 보낼 수 있으면 그 키와 겹침 안내, 아니면 이유.</summary>
     private static string DescribeKey(SwitchResult result, Func<string, string> describe) =>
-        !result.HasKey ? "" : result.Keys is { } keys ? describe(keys.KeysText) : result.Problem;
+        !result.HasKey ? ""
+        : result.Keys is not { } keys ? result.Problem
+        : result.SharedNotice == "" ? describe(keys.KeysText)
+        : Ui.Format("tools.detailJoin", describe(keys.KeysText), result.SharedNotice);
 
     private static ToolTreeItem Create(SubTool subTool, SequenceResult result) => new(
         subTool.Name,

@@ -29,4 +29,5 @@ internal sealed record SwitchTarget(SwitchKind Kind, string Uuid)
 /// <param name="HasKey">도구나 그룹에 단축키가 있는지.</param>
 /// <param name="Keys">보낼 키 하나. 보낼 수 없으면 null.</param>
 /// <param name="Problem">보낼 수 없는 이유. 보낼 수 있으면 빈 문자열.</param>
-internal sealed record SwitchResult(SwitchTarget Target, string Name, bool HasKey, KeySequence? Keys, string Problem);
+/// <param name="SharedNotice">다른 도구, 그룹, 서브툴과 같은 키라서 번갈아 선택된다는 안내. 겹치지 않으면 빈 문자열.</param>
+internal sealed record SwitchResult(SwitchTarget Target, string Name, bool HasKey, KeySequence? Keys, string Problem, string SharedNotice = "");

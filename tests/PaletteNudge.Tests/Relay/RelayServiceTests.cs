@@ -54,7 +54,7 @@ public sealed class RelayServiceTests : IDisposable
         Assert.Empty(_delays);
         var log = Assert.Single(ReadLog());
         Assert.Contains("\"kind\":\"relay\"", log);
-        Assert.Contains("\"source\":\"test\",\"target\":\"둥근 펜\",\"type\":\"subTool\",\"uuid\":\"R\",\"keys\":[124,190,190],\"gapMs\":0,\"ms\":", log);
+        Assert.Contains("\"source\":\"test\",\"target\":\"둥근 펜\",\"type\":\"subTool\",\"uuid\":\"R\",\"shared\":null,\"keys\":[124,190,190],\"gapMs\":0,\"ms\":", log);
     }
 
     [Fact]

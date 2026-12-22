@@ -28,6 +28,12 @@ internal sealed record KeySequence(string Name, IReadOnlyList<ushort> VirtualKey
     /// <summary>로그에 남길 서브툴, 도구, 그룹의 고유 ID. 키 조합이면 null.</summary>
     public string? TargetUuid { get; init; }
 
+    /// <summary>
+    /// 도구·그룹으로 바꾸는 키가 다른 도구, 그룹, 서브툴과 같은지. 같으면 CSP가 번갈아 고르므로 실제로 고른 항목이 기록과 다를 수 있다.
+    /// 도구·그룹 연결이 아니면 null.
+    /// </summary>
+    public bool? Shared { get; init; }
+
     /// <summary>화면에 보일 키 순서. 예: <c>F13 , ,</c></summary>
     public string KeysText => string.Join(' ', VirtualKeys.Select(key => key switch
     {

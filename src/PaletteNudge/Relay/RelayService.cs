@@ -102,6 +102,7 @@ internal sealed class RelayService(
             target = sequence.Name,
             type = sequence.LinkType,
             uuid = sequence.TargetUuid,
+            shared = sequence.Shared,
             keys = sequence.Modifiers.Concat(keys),
             gapMs,
             ms = Math.Round(elapsed, 3),

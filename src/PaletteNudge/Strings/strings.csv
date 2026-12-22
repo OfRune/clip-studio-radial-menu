@@ -78,6 +78,7 @@ link.guide.noBaseKey,{0}: 연결할 수 없습니다({1})
 link.guide.pickSubTool,"오른쪽 도구 목록에서 서브툴이나 도구, 그룹을 고른 뒤, 연결할 슬롯의 ""연결""을 누르세요"
 link.guide.pressLink,"연결할 슬롯의 ""연결""을 누르세요"
 link.guide.selected,고른 서브툴: {0}  ({1})
+link.guide.shared,{0}. {1}
 link.guide.switch,고른 항목: {0}  ({1}). {2}
 link.problem.cannotAssign,기준 키가 없고 지정할 수도 없습니다: {0}
 link.problem.cannotSwitch,키를 보낼 수 없습니다: {0}
@@ -176,8 +177,8 @@ switch.notice.group,그룹에서 마지막에 쓴 서브툴이 선택됩니다
 switch.notice.tool,마지막에 쓴 서브툴이 선택됩니다
 switch.problem.menuOverlap,단축키 {0}: 메뉴 명령이나 자동 동작과 겹침
 switch.problem.noKey,단축키 없음
-switch.problem.overlap,"단축키 {0}: 다른 도구, 그룹, 서브툴과 겹침"
 switch.problem.unknownKey,단축키 {0}: 앱이 보낼 수 없는 키
+switch.shared,키 {0}를 함께 쓰는 항목: {1}. 누를 때마다 번갈아 선택됩니다
 tools.baseInfo,"기준 {0}번째 {1}, 키 {2}"
 tools.detailJoin,{0} · {1}
 tools.groupKey,그룹 키 {0}
