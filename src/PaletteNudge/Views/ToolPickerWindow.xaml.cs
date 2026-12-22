@@ -51,6 +51,9 @@ public partial class ToolPickerWindow : Window
 
     private void OnLinkClick(object sender, RoutedEventArgs e) => Link();
 
+    // 대화 상자로 띄우지 않은 창은 IsCancel만으로 닫히지 않는다. Esc도 이 버튼을 누른 것으로 온다
+    private void OnCloseClick(object sender, RoutedEventArgs e) => CloseOnce();
+
     private void Link()
     {
         if (_slots.CanPick && !_isClosing)

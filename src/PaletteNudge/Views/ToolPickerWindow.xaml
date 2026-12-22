@@ -18,8 +18,10 @@
                     Content="{s:Ui picker.link}"
                     IsDefault="True"
                     IsEnabled="{Binding CanPick}" />
-            <Button Margin="8,0,0,0"
+            <Button x:Name="CloseButton"
+                    Margin="8,0,0,0"
                     Padding="16,4"
+                    Click="OnCloseClick"
                     Content="{s:Ui picker.close}"
                     IsCancel="True" />
         </StackPanel>
