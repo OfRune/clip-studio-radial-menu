@@ -93,7 +93,7 @@ internal sealed class StringTable
     /// </summary>
     private static Dictionary<string, string> Parse(TextReader reader)
     {
-        var rows = ReadRows(reader).ToList();
+        var rows = CsvRows.Read(reader).ToList();
         if (rows.Count == 0)
         {
             throw new FormatException("열 이름 행이 없습니다");
@@ -118,78 +118,5 @@ internal sealed class StringTable
         }
 
         return table;
-    }
-
-    private static IEnumerable<List<string>> ReadRows(TextReader reader)
-    {
-        var row = new List<string>();
-        var field = new StringBuilder();
-        var quoted = false;
-        var closed = false;
-        int c;
-        while ((c = reader.Read()) >= 0)
-        {
-            var ch = (char)c;
-            if (closed && ch is not (',' or '\r' or '\n'))
-            {
-                throw new FormatException("닫은 따옴표 뒤에 글자가 있습니다");
-            }
-
-            if (quoted)
-            {
-                if (ch != '"')
-                {
-                    field.Append(ch);
-                }
-                else if (reader.Peek() == '"')
-                {
-                    field.Append('"');
-                    reader.Read();
-                }
-                else
-                {
-                    quoted = false;
-                    closed = true;
-                }
-            }
-            else if (ch == '"')
-            {
-                if (field.Length > 0)
-                {
-                    throw new FormatException("따옴표는 칸의 처음에만 쓸 수 있습니다");
-                }
-
-                quoted = true;
-            }
-            else if (ch == ',')
-            {
-                row.Add(field.ToString());
-                field.Clear();
-                closed = false;
-            }
-            else if (ch == '\n')
-            {
-                row.Add(field.ToString());
-                field.Clear();
-                closed = false;
-                yield return row;
-                row = [];
-            }
-            else if (ch != '\r' || reader.Peek() != '\n')
-            {
-                field.Append(ch);
-            }
-        }
-
-        if (quoted)
-        {
-            throw new FormatException("따옴표가 닫히지 않았습니다");
-        }
-
-        if (field.Length > 0 || row.Count > 0)
-        {
-            row.Add(field.ToString());
-            yield return row;
-        }
     }
 }

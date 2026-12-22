@@ -26,6 +26,9 @@ internal sealed class ToolCatalog(ILog log)
     /// <summary>메뉴 명령과 자동 동작이 수정키 없이 쓰는 키의 이름과 그 명령. 읽지 못했으면 null.</summary>
     public IReadOnlyDictionary<string, string>? MenuCommands { get; private set; }
 
+    /// <summary>메뉴 명령과 자동 동작에 지정된 모든 단축키. 기능 DB의 단축키를 찾는 데 쓴다. 읽지 못했으면 null.</summary>
+    public IReadOnlyList<MenuShortcut>? MenuShortcuts { get; private set; }
+
     /// <summary>마지막으로 읽는 데 성공한 시각.</summary>
     public DateTime? LastReadAt { get; private set; }
 
@@ -47,6 +50,7 @@ internal sealed class ToolCatalog(ILog log)
         Result = ToolReadResult.Empty;
         MenuKeys = null;
         MenuCommands = null;
+        MenuShortcuts = null;
         LastReadAt = null;
         await ReloadAsync();
     }
@@ -77,7 +81,7 @@ internal sealed class ToolCatalog(ILog log)
         // 읽는 동안 파일이 바뀌면 다음 확인 때 다시 읽도록, 읽기 전의 시각을 기억한다
         var fileTimes = FileTimesOf(folder);
         ToolReadResult? result = null;
-        IReadOnlyDictionary<string, string>? menuCommands = null;
+        IReadOnlyList<MenuShortcut>? menuShortcuts = null;
         Exception? error = null;
         Exception? menuError = null;
         try
@@ -92,7 +96,7 @@ internal sealed class ToolCatalog(ILog log)
 
         try
         {
-            menuCommands = await Task.Run(() => MenuShortcutReader.ReadCommands(CspSettingsFolder.MenuShortcutPathIn(folder)));
+            menuShortcuts = await Task.Run(() => MenuShortcutReader.ReadAll(CspSettingsFolder.MenuShortcutPathIn(folder)));
         }
         catch (Exception e)
         {
@@ -118,8 +122,10 @@ internal sealed class ToolCatalog(ILog log)
         if (result is not null)
         {
             Result = result;
+            var menuCommands = menuShortcuts is null ? null : MenuShortcutReader.CommandsOf(menuShortcuts);
             MenuKeys = menuCommands?.Keys.ToHashSet(StringComparer.OrdinalIgnoreCase);
             MenuCommands = menuCommands;
+            MenuShortcuts = menuShortcuts;
             LastReadAt = DateTime.Now;
         }
 
