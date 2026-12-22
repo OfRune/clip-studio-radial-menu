@@ -74,6 +74,8 @@ public partial class MainWindow : Window
         _slots.Changed += (_, _) => SaveSettings(_settings.Current with { Slots = _slots.ToSettings() });
         SlotArea.DataContext = _slots;
         SlotArea.PickRequested += slot => OpenPicker(slot, toolList);
+        SlotArea.GoToCspRequested += (_, _) => Pages.SelectedItem = CspPage;
+        SlotArea.ReloadToolsRequested += async (_, _) => await _tools.ReloadAsync();
         _slots.BaseKeyRequested += (_, groupUuid) => OpenSetup([groupUuid]);
         _hotkeys = new HotkeyService(
             (id, key) => NativeMethods.RegisterKey(new WindowInteropHelper(this).Handle, id, key),
@@ -102,6 +104,7 @@ public partial class MainWindow : Window
         _cspStatus.ManualChanged += (_, _) => SaveManualPaths();
         _cspStatus.PropertyChanged += async (_, _) => await UseSelectedToolFileAsync();
         _cspStatus.PropertyChanged += (_, _) => UpdateSetupButton();
+        _cspStatus.PropertyChanged += (_, _) => _slots.UseCspMissing(_cspStatus.IsNotFound);
         // 찾다가 오류가 나면 앞서 찾은 설치가 남아 있어도 확인하지 못한 것이므로 주의로 보인다
         _cspStatus.PropertyChanged += (_, _) => TrayStatus.SetCspFound(
             _cspStatus.CanDetect ? _cspStatus.Install is not null && !_cspStatus.HasDetectFailed : null);

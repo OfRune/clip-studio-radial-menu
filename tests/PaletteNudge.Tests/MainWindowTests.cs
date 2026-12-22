@@ -350,6 +350,25 @@ public sealed class MainWindowTests : IDisposable
         });
     }
 
+    [Fact]
+    public void 슬롯_영역의_CSP_연결로_가기를_누르면_CSP_연결_영역을_연다()
+    {
+        RunOnStaThread(() =>
+        {
+            var window = CreateWindow();
+            try
+            {
+                window.SlotArea.GoToCspButton.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
+
+                Assert.Same(window.CspPage, window.Pages.SelectedItem);
+            }
+            finally
+            {
+                window.Close();
+            }
+        });
+    }
+
     private static IReadOnlyList<SlotRow> SlotsOf(MainWindow window) => ((SlotListViewModel)window.SlotArea.DataContext).Slots;
 
     private MainWindow CreateWindow() => new(new SettingsStore(_root), _log, _log);

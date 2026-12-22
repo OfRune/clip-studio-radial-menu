@@ -298,7 +298,7 @@ public sealed class SlotListViewModelTests : IDisposable
         list.UseTools(SwitchTools(toolKey: LetterK, groupKey: LetterX, new HashSet<string> { "K" }));
         Assert.Equal((null, "키를 보낼 수 없습니다: 단축키 K: 메뉴 명령이나 자동 동작과 겹침"), (slot.Keys, slot.LinkProblemText));
         list.UseTools(new KeySequenceBuilder(ToolReadResult.Empty, null));
-        Assert.Equal((null, "연결이 끊겼습니다. CSP에서 지운 도구나 그룹입니다"), (slot.Keys, slot.LinkProblemText));
+        Assert.Equal((null, "연결 대상을 찾을 수 없습니다. CSP에서 지운 도구나 그룹입니다. \"서브툴 고르기\"로 다시 연결하세요"), (slot.Keys, slot.LinkProblemText));
         Assert.Equal(Tool, slot.Link?.Switch);
     }
 
@@ -360,7 +360,7 @@ public sealed class SlotListViewModelTests : IDisposable
         Assert.Contains("아직 읽지 못했습니다", slot.LinkProblemText);
 
         list.UseTools(Tools(("R", "둥근 펜", 49)));
-        Assert.Contains("연결이 끊겼습니다", slot.LinkProblemText);
+        Assert.StartsWith("연결 대상을 찾을 수 없습니다", slot.LinkProblemText, StringComparison.Ordinal);
 
         list.UseTools(Tools(("G", "G펜", 0)));
         Assert.Equal("기준 키가 없고 지정할 수도 없습니다: CSP의 메뉴 단축키를 읽지 못해, 쓰이지 않는 기준 키를 고를 수 없습니다", slot.LinkProblemText);
@@ -443,6 +443,42 @@ public sealed class SlotListViewModelTests : IDisposable
         Assert.Equal((false, ""), (list.CanLinkCombination, list.GuideText));
         list.Select(null);
         Assert.Equal((false, "서브툴이나 도구, 그룹을 고른 뒤 \"연결\"을 누르세요. Enter를 누르거나 두 번 눌러도 됩니다"), (list.CanPick, list.PickGuideText));
+    }
+
+    [Fact]
+    public void CSP를_찾지_못하면_CSP_연결로_가라고_하고_도구_정보를_못_읽으면_고르기를_막고_다시_읽으라고_한다()
+    {
+        var list = Create();
+        Assert.Equal((false, "CSP의 도구 정보를 읽지 못해 서브툴을 고를 수 없습니다. \"도구 정보 다시 읽기\"를 누르세요", ""),
+            (list.CanOpenPicker, list.ToolsNoticeText, list.CspNoticeText));
+
+        list.UseCspMissing(true);
+        Assert.StartsWith("CSP를 찾지 못했습니다. 슬롯 키는 지금 지정할 수 있습니다", list.CspNoticeText, StringComparison.Ordinal);
+        Assert.Equal("", list.ToolsNoticeText);
+        list.Slots[0].StartCapture();
+        list.Slots[0].Press(F5, hasModifier: false);
+        Assert.Equal(F5, list.Slots[0].VirtualKey);
+
+        list.UseCspMissing(false);
+        list.UseTools(Tools(("G", "G펜", 49)));
+        Assert.Equal((true, "", ""), (list.CanOpenPicker, list.ToolsNoticeText, list.CspNoticeText));
+    }
+
+    [Fact]
+    public void 슬롯이_모두_비어_있으면_첫_줄에만_연결하라는_안내를_보인다()
+    {
+        var list = Create();
+        list.UseTools(Tools(("G", "G펜", 49)));
+        Assert.Equal("서브툴이나 기능을 연결하세요. \"서브툴 고르기\"를 누르면 됩니다", list.Slots[0].HintText);
+        Assert.All(list.Slots.Skip(1), slot => Assert.Equal("", slot.HintText));
+
+        list.Select(Item("G", "G펜"));
+        list.LinkPicked(list.Slots[3]);
+        Assert.Equal("", list.Slots[0].HintText);
+
+        list.Unlink(list.Slots[3]);
+        Assert.StartsWith("서브툴이나 기능을 연결하세요", list.Slots[0].HintText, StringComparison.Ordinal);
+        Assert.Equal("", Create(Linked(2, "G", "G펜")).Slots[0].HintText);
     }
 
     [Fact]

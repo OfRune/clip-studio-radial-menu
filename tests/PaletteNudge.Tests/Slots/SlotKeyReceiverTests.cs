@@ -254,7 +254,7 @@ public sealed class SlotKeyReceiverTests : IDisposable
         _hotkeys.OnMessage(1);
 
         Assert.Empty(_sent);
-        Assert.Contains("\"source\":\"slot1\",\"reason\":\"CSP의 도구 정보를 아직 읽지 못했습니다\"", ReadLog());
+        Assert.Contains("\"source\":\"slot1\",\"reason\":\"CSP의 도구 정보를 아직 읽지 못했습니다. 위의 \\\"도구 정보 다시 읽기\\\"를 누르세요\"", ReadLog());
     }
 
     [Fact]

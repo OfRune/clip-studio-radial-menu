@@ -82,6 +82,9 @@ internal sealed class SlotRow(int number, int? virtualKey, SlotLink? link, Func<
     /// <summary>연결이 있는데 쓸 수 없는 이유.</summary>
     public string LinkProblemText { get; private set; } = "";
 
+    /// <summary>다음에 할 일을 알리는 안내. 슬롯이 모두 비어 있으면 첫 줄에만 보인다(FR-044).</summary>
+    public string HintText { get; private set; } = "";
+
     /// <summary>연결은 쓸 수 있지만 알아 둘 내용. 예: 다른 그룹과 같은 키라서 번갈아 선택된다.</summary>
     public string LinkNoticeText { get; private set; } = "";
 
@@ -202,6 +205,12 @@ internal sealed class SlotRow(int number, int? virtualKey, SlotLink? link, Func<
     public void SetLink(SlotLink? link, KeySequence? keys, string problem, string notice = "")
     {
         (Link, Keys, LinkProblemText, LinkNoticeText) = (link, keys, problem, notice);
+        NotifyAll();
+    }
+
+    public void SetHint(string text)
+    {
+        HintText = text;
         NotifyAll();
     }
 
