@@ -10,7 +10,7 @@ using PaletteNudge.Views;
 
 namespace PaletteNudge.Tests.Views;
 
-/// <summary>원형 퀵슬롯 창(ui-ux FR-037, FR-039, FR-054).</summary>
+/// <summary>원형 퀵슬롯 창(ui-ux FR-037, FR-039, FR-051, FR-054).</summary>
 public class QuickSlotWindowTests
 {
     [Fact]
@@ -44,7 +44,7 @@ public class QuickSlotWindowTests
     }
 
     [Fact]
-    public void 누르고_뗀_곳의_조각_번호를_알리고_가운데면_번호가_없다()
+    public void 누른_곳의_조각_번호를_알리고_가운데면_번호가_없으며_뗀_것도_알린다()
     {
         RunOnStaThread(() =>
         {
@@ -54,13 +54,13 @@ public class QuickSlotWindowTests
             view.Open(Targets(), Sets(3), (monitor.Left + 600, monitor.Top + 500));
             var got = new List<string>();
             view.Pressed += number => got.Add($"누름 {number}");
-            view.Released += number => got.Add($"뗌 {number}");
+            view.Released += () => got.Add("뗌");
 
             Raise(window, new Point(QuickSlotLayout.Center, 20), Mouse.MouseDownEvent);
             Raise(window, new Point(QuickSlotLayout.Center, QuickSlotLayout.Size - 20), Mouse.MouseUpEvent);
             Raise(window, new Point(QuickSlotLayout.Center, QuickSlotLayout.Center), Mouse.MouseDownEvent);
 
-            Assert.Equal(["누름 1", "뗌 5", "누름 "], got);
+            Assert.Equal(["누름 1", "뗌", "누름 "], got);
             window.Close();
         });
     }
@@ -166,6 +166,31 @@ public class QuickSlotWindowTests
             Assert.Empty(pressed);
 
             Assert.False(Raise(piece, Mouse.PreviewMouseDownEvent).Handled);
+            window.Close();
+        });
+    }
+
+    [Fact]
+    public void 끌고_있는_조각을_커서_자리에_보이고_끝나면_숨기며_입력은_막지_않는다()
+    {
+        RunOnStaThread(() =>
+        {
+            var window = Open(setCount: 1);
+            IQuickSlotView view = window;
+            Assert.Equal(Visibility.Collapsed, window.DragLabel.Visibility);
+            var (x, y, width, height) = NativeMethods.GetWindowBounds(new WindowInteropHelper(window).Handle);
+
+            view.ShowDrag(1, (x + width / 2, y + height / 4));
+            window.UpdateLayout();
+
+            Assert.Equal(Visibility.Visible, window.DragLabel.Visibility);
+            var middle = window.DragLabel.TranslatePoint(new Point(QuickSlotLayout.LabelWidth / 2, QuickSlotLayout.LabelHeight / 2), (UIElement)window.Content);
+            Assert.Equal((QuickSlotLayout.Center, QuickSlotLayout.Size / 4), (Math.Round(middle.X), Math.Round(middle.Y)));
+            Assert.Equal(["1", "펜"], FindAll<TextBlock>(window.DragLabel).Select(text => text.Text));
+            Assert.IsNotType<Border>(window.InputHitTest(new Point(QuickSlotLayout.Center, QuickSlotLayout.Size / 4)));
+
+            view.ShowDrag(null, default);
+            Assert.Equal(Visibility.Collapsed, window.DragLabel.Visibility);
             window.Close();
         });
     }

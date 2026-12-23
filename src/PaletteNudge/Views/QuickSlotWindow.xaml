@@ -169,5 +169,36 @@
                 </ItemsControl.ItemTemplate>
             </ItemsControl>
         </ScrollViewer>
+        <!-- 끌고 있는 조각(FR-051) -->
+        <Canvas ClipToBounds="True" IsHitTestVisible="False">
+            <Border x:Name="DragLabel"
+                    Canvas.Left="{Binding DragPosition.X}"
+                    Canvas.Top="{Binding DragPosition.Y}"
+                    Width="{x:Static q:QuickSlotLayout.LabelWidth}"
+                    Height="{x:Static q:QuickSlotLayout.LabelHeight}"
+                    Background="#E05A5A5A"
+                    CornerRadius="6">
+                <Border.Style>
+                    <Style TargetType="Border">
+                        <Setter Property="Visibility" Value="Visible" />
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding Dragged}" Value="{x:Null}">
+                                <Setter Property="Visibility" Value="Collapsed" />
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </Border.Style>
+                <StackPanel VerticalAlignment="Center" TextElement.Foreground="#F0F0F0">
+                    <TextBlock HorizontalAlignment="Center" FontSize="16" Text="{Binding Dragged.Number}" />
+                    <TextBlock MaxHeight="36"
+                               HorizontalAlignment="Center"
+                               FontSize="12"
+                               Text="{Binding Dragged.Label}"
+                               TextAlignment="Center"
+                               TextTrimming="CharacterEllipsis"
+                               TextWrapping="Wrap" />
+                </StackPanel>
+            </Border>
+        </Canvas>
     </Grid>
 </Window>
