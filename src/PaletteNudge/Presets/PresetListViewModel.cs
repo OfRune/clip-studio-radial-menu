@@ -113,7 +113,10 @@ internal sealed class PresetListViewModel : INotifyPropertyChanged
 
     public string CountText => Ui.Format("preset.count", _presets.Count, MaxCount);
 
-    public bool CanAdd => _presets.Count < MaxCount;
+    /// <summary>더 만들 수 있는 세트 수.</summary>
+    public int Room => Math.Max(0, MaxCount - _presets.Count);
+
+    public bool CanAdd => Room > 0;
 
     public bool CanDelete => _presets.Count > 1;
 
@@ -230,6 +233,29 @@ internal sealed class PresetListViewModel : INotifyPropertyChanged
         Commit(Ui.Format("preset.deleted", name));
     }
 
+    /// <summary>
+    /// 다른 PC에서 내보낸 세트를 목록 끝에 더한다(settings-storage FR-015). 이름이 겹치면 번호를 붙이고, 지금 세트와 있던 세트는 바꾸지 않는다.
+    /// </summary>
+    /// <returns>더한 세트 수. 자리가 모자라면 앞에서부터 더한다.</returns>
+    public int Import(IReadOnlyList<PresetSettings> presets)
+    {
+        var added = presets.Take(Room).ToList();
+        foreach (var preset in added)
+        {
+            var name = FreeName(preset.Name.Trim());
+            _presets.Add(preset with { Name = name });
+            _rows.Add(new PresetRow(name));
+        }
+
+        if (added.Count > 0)
+        {
+            Changed?.Invoke(this, EventArgs.Empty);
+            Notify();
+        }
+
+        return added.Count;
+    }
+
     internal static bool IsValidName(string name) => name.Trim().Length is >= 1 and <= MaxNameLength;
 
     internal static bool IsTaken(IEnumerable<PresetSettings> presets, string name) => presets.Any(preset => preset.Name.Trim() == name);
@@ -247,6 +273,18 @@ internal sealed class PresetListViewModel : INotifyPropertyChanged
 
         return nameOf(number);
     }
+
+    /// <summary>겹치면 번호를 붙인 이름. 번호까지 <see cref="MaxNameLength"/>를 넘지 않게 앞 이름을 줄인다.</summary>
+    private string FreeName(string name) => !IsTaken(_presets, name)
+        ? name
+        : FirstFree(_presets, 2, number =>
+        {
+            var suffix = $" {number}";
+            var length = Math.Min(name.Length, MaxNameLength - suffix.Length);
+            // 이모지처럼 두 칸을 쓰는 글자의 가운데를 자르지 않는다
+            length -= char.IsHighSurrogate(name[length - 1]) ? 1 : 0;
+            return name[..length].TrimEnd() + suffix;
+        });
 
     private void SwitchTo(int index)
     {

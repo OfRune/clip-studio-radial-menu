@@ -6,6 +6,7 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Threading;
+using Microsoft.Win32;
 using PaletteNudge.Assign;
 using PaletteNudge.Csp;
 using PaletteNudge.Features;
@@ -108,6 +109,8 @@ public partial class MainWindow : Window
             Presets = _presets.Saved,
             ActivePreset = _presets.ActiveName,
         });
+        InfoArea.ExportPresetsRequested += (_, _) => ExportPresets();
+        InfoArea.ImportPresetsRequested += (_, _) => ImportPresets();
         _assign = new SlotAssignViewModel(_slots, new ItemListViewModel(_slots, toolList, _featureList), _presets);
         SlotArea.DataContext = _assign;
         SlotArea.GoToCspRequested += (_, _) => Pages.SelectedItem = CspPage;
@@ -419,6 +422,64 @@ public partial class MainWindow : Window
         var problem = FindSetupProblem();
         CspArea.SetupButton.IsEnabled = problem == "";
         CspArea.SetupButton.ToolTip = problem == "" ? Ui.Get("csp.setupTip") : problem;
+    }
+
+    private void ExportPresets()
+    {
+        var dialog = new SaveFileDialog
+        {
+            Title = Ui.Get("info.exportPresets"),
+            Filter = Ui.Get("presetFile.filter"),
+            FileName = Ui.Get("presetFile.name"),
+            DefaultExt = ".json",
+        };
+        if (dialog.ShowDialog(this) == true)
+        {
+            ExportPresets(dialog.FileName);
+        }
+    }
+
+    /// <summary>모든 세트를 파일로 내보내고 결과를 정보 영역에 보인다(settings-storage FR-015).</summary>
+    internal void ExportPresets(string path)
+    {
+        try
+        {
+            PresetFile.Write(path, _presets.Saved);
+            InfoArea.PresetStatusText.Text = Ui.Format("presetFile.exported", _presets.Saved.Count);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            InfoArea.PresetStatusText.Text = Ui.Get("presetFile.writeFailed");
+            _log.WriteError("PresetFile.Write", e);
+        }
+    }
+
+    private void ImportPresets()
+    {
+        var dialog = new OpenFileDialog { Title = Ui.Get("info.importPresets"), Filter = Ui.Get("presetFile.filter") };
+        if (dialog.ShowDialog(this) == true)
+        {
+            ImportPresets(dialog.FileName, choice => new PresetImportWindow(choice) { Owner = this }.ShowDialog() == true);
+        }
+    }
+
+    /// <summary>파일에서 사용자가 고른 세트만 더하고 결과를 정보 영역에 보인다(settings-storage FR-015).</summary>
+    /// <param name="choose">가져올 세트를 고르게 하고, 가져오기를 눌렀는지 돌려준다.</param>
+    internal void ImportPresets(string path, Func<PresetImportViewModel, bool> choose)
+    {
+        InfoArea.PresetStatusText.Text = "";
+        var file = PresetFile.Read(path);
+        if (file.Problem != "")
+        {
+            InfoArea.PresetStatusText.Text = file.Problem;
+            return;
+        }
+
+        var choice = new PresetImportViewModel(file.Presets, _presets.Room);
+        if (choose(choice))
+        {
+            InfoArea.PresetStatusText.Text = Ui.Format("presetFile.imported", _presets.Import(choice.Selected));
+        }
     }
 
     /// <summary>확인을 받은 뒤 로그 파일을 모두 지우고 결과를 정보 영역에 보인다(FR-049).</summary>

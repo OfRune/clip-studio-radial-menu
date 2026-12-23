@@ -12,6 +12,7 @@ using PaletteNudge.Notify;
 using PaletteNudge.Settings;
 using PaletteNudge.Slots;
 using PaletteNudge.Tests.Tools;
+using PaletteNudge.Views;
 
 namespace PaletteNudge.Tests;
 
@@ -490,6 +491,52 @@ public sealed class MainWindowTests : IDisposable
 
                 Assert.Same(window.SlotPage, window.Pages.SelectedItem);
                 Assert.Equal(6, ((SlotAssignViewModel)window.SlotArea.DataContext).SelectedSlot.Number);
+            }
+            finally
+            {
+                window.Close();
+            }
+        });
+    }
+
+    [Fact]
+    public void 내보낸_세트를_가져오면_고른_것만_더해_저장하고_취소하거나_파일이_틀리면_그대로다()
+    {
+        RunOnStaThread(() =>
+        {
+            var file = Path.Combine(_root, "sets.json");
+            var window = CreateWindow();
+            try
+            {
+                window.ExportPresets(file);
+                var before = new SettingsStore(_root).Current;
+                window.ImportPresets(file, _ => false);
+                Assert.Equal(before.Presets.Count, window.Presets.Saved.Count);
+
+                window.ImportPresets(file, choice =>
+                {
+                    var view = new PresetImportWindow(choice);
+                    UpdateBindings();
+                    Assert.True(view.ImportButton.IsEnabled);
+                    foreach (var row in choice.Rows.Skip(1))
+                    {
+                        row.IsChecked = false;
+                    }
+
+                    view.Close();
+                    return true;
+                });
+
+                var saved = new SettingsStore(_root).Current;
+                Assert.Equal(before.Presets.Count + 1, saved.Presets.Count);
+                Assert.Equal(before.Presets[0].Name + " 2", saved.Presets[^1].Name);
+                Assert.Equal((before.ActivePreset, before.QuickSlotKey, before.Csp), (saved.ActivePreset, saved.QuickSlotKey, saved.Csp));
+                Assert.Equal(before.Slots, saved.Slots);
+
+                File.WriteAllText(file, "글자");
+                window.ImportPresets(file, _ => throw new InvalidOperationException());
+                Assert.Equal(PaletteNudge.Strings.Ui.Get("presetFile.badFormat"), window.InfoArea.PresetStatusText.Text);
+                Assert.Equal(saved.Presets.Count, window.Presets.Saved.Count);
             }
             finally
             {

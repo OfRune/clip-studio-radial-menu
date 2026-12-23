@@ -6,6 +6,24 @@
         <TextBlock x:Name="VersionText" />
         <TextBlock Margin="0,12,0,0" Text="{s:Ui info.keys}" TextWrapping="Wrap" />
         <TextBlock Margin="0,12,0,0" Text="{s:Ui info.trayPin}" TextWrapping="Wrap" />
+        <StackPanel Margin="0,12,0,0">
+            <TextBlock Text="{s:Ui info.presetFile}" TextWrapping="Wrap" />
+            <StackPanel Margin="0,4,0,0" Orientation="Horizontal">
+                <Button x:Name="ExportPresetsButton"
+                        Padding="10,2"
+                        Click="OnExportPresetsClick"
+                        Content="{s:Ui info.exportPresets}" />
+                <Button x:Name="ImportPresetsButton"
+                        Margin="8,0,0,0"
+                        Padding="10,2"
+                        Click="OnImportPresetsClick"
+                        Content="{s:Ui info.importPresets}" />
+            </StackPanel>
+            <TextBlock x:Name="PresetStatusText"
+                       Margin="0,4,0,0"
+                       AutomationProperties.LiveSetting="Polite"
+                       TextWrapping="Wrap" />
+        </StackPanel>
         <StackPanel x:Name="LogButtons" Margin="0,12,0,0">
             <StackPanel Orientation="Horizontal">
                 <Button Padding="10,2" Click="OnOpenLogFolderClick" Content="{s:Ui app.openLogFolder}" />
