@@ -69,6 +69,56 @@ public class SlotAssignViewTests
         Assert.True(view.ItemList.ActualHeight > 200, $"항목 목록 {view.ItemList.ActualHeight}");
     });
 
+    [Fact]
+    public void 항목이나_칸을_끌어_칸에_놓으면_연결하거나_맞바꾸고_놓을_칸을_표시한다() => Run((screen, view) =>
+    {
+        var third = (ListBoxItem)view.SlotList.ItemContainerGenerator.ContainerFromIndex(2);
+
+        var over = Drag(third, DragDrop.DragOverEvent, screen.Row("G펜"));
+        Assert.Equal((DragDropEffects.Copy, "drop"), (over.Effects, third.Tag));
+        Drag(third, DragDrop.DropEvent, screen.Row("G펜"));
+        Assert.Equal(("G펜", 2, null), (screen.Slots.Slots[2].ListName, view.SlotList.SelectedIndex, third.Tag));
+
+        var first = (ListBoxItem)view.SlotList.ItemContainerGenerator.ContainerFromIndex(0);
+        Drag(first, DragDrop.DropEvent, screen.Slots.Slots[2]);
+        Assert.Equal(["G펜", "비어 있음", "비어 있음"], screen.Names.Take(3));
+
+        // 다른 앱에서 끌어 온 글자는 받지 않는다
+        Assert.Equal(DragDropEffects.None, Drag(first, DragDrop.DragOverEvent, "글자").Effects);
+        Drag(first, DragDrop.DropEvent, "글자");
+        Assert.Equal("G펜", screen.Slots.Slots[0].ListName);
+    });
+
+    [Fact]
+    public void 그룹_줄에만_그룹째_넣기가_있고_누르면_그룹_줄은_연결하지_않는다() => Run((screen, view) =>
+    {
+        var buttons = view.ItemList.Items.Cast<ItemRow>()
+            .Where(row => Find<Button>(view.ItemList.ItemContainerGenerator.ContainerFromItem(row), "FillButton")!.IsVisible)
+            .Select(row => row.Name);
+        Assert.Equal(["펜", "마커"], buttons);
+
+        var group = view.ItemList.Items.Cast<ItemRow>().First(row => row.IsGroup);
+        var button = Find<Button>(view.ItemList.ItemContainerGenerator.ContainerFromItem(group), "FillButton")!;
+        Raise(view, button, UIElement.PreviewMouseLeftButtonDownEvent, clicks: 1);
+        Raise(view, button, UIElement.MouseLeftButtonUpEvent, clicks: 1);
+        Assert.Null(screen.Slots.Slots[0].Link);
+        button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+
+        Assert.Equal(["G펜", "둥근 펜", "비어 있음"], screen.Names.Take(3));
+    });
+
+    private static DragEventArgs Drag(ListBoxItem target, RoutedEvent routed, object data)
+    {
+        // DragEventArgs는 WPF 안에서만 만들 수 있다
+        var e = (DragEventArgs)typeof(DragEventArgs)
+            .GetConstructors(System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)[0]
+            .Invoke([new DataObject(data.GetType(), data), DragDropKeyStates.LeftMouseButton, DragDropEffects.Copy | DragDropEffects.Move, target, default(Point)]);
+        e.RoutedEvent = routed;
+        target.RaiseEvent(e);
+        Idle();
+        return e;
+    }
+
     private static void Press(SlotAssignView view, string name, int clicks) => Raise(view, name, UIElement.PreviewMouseLeftButtonDownEvent, clicks);
 
     private static void Release(SlotAssignView view, string name) => Raise(view, name, UIElement.MouseLeftButtonUpEvent, clicks: 1);
@@ -78,7 +128,11 @@ public class SlotAssignViewTests
         var row = view.ItemList.Items.Cast<ItemRow>().First(row => row.Name == name && !row.IsHeader);
         view.ItemList.ScrollIntoView(row);
         Idle();
-        var source = Find<TextBlock>(view.ItemList.ItemContainerGenerator.ContainerFromItem(row), "NameText")!;
+        Raise(view, Find<TextBlock>(view.ItemList.ItemContainerGenerator.ContainerFromItem(row), "NameText")!, routed, clicks);
+    }
+
+    private static void Raise(SlotAssignView view, FrameworkElement source, RoutedEvent routed, int clicks)
+    {
         var e = new MouseButtonEventArgs(Mouse.PrimaryDevice, 0, MouseButton.Left) { RoutedEvent = routed, Source = source };
         typeof(MouseButtonEventArgs).GetProperty(nameof(e.ClickCount))!.SetValue(e, clicks);
         // 이 두 이벤트는 요소마다 따로 일어나므로 목록에 직접 보내고, 누른 줄은 Source로 알린다

@@ -4,6 +4,7 @@
              xmlns:s="clr-namespace:PaletteNudge.Strings"
              xmlns:views="clr-namespace:PaletteNudge.Views">
     <UserControl.Resources>
+        <BooleanToVisibilityConverter x:Key="VisibleWhenTrue" />
         <views:VisibleWhenTextConverter x:Key="VisibleWhenText" />
         <Style x:Key="HiddenWhenEmpty" TargetType="TextBlock">
             <Setter Property="TextWrapping" Value="Wrap" />
@@ -94,9 +95,15 @@
                        Text="{Binding Slots.EmptyHintText}" />
             <ListBox x:Name="SlotList"
                      VerticalAlignment="Top"
+                     AllowDrop="True"
                      AutomationProperties.Name="{s:Ui assign.slotList}"
                      IsSynchronizedWithCurrentItem="False"
+                     DragLeave="OnSlotDragLeave"
+                     DragOver="OnSlotDragOver"
+                     Drop="OnSlotDrop"
                      ItemsSource="{Binding Slots.Slots}"
+                     PreviewMouseLeftButtonDown="OnSlotMouseDown"
+                     PreviewMouseMove="OnSlotMouseMove"
                      ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                      SelectedItem="{Binding SelectedSlot}">
                 <ListBox.ItemContainerStyle>
@@ -108,7 +115,13 @@
                 </ListBox.ItemContainerStyle>
                 <ListBox.ItemTemplate>
                     <DataTemplate>
-                        <DockPanel>
+                        <DockPanel Background="Transparent">
+                            <!-- 끌어 온 것을 놓을 칸 표시. 자리는 늘 두어 글자가 움직이지 않는다 -->
+                            <Border x:Name="DropMark"
+                                    Width="3"
+                                    Margin="0,0,5,0"
+                                    Background="{DynamicResource AccentFillColorDefaultBrush}"
+                                    Visibility="Hidden" />
                             <TextBlock Width="20" Text="{Binding Number}" />
                             <TextBlock MinWidth="40"
                                        Margin="8,0,0,0"
@@ -132,6 +145,11 @@
                             </TextBlock>
                             <TextBlock Text="{Binding ListName}" TextTrimming="CharacterEllipsis" ToolTip="{Binding ListName}" />
                         </DockPanel>
+                        <DataTemplate.Triggers>
+                            <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource AncestorType=ListBoxItem}}" Value="drop">
+                                <Setter TargetName="DropMark" Property="Visibility" Value="Visible" />
+                            </DataTrigger>
+                        </DataTemplate.Triggers>
                     </DataTemplate>
                 </ListBox.ItemTemplate>
             </ListBox>
@@ -172,6 +190,7 @@
                      KeyDown="OnItemKeyDown"
                      MouseLeftButtonUp="OnItemMouseUp"
                      PreviewMouseLeftButtonDown="OnItemMouseDown"
+                     PreviewMouseMove="OnItemMouseMove"
                      ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                      SelectedItem="{Binding Items.SelectedRow}"
                      VirtualizingPanel.VirtualizationMode="Recycling">
@@ -186,6 +205,14 @@
                     <DataTemplate>
                         <DockPanel>
                             <Border Width="{Binding Indent}" />
+                            <Button x:Name="FillButton"
+                                    Margin="8,0,0,0"
+                                    Padding="8,0"
+                                    AutomationProperties.Name="{Binding FillName}"
+                                    Click="OnFillClick"
+                                    Content="{s:Ui items.fill}"
+                                    DockPanel.Dock="Right"
+                                    Visibility="{Binding IsGroup, Converter={StaticResource VisibleWhenTrue}}" />
                             <TextBlock x:Name="NameText" Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
                             <!-- 색을 정하면 고른 줄의 배경에 묻히므로 글자색은 그대로 두고 옅게만 한다 -->
                             <TextBlock x:Name="DetailText"

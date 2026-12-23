@@ -5,8 +5,11 @@ app.openFolderFailed,"폴더를 열지 못했습니다.
 {1}"
 app.openLogFolder,로그 폴더 열기
 app.saveFailed,설정을 저장하지 못했습니다. 바꾼 설정은 앱을 끄면 사라집니다
+assign.filled,빈 칸에 {0}개를 넣었습니다
+assign.filledPart,빈 칸이 모자라 {0}개 중 {1}개를 넣었습니다
 assign.linked,슬롯 {0}에 연결했습니다: {1}
 assign.slotList,슬롯 목록
+assign.swapped,슬롯 {0}과(와) 슬롯 {1}의 연결을 맞바꿨습니다
 baseKeys.baseSubTool,기준 서브툴
 baseKeys.empty,보여 줄 그룹이 없습니다. CSP의 도구 정보를 읽은 뒤에 보입니다.
 baseKeys.group,그룹
@@ -84,6 +87,8 @@ info.clearLogsFailed,지우지 못한 로그 파일이 있습니다. 로그 파�
 info.keys,"앱은 CSP가 활성 창일 때 슬롯 키와 퀵슬롯 키만 받고, 그 키는 CSP로 가지 않습니다. CSP에서 이미 쓰는 키도 정할 수 있지만, 앱이 켜져 있는 동안 CSP에서 그 단축키는 쓸 수 없어 칸 옆에 알립니다. CSP에서 방금 바꾼 단축키는 CSP가 파일에 저장한 뒤에 반영되니, 맞지 않으면 ""CSP 연결""의 ""도구 정보 다시 읽기""를 눌러 주세요."
 info.trayPin,"창을 닫아도 앱은 작업 표시줄 오른쪽 알림 영역에 남습니다. 아이콘이 보이지 않으면 숨겨진 아이콘(^)을 열고 PaletteNudge 아이콘을 작업 표시줄로 끌어 고정하세요. 앱을 끝내려면 아이콘을 오른쪽 클릭해 ""종료""를 누르세요."
 info.version,PaletteNudge 버전 {0}
+items.fill,그룹째 넣기
+items.fillName,{0} 그룹째 넣기
 items.listName,연결할 항목 목록
 items.noMatch,찾는 항목이 없습니다
 items.search,검색
@@ -153,6 +158,7 @@ preset.renameOk,확인
 preset.renamed,"""{0}""의 이름을 ""{1}""(으)로 바꿨습니다"
 preset.title,세트
 preset.undo,되돌리기
+preset.undone,마지막 연결 변경을 되돌렸습니다
 quickSlot.cancel,취소
 quickSlot.empty,비어 있음
 quickSlot.title,원형 퀵슬롯
