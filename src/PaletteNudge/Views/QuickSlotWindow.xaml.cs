@@ -1,4 +1,5 @@
 using System.Windows;
+using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Threading;
 using PaletteNudge.QuickSlot;
@@ -23,6 +24,24 @@ public partial class QuickSlotWindow : Window, IQuickSlotView
         DataContext = _content;
         InactiveWindow.Attach(this);
         Closed += (_, _) => _isClosed = true;
+        MouseLeftButtonDown += (_, e) => _pressed?.Invoke(PieceAt(e));
+        MouseLeftButtonUp += (_, e) => _released?.Invoke(PieceAt(e));
+    }
+
+    private event Action<int?>? _pressed;
+
+    private event Action<int?>? _released;
+
+    event Action<int?>? IQuickSlotView.Pressed
+    {
+        add => _pressed += value;
+        remove => _pressed -= value;
+    }
+
+    event Action<int?>? IQuickSlotView.Released
+    {
+        add => _released += value;
+        remove => _released -= value;
     }
 
     private nint Handle => new WindowInteropHelper(this).EnsureHandle();
@@ -53,12 +72,16 @@ public partial class QuickSlotWindow : Window, IQuickSlotView
         // 그리기까지 마치고 돌아가서, 원이 보일 때까지 걸린 시간을 잴 수 있게 한다
         Dispatcher.Invoke(() => { }, DispatcherPriority.Loaded);
         var (x, y, width, height) = NativeMethods.GetWindowBounds(Handle);
-        return new QuickSlotCircle(x + width / 2.0, y + height / 2.0, QuickSlotLayout.InnerRadius * width / QuickSlotLayout.Size);
+        var scale = width / QuickSlotLayout.Size;
+        return new QuickSlotCircle(x + width / 2.0, y + height / 2.0, QuickSlotLayout.InnerRadius * scale, QuickSlotLayout.OuterRadius * scale);
     }
 
     void IQuickSlotView.Highlight(int? number) => _content.Highlight(number);
 
     void IQuickSlotView.Hide() => Hide();
+
+    /// <summary>누르거나 뗀 곳의 조각 번호. 가운데면 null.</summary>
+    private static int? PieceAt(MouseButtonEventArgs e) => ((e.OriginalSource as FrameworkElement)?.DataContext as QuickSlotPiece)?.Number;
 
     private void Place((int X, int Y) cursor)
     {

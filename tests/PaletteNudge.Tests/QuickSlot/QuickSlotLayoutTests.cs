@@ -24,7 +24,7 @@ public class QuickSlotLayoutTests
     [InlineData(0, -79, null)]
     [InlineData(0, 0, null)]
     public void 위쪽이_1번이고_시계_방향이며_가운데에서는_고르지_않는다(int x, int y, int? expected) =>
-        Assert.Equal(expected, new QuickSlotCircle(500, 400, 80).PieceAt((500 + x, 400 + y)));
+        Assert.Equal(expected, new QuickSlotCircle(500, 400, 80, 180).PieceAt((500 + x, 400 + y)));
 
     [Theory]
     [InlineData(900, 500, 700, 300)]

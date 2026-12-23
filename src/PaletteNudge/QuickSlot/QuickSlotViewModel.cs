@@ -12,6 +12,9 @@ namespace PaletteNudge.QuickSlot;
 /// <param name="Problem">연결이 있는데 보낼 수 없는 이유. 로그에 남긴다.</param>
 internal sealed record QuickSlotTarget(int Number, string Label, KeySequence? Keys, string Problem)
 {
+    /// <summary>연결이 없는 조각인지. 연결이 있는데 보낼 수 없는 조각은 아니다.</summary>
+    public bool IsEmpty => Keys is null && Problem == "";
+
     public static QuickSlotTarget Of(SlotRow slot) =>
         new(slot.Number, slot.Label, slot.Keys, slot.LinkProblemText);
 }

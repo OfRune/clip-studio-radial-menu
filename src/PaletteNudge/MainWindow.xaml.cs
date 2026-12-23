@@ -148,6 +148,7 @@ public partial class MainWindow : Window
             log,
             () => clock.Elapsed,
             Task.Delay);
+        quickSlot.EmptyClicked += ShowSlot;
         quickSlot.Sent += async number => await _overlay.FlashAsync(number);
         Closed += (_, _) => quickSlotWindow.Close();
         SettingsNotice.Text = settings.LoadNotice;
