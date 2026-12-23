@@ -8,11 +8,11 @@ using PaletteNudge.Slots;
 
 namespace PaletteNudge.Tests.Shell;
 
-/// <summary>트레이 메뉴의 프리셋 목록(preset FR-012)과 오버레이 켜기/끄기(app-ui, mapping-overlay FR-009).</summary>
+/// <summary>트레이 메뉴의 세트 목록(preset FR-012)과 오버레이 켜기/끄기(app-ui, mapping-overlay FR-009).</summary>
 public class TrayHostTests
 {
     [Fact]
-    public void 프리셋_목록을_보이고_적용_중인_것에_표시하며_고르면_적용한다()
+    public void 세트_목록을_보이고_지금_세트에_표시하며_고르면_전환한다()
     {
         var link = new SlotLinkSettings { Type = SlotLinkSettings.FeatureType, FeatureId = "F0325", Label = "자에 스냅", SubtoolName = "자에 스냅" };
         var slots = new SlotListViewModel(new SlotSettings?[SlotListViewModel.SlotCount], NullLog.Instance);
@@ -32,18 +32,6 @@ public class TrayHostTests
         Assert.Equal(("선화 & 채색", "F0325"), (presets.ActiveName, slots.Slots[0].Link?.FeatureId));
         TrayHost.FillPresets(menu.DropDownItems, presets);
         Assert.Equal([false, true], menu.DropDownItems.Cast<ToolStripMenuItem>().Select(item => item.Checked));
-    }
-
-    [Fact]
-    public void 프리셋이_없으면_고를_수_없는_안내_한_줄을_보인다()
-    {
-        var slots = new SlotListViewModel(new SlotSettings?[SlotListViewModel.SlotCount], NullLog.Instance);
-        using var menu = new ToolStripMenuItem();
-
-        TrayHost.FillPresets(menu.DropDownItems, new PresetListViewModel([], null, slots, _ => true));
-
-        var item = Assert.Single(menu.DropDownItems.Cast<ToolStripItem>());
-        Assert.Equal(("저장한 프리셋 없음", false), (item.Text, item.Enabled));
     }
 
     [Fact]

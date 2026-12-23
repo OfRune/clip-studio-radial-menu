@@ -11,72 +11,43 @@
                      AutomationProperties.Name="{s:Ui preset.name}"
                      MaxLength="20"
                      Text="{Binding NameText, UpdateSourceTrigger=PropertyChanged}" />
-            <Button x:Name="SaveButton"
+            <Button x:Name="RenameButton"
                     Margin="8,0,0,0"
                     Padding="10,4"
-                    Click="OnSaveClick"
-                    Content="{s:Ui preset.save}"
-                    IsEnabled="{Binding CanSave}" />
-            <TextBlock Margin="12,0,0,0" VerticalAlignment="Center" Text="{Binding CountText}" />
+                    Click="OnRenameClick"
+                    Content="{s:Ui preset.rename}" />
         </StackPanel>
         <TextBlock Margin="0,8,0,0"
                    AutomationProperties.LiveSetting="Polite"
                    DockPanel.Dock="Top"
                    Text="{Binding MessageText}"
                    TextWrapping="Wrap" />
+        <TextBlock Margin="0,8,0,0"
+                   DockPanel.Dock="Bottom"
+                   Text="{Binding LimitText}"
+                   TextWrapping="Wrap" />
         <StackPanel Margin="0,8,0,0"
                     DockPanel.Dock="Bottom"
                     Orientation="Horizontal">
-            <Button x:Name="ApplyButton"
+            <Button x:Name="AddButton"
                     Padding="10,4"
-                    Click="OnApplyClick"
-                    Content="{s:Ui preset.apply}"
-                    IsEnabled="{Binding CanChangeSelected}" />
-            <Button x:Name="RenameButton"
-                    Margin="8,0,0,0"
-                    Padding="10,4"
-                    Click="OnRenameClick"
-                    Content="{s:Ui preset.rename}"
-                    IsEnabled="{Binding CanChangeSelected}" />
+                    Click="OnAddClick"
+                    Content="{s:Ui preset.add}"
+                    IsEnabled="{Binding CanAdd}" />
             <Button x:Name="DeleteButton"
                     Margin="8,0,0,0"
                     Padding="10,4"
                     Click="OnDeleteClick"
                     Content="{s:Ui preset.delete}"
-                    IsEnabled="{Binding CanChangeSelected}" />
+                    IsEnabled="{Binding CanDelete}" />
+            <TextBlock Margin="12,0,0,0" VerticalAlignment="Center" Text="{Binding CountText}" />
         </StackPanel>
-        <TextBlock Margin="0,8,0,0" DockPanel.Dock="Top" Text="{Binding EmptyText}">
-            <TextBlock.Style>
-                <Style TargetType="TextBlock">
-                    <Style.Triggers>
-                        <Trigger Property="Text" Value="">
-                            <Setter Property="Visibility" Value="Collapsed" />
-                        </Trigger>
-                    </Style.Triggers>
-                </Style>
-            </TextBlock.Style>
-        </TextBlock>
         <ListBox x:Name="List"
                  Margin="0,8,0,0"
                  AutomationProperties.Name="{s:Ui preset.listName}"
+                 DisplayMemberPath="Name"
                  IsSynchronizedWithCurrentItem="False"
                  ItemsSource="{Binding Presets}"
-                 MouseDoubleClick="OnListDoubleClick"
-                 SelectedItem="{Binding Selected}">
-            <ListBox.ItemContainerStyle>
-                <Style TargetType="ListBoxItem">
-                    <Setter Property="AutomationProperties.Name" Value="{Binding Name}" />
-                    <Setter Property="AutomationProperties.HelpText" Value="{Binding State}" />
-                </Style>
-            </ListBox.ItemContainerStyle>
-            <ListBox.ItemTemplate>
-                <DataTemplate>
-                    <StackPanel Orientation="Horizontal">
-                        <TextBlock Text="{Binding Name}" />
-                        <TextBlock Margin="12,0,0,0" Foreground="{DynamicResource TextFillColorSecondaryBrush}" Text="{Binding State}" />
-                    </StackPanel>
-                </DataTemplate>
-            </ListBox.ItemTemplate>
-        </ListBox>
+                 SelectedItem="{Binding Current}" />
     </DockPanel>
 </UserControl>

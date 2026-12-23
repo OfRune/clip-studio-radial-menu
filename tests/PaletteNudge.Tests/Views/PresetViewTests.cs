@@ -9,11 +9,11 @@ using PaletteNudge.Views;
 
 namespace PaletteNudge.Tests.Views;
 
-/// <summary>프리셋 탭(preset FR-011~013).</summary>
+/// <summary>세트 탭(preset FR-011~013).</summary>
 public class PresetViewTests
 {
     [Fact]
-    public void 이름을_적고_저장하면_목록에_보이고_고른_줄은_이름을_바꿔도_고른_채로_남는다()
+    public void 새_세트가_골라지고_줄을_고르면_전환하며_이름을_바꾸거나_지워도_지금_세트가_골라져_있다()
     {
         Exception? error = null;
         var thread = new Thread(() =>
@@ -21,25 +21,26 @@ public class PresetViewTests
             error = Record.Exception(() =>
             {
                 var slots = new SlotListViewModel(new SlotSettings?[SlotListViewModel.SlotCount], NullLog.Instance);
-                var presets = new PresetListViewModel([], null, slots, _ => true);
+                var presets = new PresetListViewModel([new PresetSettings { Name = "A" }], "A", slots, _ => true);
                 var view = new PresetView { DataContext = presets };
                 var window = new Window { Content = view, ShowActivated = false };
                 window.Show();
-                Assert.False(view.ApplyButton.IsEnabled);
+                Assert.False(view.DeleteButton.IsEnabled);
 
-                view.NameBox.Text = "스케치";
-                Click(view.SaveButton);
-                Assert.Single(view.List.Items);
-                view.List.SelectedIndex = 0;
-                Idle();
-                Assert.True(view.ApplyButton.IsEnabled);
+                Click(view.AddButton);
+                Assert.Equal((1, "세트 1", true), (view.List.SelectedIndex, view.NameBox.Text, view.DeleteButton.IsEnabled));
                 view.NameBox.Text = "선화";
                 Click(view.RenameButton);
+                Assert.Equal(["A", "선화"], presets.Names);
+                Assert.Equal(1, view.List.SelectedIndex);
+
+                view.List.SelectedIndex = 0;
+                Idle();
+                Assert.Equal(("A", "A"), (presets.ActiveName, view.NameBox.Text));
+                Click(view.DeleteButton);
 
                 Assert.Equal("선화", Assert.Single(presets.Saved).Name);
-                Assert.Equal(0, view.List.SelectedIndex);
-                Click(view.DeleteButton);
-                Assert.Empty(view.List.Items);
+                Assert.Same(presets.Current, view.List.SelectedItem);
                 window.Close();
             });
         });

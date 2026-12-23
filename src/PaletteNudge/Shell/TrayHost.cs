@@ -7,7 +7,7 @@ namespace PaletteNudge.Shell;
 
 /// <summary>
 /// 트레이 아이콘과 메뉴(FR-020). 아이콘을 누르거나 "설정 열기"를 고르면 설정 창을 열고, "종료"를 고르면 앱을 끝낸다.
-/// "프리셋"을 펼치면 저장된 프리셋 목록이 보이고, 고르면 적용한다(preset FR-012). 적용 중인 프리셋에는 표시가 붙는다.
+/// "세트"를 펼치면 세트 목록이 보이고, 고르면 그 세트로 바꾼다(preset FR-012). 지금 세트에는 표시가 붙는다.
 /// "오버레이 켜기/끄기"는 설정 창의 오버레이 영역과 같은 값을 바꾸고, 켜져 있으면 표시가 붙는다(mapping-overlay FR-009).
 /// </summary>
 internal sealed class TrayHost : IDisposable
@@ -60,18 +60,13 @@ internal sealed class TrayHost : IDisposable
         return item;
     }
 
-    /// <summary>프리셋 하위 메뉴를 지금 목록으로 채운다. 없으면 고를 수 없는 안내 한 줄.</summary>
+    /// <summary>세트 하위 메뉴를 지금 목록으로 채운다.</summary>
     internal static void FillPresets(ToolStripItemCollection items, PresetListViewModel presets)
     {
         items.Clear();
         foreach (var name in presets.Names)
         {
             items.Add(new ToolStripMenuItem(name.Replace("&", "&&"), null, (_, _) => presets.Apply(name)) { Checked = name == presets.ActiveName });
-        }
-
-        if (items.Count == 0)
-        {
-            items.Add(new ToolStripMenuItem(Ui.Get("tray.presetEmpty")) { Enabled = false });
         }
     }
 
