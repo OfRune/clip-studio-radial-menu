@@ -38,6 +38,9 @@ internal sealed class QuickSlotPiece(int number) : INotifyPropertyChanged
     /// <summary>커서가 이 조각 쪽에 있는지.</summary>
     public bool IsHighlighted { get; private set; }
 
+    /// <summary>끌고 있어서 원래 자리의 이름을 흐리게 보일지(FR-051).</summary>
+    public bool IsDragged { get; private set; }
+
     internal void Show(QuickSlotTarget target)
     {
         (Label, IsReady, IsHighlighted) = (target.Label == "" ? Ui.Get("quickSlot.empty") : target.Label, target.Keys is not null, false);
@@ -49,6 +52,15 @@ internal sealed class QuickSlotPiece(int number) : INotifyPropertyChanged
         if (isHighlighted != IsHighlighted)
         {
             IsHighlighted = isHighlighted;
+            Notify();
+        }
+    }
+
+    internal void SetDragged(bool isDragged)
+    {
+        if (isDragged != IsDragged)
+        {
+            IsDragged = isDragged;
             Notify();
         }
     }
@@ -106,11 +118,17 @@ internal sealed class QuickSlotViewModel : INotifyPropertyChanged
     }
 
     /// <param name="number">끌고 있는 조각. 끌기가 끝났으면 null.</param>
-    /// <param name="cursor">창 안의 커서 위치.</param>
-    public void Drag(int? number, Point cursor)
+    /// <param name="moved">누른 지점에서 움직인 만큼. 화면 배율을 적용하기 전 픽셀이다.</param>
+    public void Drag(int? number, Vector moved)
     {
+        foreach (var piece in Pieces)
+        {
+            piece.SetDragged(piece.Number == number);
+        }
+
         Dragged = number is { } dragged ? Pieces[dragged - 1] : null;
-        DragPosition = new Point(cursor.X - QuickSlotLayout.LabelWidth / 2, cursor.Y - QuickSlotLayout.LabelHeight / 2);
+        // 이름이 있던 자리에서 출발해야 잡은 지점이 유지되고 튀어 보이지 않는다
+        DragPosition = Dragged is null ? default : Dragged.LabelPosition + moved;
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(string.Empty));
     }
 

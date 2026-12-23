@@ -35,8 +35,8 @@ internal interface IQuickSlotView
 
     void Highlight(int? number);
 
-    /// <summary>끌고 있는 조각을 커서 자리에 보인다(FR-051). 끌기가 끝나면 번호는 null이다.</summary>
-    void ShowDrag(int? number, (int X, int Y) cursor);
+    /// <summary>끌고 있는 조각을 원래 자리에서 움직인 만큼(물리 픽셀) 옮겨 보인다(FR-051). 끌기가 끝나면 번호는 null이다.</summary>
+    void ShowDrag(int? number, (int X, int Y) moved);
 
     void Hide();
 }
@@ -48,7 +48,7 @@ internal sealed record QuickSlotProbes(
 /// <summary>
 /// 퀵슬롯 키를 누르고 있는 동안 원을 보이고, 떼면 커서 쪽 조각의 슬롯을 실행한다(ui-ux FR-037~040).
 /// 가운데에서 짧게 눌렀다 떼면 원을 열어 두고, 조각을 누르면 실행한다(FR-053).
-/// 원에서 세트를 넘기면 조각도 새 세트로 바뀌고(FR-054), 조각을 길게 눌러 끌면 두 슬롯의 연결을 맞바꾼다(FR-051).
+/// 원에서 세트를 넘기면 조각도 새 세트로 바뀌고(FR-054), 조각을 끌면 두 슬롯의 연결을 맞바꾼다(FR-051).
 /// </summary>
 internal sealed class QuickSlotService
 {
@@ -67,8 +67,11 @@ internal sealed class QuickSlotService
     /// <summary>조각을 고르지 않고 이 시간 안에 키를 떼면 원을 열어 둔다(FR-053).</summary>
     public static readonly TimeSpan ToggleLimit = TimeSpan.FromSeconds(0.3);
 
-    /// <summary>조각을 이만큼 누르고 있으면 끌기가 된다(FR-051).</summary>
-    public static readonly TimeSpan LongPress = TimeSpan.FromSeconds(0.5);
+    /// <summary>
+    /// 조각을 누른 지점에서 이만큼 움직이면 끌기가 된다(FR-051). 화면 배율을 적용하기 전 픽셀이다.
+    /// 누를 때 펜이 조금 흔들리는 것은 끌기로 보지 않는다.
+    /// </summary>
+    public const double DragDistance = 10;
 
     /// <summary>펜을 뗀 것이 버튼 상태에 늦게 나타날 수 있어, 조각을 누르고 뗀 뒤 버튼이 풀리기를 기다리는 시간.</summary>
     public static readonly TimeSpan ButtonReleaseWait = TimeSpan.FromSeconds(0.1);
@@ -95,13 +98,13 @@ internal sealed class QuickSlotService
     /// <summary>화면에 놓인 원. 닫혀 있으면 마지막 위치다.</summary>
     private QuickSlotCircle _circle = new(0, 0, 0, 0);
 
-    /// <summary>누르고 있는 조각과 누른 시각. 끌기가 되면 null이다.</summary>
-    private (int Number, TimeSpan At)? _press;
+    /// <summary>누르고 있는 조각과 누른 지점.</summary>
+    private (int Number, (int X, int Y) At)? _press;
 
-    /// <summary>끌고 있는 조각.</summary>
-    private int? _drag;
+    /// <summary>누르고 있는 조각을 끌고 있는지.</summary>
+    private bool _isDragging;
 
-    /// <summary>열어 둔 원에서 짧게 눌렀다 뗀 조각과 뗀 시각.</summary>
+    /// <summary>열어 둔 원에서 끌지 않고 눌렀다 뗀 조각과 뗀 시각.</summary>
     private (int Number, TimeSpan At)? _click;
 
     /// <summary>열어 둔 원을 닫게 한 키. 로그에 남길 이유(again, slotKey)이고 없으면 null.</summary>
@@ -125,7 +128,7 @@ internal sealed class QuickSlotService
         hotkeys.RegistrationTried += ShowRegistration;
         hotkeys.Pressed += async id => await ReceiveAsync(id);
         slots.Changed += (_, _) => UpdateKey();
-        view.Pressed += number => _press = IsOpen && number is { } piece ? (piece, _now()) : null;
+        view.Pressed += number => _press = IsOpen && number is { } piece ? (piece, _probes.GetCursor()) : null;
         view.Released += Release;
         view.PressLost += EndPress;
         view.SetMoved += step => SwitchSet(() => _presets.Move(step));
@@ -213,7 +216,7 @@ internal sealed class QuickSlotService
             }
 
             var releaseDelayMs = ToMs(_now() - lastDownAt);
-            if (_drag is not null)
+            if (_isDragging)
             {
                 // 끄는 도중 키를 떼면 순서도 바꾸지 않고 실행하지도 않는다(FR-051)
                 _log.Write(Source, new { state = "cancel", releaseDelayMs });
@@ -299,7 +302,7 @@ internal sealed class QuickSlotService
             var cursor = _probes.GetCursor();
             var isButtonDown = _probes.IsMouseButtonDown();
             // 조각을 누른 것이 버튼 상태에 늦게 나타나도, 그 사이 밖으로 끈 것을 바깥 누름으로 보지 않는다
-            if (isButtonDown && !wasButtonDown && !_circle.Contains(cursor) && _press is null && _drag is null)
+            if (isButtonDown && !wasButtonDown && !_circle.Contains(cursor) && _press is null)
             {
                 LogClose("outside");
                 return null;
@@ -340,7 +343,7 @@ internal sealed class QuickSlotService
     private void SwitchSet(Action change)
     {
         // 끄는 도중 세트가 바뀌면 다른 세트의 칸이 바뀌게 된다
-        if (!IsOpen || _drag is not null)
+        if (!IsOpen || _isDragging)
         {
             return;
         }
@@ -362,35 +365,46 @@ internal sealed class QuickSlotService
     /// <summary>원 안에서 커서가 있는 조각. 가운데나 원 밖이면 null.</summary>
     private int? PieceInside((int X, int Y) cursor) => _circle.Contains(cursor) ? _circle.PieceAt(cursor) : null;
 
-    /// <summary>길게 누르고 있으면 끌기를 시작하고, 끄는 조각을 커서 자리에 보인다(FR-051).</summary>
+    /// <summary>누른 지점에서 충분히 움직였으면 끌기를 시작하고, 끄는 조각을 움직인 만큼 옮겨 보인다(FR-051).</summary>
     /// <returns>끌고 있는지.</returns>
     private bool UpdateDrag((int X, int Y) cursor)
     {
-        if (_press is { } press && _now() - press.At >= LongPress)
+        if (_press is not { } press)
         {
-            (_press, _drag) = (null, press.Number);
+            return false;
         }
 
-        if (_drag is not null)
+        var moved = (X: cursor.X - press.At.X, Y: cursor.Y - press.At.Y);
+        var scale = _circle.OuterRadius / QuickSlotLayout.OuterRadius;
+        _isDragging |= Math.Sqrt(Math.Pow(moved.X, 2) + Math.Pow(moved.Y, 2)) >= DragDistance * scale;
+        if (_isDragging)
         {
-            _view.ShowDrag(_drag, cursor);
+            _view.ShowDrag(press.Number, moved);
         }
 
-        return _drag is not null;
+        return _isDragging;
     }
 
     private void Release()
     {
-        var (press, drag, number) = (_press, _drag, PieceInside(_probes.GetCursor()));
+        var cursor = _probes.GetCursor();
+        // 확인 간격보다 빨리 끌어 놓은 것도 끌기로 본다
+        var isDragged = UpdateDrag(cursor);
+        var (press, number) = (_press, PieceInside(cursor));
         EndPress();
-        if (drag is { } from)
+        if (press is not { } pressed)
         {
-            if (number is { } to && to != from)
+            return;
+        }
+
+        if (isDragged)
+        {
+            if (number is { } to && to != pressed.Number)
             {
-                Swap(from, to);
+                Swap(pressed.Number, to);
             }
         }
-        else if (_state == State.Open && press is { } pressed && pressed.Number == number && _now() - pressed.At < LongPress)
+        else if (_state == State.Open && pressed.Number == number)
         {
             _click = (pressed.Number, _now());
         }
@@ -398,12 +412,12 @@ internal sealed class QuickSlotService
 
     private void EndPress()
     {
-        if (_drag is not null)
+        if (_isDragging)
         {
             _view.ShowDrag(null, default);
         }
 
-        (_press, _drag) = (null, null);
+        (_press, _isDragging) = (null, false);
     }
 
     /// <summary>두 슬롯의 연결을 맞바꾸고 원의 조각도 바꾼다. 나머지 조각은 원을 연 때 그대로 둔다(FR-040, FR-051).</summary>

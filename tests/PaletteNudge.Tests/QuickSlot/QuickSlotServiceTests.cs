@@ -336,18 +336,59 @@ public sealed class QuickSlotServiceTests : IDisposable
         Assert.Contains($"\"state\":\"close\",\"reason\":\"{reason}\"", log);
     }
 
-    [Theory]
-    [InlineData(1, 1, 500)] // 길게 누름
-    [InlineData(1, 5, 100)] // 다른 조각에서 뗌
-    [InlineData(null, null, 100)] // 가운데
-    public void 길게_누르거나_다른_곳에서_떼거나_가운데를_누르면_닫지도_실행하지도_않는다(int? pressed, int? released, int ms)
+    [Fact]
+    public void 가운데를_누르면_닫지도_실행하지도_않는다()
     {
         var press = Stay();
 
-        Click(pressed, released, ms);
+        Click(null, null, 100);
         Tick();
 
         Assert.Equal((true, false), (_view.IsOpen, press.IsCompleted));
+        Assert.Empty(_sent);
+    }
+
+    [Theory]
+    [InlineData(180, 9, false)]
+    [InlineData(180, 10, true)]
+    [InlineData(372, 19, false)] // 화면 배율 200%
+    [InlineData(372, 20, true)]
+    public async Task 누른_지점에서_10픽셀_넘게_움직이면_바로_끌기이고_아니면_오래_눌러도_실행한다(int outerRadius, int distance, bool isDrag)
+    {
+        _view.Circle = new QuickSlotCircle(500, 500, 80, outerRadius);
+        var press = Stay();
+        _cursor = At(1);
+        _view.Press(1);
+        _now += TimeSpan.FromSeconds(3);
+        Tick();
+        Assert.Null(_view.Dragged);
+
+        MoveTo(At(1).X, At(1).Y - distance);
+        Assert.Equal(isDrag ? 1 : null, _view.Dragged);
+        Assert.Equal(isDrag ? (0, -distance) : (0, 0), _view.DragMoved);
+        _view.Release();
+        Tick();
+
+        Assert.Equal(isDrag, _view.IsOpen);
+        Assert.Equal(isDrag ? 0 : 1, _sent.Count);
+        if (!isDrag)
+        {
+            await press;
+        }
+    }
+
+    [Fact]
+    public void 확인_간격보다_빨리_끌어_놓아도_맞바꾼다()
+    {
+        _ = Stay();
+        _cursor = At(1);
+        _view.Press(1);
+        _cursor = At(5);
+        _view.Release();
+        Tick();
+
+        Assert.Equal((true, null), (_view.IsOpen, _view.Dragged));
+        Assert.Equal(("Ctrl+F14", "Ctrl+F13"), (_slots.Slots[0].Label, _slots.Slots[4].Label));
         Assert.Empty(_sent);
     }
 
@@ -570,7 +611,7 @@ public sealed class QuickSlotServiceTests : IDisposable
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
-    public async Task 조각을_길게_눌러_다른_조각에_놓으면_연결만_맞바꾸고_저장하며_원은_남는다(bool stays)
+    public async Task 조각을_끌어_다른_조각에_놓으면_연결만_맞바꾸고_저장하며_원은_남는다(bool stays)
     {
         _slots.Slots[0].Label = "내 펜";
         var saves = 0;
@@ -620,7 +661,7 @@ public sealed class QuickSlotServiceTests : IDisposable
     }
 
     [Theory]
-    [InlineData(500, 370)] // 원래 조각
+    [InlineData(530, 370)] // 원래 조각
     [InlineData(500, 500)] // 가운데
     [InlineData(900, 500)] // 원 밖
     public void 원래_조각이나_가운데나_원_밖에_놓으면_바꾸지도_닫지도_않는다(int x, int y)
@@ -767,17 +808,15 @@ public sealed class QuickSlotServiceTests : IDisposable
         return number is null ? (500, 500) : ((int)(500 + 130 * Math.Sin(angle)), (int)(500 - 130 * Math.Cos(angle)));
     }
 
-    /// <summary>조각을 0.5초 눌러 끌기를 시작하고 커서를 옮긴다.</summary>
+    /// <summary>조각을 누른 채 커서를 옮긴다.</summary>
     private void Drag(int from, (int X, int Y) to)
     {
         _cursor = At(from);
         _view.Press(from);
         _isMouseDown = true;
         Tick();
-        _now += QuickSlotService.LongPress;
-        Tick();
-        Assert.Equal(from, _view.Dragged);
         MoveTo(to.X, to.Y);
+        Assert.Equal(from, _view.Dragged);
     }
 
     private void Drop()
@@ -789,6 +828,7 @@ public sealed class QuickSlotServiceTests : IDisposable
 
     private void Click(int? pressed, int? released, int ms)
     {
+        _cursor = At(pressed);
         _view.Press(pressed);
         _now += TimeSpan.FromMilliseconds(ms);
         _cursor = At(released);
@@ -829,6 +869,8 @@ public sealed class QuickSlotServiceTests : IDisposable
 
         public int? Dragged { get; private set; }
 
+        public (int X, int Y) DragMoved { get; private set; }
+
         public event Action<int>? SetMoved;
 
         public event Action<string>? SetPicked;
@@ -868,7 +910,7 @@ public sealed class QuickSlotServiceTests : IDisposable
 
         public void PickSet(string name) => SetPicked?.Invoke(name);
 
-        public void ShowDrag(int? number, (int X, int Y) cursor) => Dragged = number;
+        public void ShowDrag(int? number, (int X, int Y) moved) => (Dragged, DragMoved) = (number, moved);
 
         public void Highlight(int? number) => Highlighted = number;
 

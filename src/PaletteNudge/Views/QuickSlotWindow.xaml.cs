@@ -94,11 +94,10 @@ public partial class QuickSlotWindow : Window, IQuickSlotView
 
     void IQuickSlotView.Highlight(int? number) => _content.Highlight(number);
 
-    void IQuickSlotView.ShowDrag(int? number, (int X, int Y) cursor)
+    void IQuickSlotView.ShowDrag(int? number, (int X, int Y) moved)
     {
-        var (x, y, width, _) = NativeMethods.GetWindowBounds(Handle);
-        var scale = width / QuickSlotLayout.Size;
-        _content.Drag(number, new Point((cursor.X - x) / scale, (cursor.Y - y) / scale));
+        var scale = NativeMethods.GetWindowBounds(Handle).Width / QuickSlotLayout.Size;
+        _content.Drag(number, new Vector(moved.X, moved.Y) / scale);
     }
 
     void IQuickSlotView.Hide() => Hide();
