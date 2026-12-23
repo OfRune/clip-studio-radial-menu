@@ -37,6 +37,14 @@ public class PresetViewTests
                 view.List.SelectedIndex = 0;
                 Idle();
                 Assert.Equal(("A", "A"), (presets.ActiveName, view.NameBox.Text));
+
+                // 트레이 메뉴처럼 이 화면 밖에서 전환해도 목록과 이름 칸이 따라간다
+                presets.Apply("선화");
+                Idle();
+                Assert.Equal((1, "선화"), (view.List.SelectedIndex, view.NameBox.Text));
+                presets.Apply("A");
+                Idle();
+                Assert.Same(presets.Current, view.List.SelectedItem);
                 Click(view.DeleteButton);
 
                 Assert.Equal("선화", Assert.Single(presets.Saved).Name);
