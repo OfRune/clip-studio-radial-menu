@@ -34,6 +34,30 @@ public class QuickSlotLayoutTests
         Assert.Equal((x, y), QuickSlotLayout.Place(Primary, (cursorX, cursorY), 400, 400));
 
     [Theory]
+    [InlineData(0, 215, true, null)]
+    [InlineData(61, 201, true, null)]
+    [InlineData(-61, 227, true, null)]
+    [InlineData(0, 190, false, 5)]
+    [InlineData(64, 215, false, 5)]
+    [InlineData(0, 230, false, 5)]
+    public void 세트_줄은_원의_일부이지만_조각은_고르지_않으며_원과의_틈은_바깥이다(int x, int y, bool isInside, int? piece)
+    {
+        foreach (var scale in new[] { 1, 2 })
+        {
+            var circle = new QuickSlotCircle(500, 400, QuickSlotLayout.InnerRadius * scale, QuickSlotLayout.OuterRadius * scale);
+            var cursor = (500 + x * scale, 400 + y * scale);
+            Assert.Equal((isInside, piece), (circle.Contains(cursor), circle.PieceAt(cursor)));
+        }
+    }
+
+    [Fact]
+    public void 화면_아래에서는_세트_줄까지_보이게_민다()
+    {
+        Assert.Equal((700, 300), QuickSlotLayout.Place(Primary, (900, 500), 400, 440));
+        Assert.Equal((700, 600), QuickSlotLayout.Place(Primary, (900, 1039), 400, 440));
+    }
+
+    [Theory]
     [InlineData(10, 10, "A")]
     [InlineData(-1, 10, "B")]
     [InlineData(500, 1070, "A")]

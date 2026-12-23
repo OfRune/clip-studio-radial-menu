@@ -6,7 +6,7 @@
         xmlns:v="clr-namespace:PaletteNudge.Views"
         Title="{s:Ui quickSlot.title}"
         Width="{x:Static q:QuickSlotLayout.Size}"
-        Height="{x:Static q:QuickSlotLayout.Size}"
+        Height="{x:Static q:QuickSlotLayout.Height}"
         AllowsTransparency="True"
         Background="{x:Null}"
         ResizeMode="NoResize"
@@ -22,7 +22,7 @@
             <Setter Property="Focusable" Value="False" />
             <Setter Property="Foreground" Value="#F0F0F0" />
             <Setter Property="Background" Value="#3A3A3A" />
-            <Setter Property="Height" Value="{x:Static v:QuickSlotWindow.SetRowHeight}" />
+            <Setter Property="Height" Value="{x:Static q:QuickSlotLayout.SetRowHeight}" />
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
@@ -102,20 +102,20 @@
                 </DataTemplate>
             </ItemsControl.ItemTemplate>
         </ItemsControl>
-        <!-- 가운데는 색 영역(FR-050)이 들어올 자리다. 여기에서 키를 떼면 아무것도 실행하지 않는다 -->
-        <Ellipse x:Name="CenterArea"
-                 Width="164"
-                 Height="164"
-                 Fill="#F0202020" />
-        <TextBlock HorizontalAlignment="Center"
-                   VerticalAlignment="Center"
-                   Foreground="#9A9A9A"
-                   IsHitTestVisible="False"
-                   Text="{s:Ui quickSlot.cancel}" />
-        <!-- 색 영역을 가리지 않게 가운데의 위쪽에 둔다(FR-037) -->
-        <StackPanel Margin="0,137,0,0"
+        <!-- 가운데에서 키를 떼면 아무것도 실행하지 않는다 -->
+        <Grid Height="{x:Static q:QuickSlotLayout.Size}" VerticalAlignment="Top">
+            <Ellipse x:Name="CenterArea"
+                     Width="164"
+                     Height="164"
+                     Fill="#F0202020" />
+            <v:ColorArea x:Name="Colors" HorizontalAlignment="Center" VerticalAlignment="Center" />
+        </Grid>
+        <!-- 원 아래에 둔다(FR-054). 버튼 사이의 틈이 완전히 투명하면 그 입력이 CSP로 가므로 거의 투명하게 칠한다 -->
+        <StackPanel x:Name="SetRowPanel"
+                    Width="{x:Static q:QuickSlotLayout.SetRowWidth}"
                     HorizontalAlignment="Center"
-                    VerticalAlignment="Top"
+                    VerticalAlignment="Bottom"
+                    Background="#01000000"
                     Orientation="Horizontal">
             <Button x:Name="PreviousSetButton"
                     Width="26"
@@ -141,12 +141,13 @@
                     IsEnabled="{Binding CanMove}"
                     Style="{StaticResource SetButton}" />
         </StackPanel>
+        <!-- 이름의 위쪽에, 원 밖으로 나가지 않게 연다 -->
         <ScrollViewer x:Name="SetList"
                       Width="170"
                       MaxHeight="168"
-                      Margin="0,168,0,0"
+                      Margin="0,0,0,66"
                       HorizontalAlignment="Center"
-                      VerticalAlignment="Top"
+                      VerticalAlignment="Bottom"
                       AutomationProperties.Name="{s:Ui preset.listName}"
                       Background="#FF202020"
                       Focusable="False"
@@ -172,6 +173,33 @@
                 </ItemsControl.ItemTemplate>
             </ItemsControl>
         </ScrollViewer>
+        <!-- 색을 보내지 못한 이유(FR-050) -->
+        <Border x:Name="ColorProblem"
+                Width="190"
+                Margin="0,262,0,0"
+                Padding="8,6"
+                HorizontalAlignment="Center"
+                VerticalAlignment="Top"
+                Background="#202020"
+                BorderBrush="#C08A3A"
+                BorderThickness="1"
+                CornerRadius="4"
+                IsHitTestVisible="False">
+            <Border.Style>
+                <Style TargetType="Border">
+                    <Setter Property="Visibility" Value="Visible" />
+                    <Style.Triggers>
+                        <DataTrigger Binding="{Binding ColorProblem}" Value="">
+                            <Setter Property="Visibility" Value="Collapsed" />
+                        </DataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </Border.Style>
+            <TextBlock FontSize="11"
+                       Foreground="#F0F0F0"
+                       Text="{Binding ColorProblem}"
+                       TextWrapping="Wrap" />
+        </Border>
         <!-- 끌고 있는 조각(FR-051) -->
         <Canvas ClipToBounds="True" IsHitTestVisible="False">
             <Grid x:Name="DragLabel"

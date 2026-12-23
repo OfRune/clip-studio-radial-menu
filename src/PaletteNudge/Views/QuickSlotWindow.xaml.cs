@@ -15,9 +15,6 @@ public partial class QuickSlotWindow : Window, IQuickSlotView
     // Windows가 최소화한 창을 두는 좌표. 어느 모니터에도 걸리지 않는다
     private const int OffScreen = -32000;
 
-    /// <summary>세트 목록 한 줄의 높이.</summary>
-    public const double SetRowHeight = 28;
-
     private readonly QuickSlotViewModel _content = new();
     private bool _isClosed;
 
@@ -37,6 +34,12 @@ public partial class QuickSlotWindow : Window, IQuickSlotView
             ReleaseMouseCapture();
         };
         LostMouseCapture += (_, _) => PressLost?.Invoke();
+        Colors.Pressed += () =>
+        {
+            _content.ShowColorProblem("");
+            ColorPressed?.Invoke();
+        };
+        Colors.Picked += point => ColorPicked?.Invoke(point);
     }
 
     /// <inheritdoc />
@@ -56,6 +59,12 @@ public partial class QuickSlotWindow : Window, IQuickSlotView
 
     /// <inheritdoc />
     public event Action? PressLost;
+
+    /// <inheritdoc />
+    public event Action? ColorPressed;
+
+    /// <inheritdoc />
+    public event Action<(int X, int Y)?>? ColorPicked;
 
     private nint Handle => new WindowInteropHelper(this).EnsureHandle();
 
@@ -79,15 +88,16 @@ public partial class QuickSlotWindow : Window, IQuickSlotView
     {
         _wheel = 0;
         _content.Show(targets, sets);
+        _content.ShowColorProblem("");
         // 늘 위에 있는 다른 창(오버레이)보다 위로 올린다
         (Topmost, Topmost) = (false, true);
         Place(cursor);
         Show();
         // 그리기까지 마치고 돌아가서, 원이 보일 때까지 걸린 시간을 잴 수 있게 한다
         Dispatcher.Invoke(() => { }, DispatcherPriority.Loaded);
-        var (x, y, width, height) = NativeMethods.GetWindowBounds(Handle);
+        var (x, y, width, _) = NativeMethods.GetWindowBounds(Handle);
         var scale = width / QuickSlotLayout.Size;
-        return new QuickSlotCircle(x + width / 2.0, y + height / 2.0, QuickSlotLayout.InnerRadius * scale, QuickSlotLayout.OuterRadius * scale);
+        return new QuickSlotCircle(x + width / 2.0, y + width / 2.0, QuickSlotLayout.InnerRadius * scale, QuickSlotLayout.OuterRadius * scale);
     }
 
     void IQuickSlotView.Show(IReadOnlyList<QuickSlotTarget> targets, QuickSlotSets sets) => _content.Show(targets, sets);
@@ -100,6 +110,15 @@ public partial class QuickSlotWindow : Window, IQuickSlotView
         _content.Drag(number, new Vector(moved.X, moved.Y) / scale);
     }
 
+    void IQuickSlotView.SetColorReady(bool isReady)
+    {
+        Colors.SetReady(isReady);
+        // 표시가 지워진 화면을 그린 뒤에 돌아간다
+        Dispatcher.Invoke(() => { }, DispatcherPriority.Loaded);
+    }
+
+    void IQuickSlotView.ShowColorProblem(string text) => _content.ShowColorProblem(text);
+
     void IQuickSlotView.Hide() => Hide();
 
     /// <summary>원 위의 휠을 받는다. 위로 굴리면 이전 세트, 아래로 굴리면 다음 세트이고, 목록을 펼쳤으면 목록을 움직인다(FR-054).</summary>
@@ -109,7 +128,7 @@ public partial class QuickSlotWindow : Window, IQuickSlotView
         e.Handled = true;
         if (IsListOpen)
         {
-            SetList.ScrollToVerticalOffset(SetList.VerticalOffset - SetRowHeight * e.Delta / Mouse.MouseWheelDeltaForOneLine);
+            SetList.ScrollToVerticalOffset(SetList.VerticalOffset - QuickSlotLayout.SetRowHeight * e.Delta / Mouse.MouseWheelDeltaForOneLine);
             return;
         }
 
@@ -143,7 +162,7 @@ public partial class QuickSlotWindow : Window, IQuickSlotView
         _content.SetListOpen(true);
         // 목록이 길어도 지금 세트가 보이게 한다
         SetList.UpdateLayout();
-        SetList.ScrollToVerticalOffset(SetRowHeight * _content.Sets.TakeWhile(row => !row.IsActive).Count());
+        SetList.ScrollToVerticalOffset(QuickSlotLayout.SetRowHeight * _content.Sets.TakeWhile(row => !row.IsActive).Count());
     }
 
     private void OnSetClick(object sender, RoutedEventArgs e)

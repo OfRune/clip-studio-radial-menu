@@ -109,6 +109,18 @@ internal sealed class SlotListViewModel : INotifyPropertyChanged
         NotifyAll();
     }
 
+    /// <summary>슬롯에 연결하지 않고 쓸 기능의 키 순서와, 보낼 수 없으면 그 이유.</summary>
+    public (KeySequence? Keys, string Problem) FindFeatureKeys(string featureId)
+    {
+        if (_features.Find(featureId) is not { } item)
+        {
+            return (null, Ui.Get("link.problem.featureMissing"));
+        }
+
+        var (keys, problem) = _featureKeys.ToSequence(item, _features);
+        return keys is not null && FindInputUsing(keys) is { } used ? (null, DescribeLoop(used)) : (keys, problem);
+    }
+
     public bool CanLink(ToolTreeItem item) => FindLink(item).Link is not null;
 
     public bool CanLink(FeatureRow row) => FindLink(row).Link is not null;

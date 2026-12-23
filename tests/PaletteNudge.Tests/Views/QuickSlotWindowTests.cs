@@ -3,6 +3,7 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Media;
+using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 using PaletteNudge.QuickSlot;
 using PaletteNudge.Relay;
@@ -10,7 +11,7 @@ using PaletteNudge.Views;
 
 namespace PaletteNudge.Tests.Views;
 
-/// <summary>원형 퀵슬롯 창(ui-ux FR-037, FR-039, FR-051, FR-054).</summary>
+/// <summary>원형 퀵슬롯 창(ui-ux FR-037, FR-039, FR-050, FR-051, FR-054).</summary>
 public class QuickSlotWindowTests
 {
     [Fact]
@@ -25,14 +26,16 @@ public class QuickSlotWindowTests
             var circle = view.Open(Targets(), Sets(3), (monitor.Left + 1, monitor.Top + 1));
 
             var handle = new WindowInteropHelper(window).Handle;
-            var (x, y, width, height) = NativeMethods.GetWindowBounds(handle);
+            var (x, y, width, _) = NativeMethods.GetWindowBounds(handle);
             Assert.Equal((monitor.Left, monitor.Top), (x, y));
-            Assert.Equal((x + width / 2.0, y + height / 2.0), (circle.CenterX, circle.CenterY));
+            Assert.Equal((x + width / 2.0, y + width / 2.0), (circle.CenterX, circle.CenterY));
             Assert.Equal((true, false, true), (NativeMethods.IsNoActivate(handle), window.IsActive, window.IsVisible));
 
             Assert.NotNull(window.InputHitTest(new Point(QuickSlotLayout.Center, QuickSlotLayout.Center)));
             Assert.NotNull(window.InputHitTest(new Point(QuickSlotLayout.Center, 20)));
             Assert.Null(window.InputHitTest(new Point(8, 8)));
+            Assert.NotNull(window.InputHitTest(new Point(QuickSlotLayout.Center, QuickSlotLayout.SetRowTop + 5)));
+            Assert.Null(window.InputHitTest(new Point(QuickSlotLayout.Center, QuickSlotLayout.SetRowTop - 5)));
             Assert.Equal((QuickSlotLayout.OuterRadius * width / QuickSlotLayout.Size, false), (circle.OuterRadius, circle.Contains((x + 8, y + 8))));
 
             view.Hide();
@@ -58,7 +61,7 @@ public class QuickSlotWindowTests
 
             Raise(window, new Point(QuickSlotLayout.Center, 20), Mouse.MouseDownEvent);
             Raise(window, new Point(QuickSlotLayout.Center, QuickSlotLayout.Size - 20), Mouse.MouseUpEvent);
-            Raise(window, new Point(QuickSlotLayout.Center, QuickSlotLayout.Center), Mouse.MouseDownEvent);
+            Raise(window, new Point(QuickSlotLayout.Center, QuickSlotLayout.Center + 46), Mouse.MouseDownEvent);
 
             Assert.Equal(["누름 1", "뗌", "누름 "], got);
             window.Close();
@@ -129,14 +132,14 @@ public class QuickSlotWindowTests
             Click(window.SetNameButton);
             window.UpdateLayout();
             Assert.Equal((true, Visibility.Visible), (window.IsListOpen, window.SetList.Visibility));
-            Assert.Equal(11 * QuickSlotWindow.SetRowHeight, window.SetList.VerticalOffset);
+            Assert.Equal(11 * QuickSlotLayout.SetRowHeight, window.SetList.VerticalOffset);
             // 목록이 원 밖으로 나가면 그 부분의 입력이 원 바깥을 누른 것이 된다
             var corner = window.SetList.TranslatePoint(new Point(window.SetList.ActualWidth, window.SetList.ActualHeight), (UIElement)window.Content);
             Assert.True((corner - new Point(QuickSlotLayout.Center, QuickSlotLayout.Center)).Length < QuickSlotLayout.OuterRadius);
 
             Wheel(window, 120);
             window.UpdateLayout();
-            Assert.Equal(10 * QuickSlotWindow.SetRowHeight, window.SetList.VerticalOffset);
+            Assert.Equal(10 * QuickSlotLayout.SetRowHeight, window.SetList.VerticalOffset);
             Assert.Empty(moved);
 
             Click(FindAll<Button>(window.SetList).Single(button => button.DataContext is QuickSlotSetRow { Name: "세트 5" }));
@@ -215,6 +218,163 @@ public class QuickSlotWindowTests
             Assert.True(window.PieceList.IsAncestorOf(hit));
             window.Close();
         });
+    }
+
+    [Fact]
+    public void 사각형은_고른_색을_화면에_그대로_그리고_끝_색까지_고를_수_있다()
+    {
+        RunOnStaThread(() =>
+        {
+            var window = Open(setCount: 1);
+            var colors = window.Colors;
+            foreach (var degrees in new[] { 0.0, 45, 130, 213, 359 })
+            {
+                var onRing = ColorPalette.RingPointAt(degrees);
+                Pick(colors, colors.Hue, onRing);
+                AssertPainted(window, colors.Hue, onRing, ColorPalette.HueAt(degrees), colors.HueMark);
+                foreach (var at in new[] { new Point(1, 1), new Point(73, 1), new Point(30, 40), new Point(1, 73), new Point(60, 70) })
+                {
+                    Pick(colors, colors.Shade, at);
+                    AssertPainted(window, colors.Shade, at, colors.SelectedColor, colors.ShadeMark);
+                }
+            }
+
+            Pick(colors, colors.Shade, new Point(-50, -50));
+            Assert.Equal(System.Windows.Media.Colors.White, colors.SelectedColor);
+            Pick(colors, colors.Shade, new Point(30, 500));
+            Assert.Equal(System.Windows.Media.Colors.Black, colors.SelectedColor);
+            window.Close();
+        });
+    }
+
+    [Fact]
+    public void 고리는_커서가_벗어나도_가운데에서_이은_방향의_색상을_고르고_사각형의_표시는_그대로_둔다()
+    {
+        RunOnStaThread(() =>
+        {
+            var window = Open(setCount: 1);
+            var colors = window.Colors;
+            var picked = new List<(int X, int Y)?>();
+            ((IQuickSlotView)window).ColorPicked += picked.Add;
+            Pick(colors, colors.Shade, new Point(73, 1));
+            picked.Clear();
+            const double c = ColorPalette.Center;
+
+            colors.Press(colors.Hue, new Point(c, c - 65));
+            Assert.Equal(Color.FromRgb(255, 0, 0), colors.SelectedColor);
+            foreach (var distance in new[] { 10, 65, 1000 })
+            {
+                colors.Move(new Point(c, c + distance));
+                Assert.Equal(Color.FromRgb(0, 255, 255), colors.SelectedColor);
+                Assert.Equal(c + 65.5, Canvas.GetTop(colors.HueMark) + colors.HueMark.Height / 2);
+            }
+
+            Assert.Equal((73.0, 1.0), (Canvas.GetLeft(colors.ShadeMark) + colors.ShadeMark.Width / 2, Canvas.GetTop(colors.ShadeMark) + colors.ShadeMark.Height / 2));
+            colors.Release();
+            Assert.Equal([null], picked);
+            window.Close();
+        });
+    }
+
+    [Theory]
+    [InlineData(0, "사각형")]
+    [InlineData(36, "사각형")]
+    [InlineData(46, "")]
+    [InlineData(56, "고리")]
+    [InlineData(65, "고리")]
+    [InlineData(78, "고리")]
+    public void 고리_안팎의_빈_곳을_눌러도_고리를_잡는다(double distance, string expected)
+    {
+        RunOnStaThread(() =>
+        {
+            var window = Open(setCount: 1);
+            var hit = (DependencyObject)window.InputHitTest(new Point(QuickSlotLayout.Center + distance, QuickSlotLayout.Center));
+
+            Assert.Equal(expected, window.Colors.Shade.IsAncestorOf(hit) ? "사각형" : window.Colors.Hue.IsAncestorOf(hit) ? "고리" : "");
+            window.Close();
+        });
+    }
+
+    [Fact]
+    public void 사각형에서_끄는_동안에는_표시만_옮기고_떼면_그_자리의_화면_좌표를_알리며_조각을_누른_것으로_보지_않는다()
+    {
+        RunOnStaThread(() =>
+        {
+            var window = Open(setCount: 1);
+            IQuickSlotView view = window;
+            var got = new List<string>();
+            view.Pressed += _ => got.Add("조각");
+            view.ColorPressed += () => got.Add("누름");
+            view.ColorPicked += point => got.Add($"{point}");
+            view.ShowColorProblem("이유");
+            Assert.Equal(Visibility.Visible, window.ColorProblem.Visibility);
+
+            Assert.True(Raise(window.Colors.ShadeHue, Mouse.MouseDownEvent).Handled);
+            window.Colors.Release();
+            got.Clear();
+
+            window.Colors.Press(window.Colors.Shade, new Point(10, 10));
+            Assert.Equal(Visibility.Collapsed, window.ColorProblem.Visibility);
+            var before = window.Colors.SelectedColor;
+            window.Colors.Move(new Point(40, 50));
+            Assert.NotEqual(before, window.Colors.SelectedColor);
+            Assert.Equal(["누름"], got);
+
+            window.Colors.Release();
+            var at = window.Colors.Shade.PointToScreen(new Point(40, 50));
+            Assert.Equal(["누름", $"{((int)at.X, (int)at.Y)}"], got);
+
+            // CSP가 색을 가져가는 동안에는 표시를 지우고, 앱이 보낸 클릭을 받지 않는다
+            view.SetColorReady(false);
+            Assert.Equal(Visibility.Hidden, window.Colors.ShadeMark.Visibility);
+            Assert.True(Raise(window.Colors.ShadeHue, Mouse.MouseDownEvent).Handled);
+            Assert.Equal(2, got.Count);
+            view.SetColorReady(true);
+            Assert.Equal(Visibility.Visible, window.Colors.ShadeMark.Visibility);
+            window.Close();
+        });
+    }
+
+    [Fact]
+    public void 세트_줄은_커서_판정과_같은_자리에_있고_색_영역은_원의_가운데에_있다()
+    {
+        RunOnStaThread(() =>
+        {
+            var window = Open(setCount: 1);
+            var root = (UIElement)window.Content;
+            var row = window.SetRowPanel;
+            Assert.Equal(new Point(QuickSlotLayout.Center - QuickSlotLayout.SetRowWidth / 2, QuickSlotLayout.SetRowTop), row.TranslatePoint(default, root));
+            Assert.Equal((QuickSlotLayout.SetRowWidth, QuickSlotLayout.SetRowHeight), (row.ActualWidth, row.ActualHeight));
+            Assert.Equal(row.ActualWidth, row.Children.Cast<FrameworkElement>().Sum(button => button.ActualWidth + button.Margin.Left + button.Margin.Right));
+            Assert.Equal(
+                new Point(QuickSlotLayout.Center, QuickSlotLayout.Center),
+                window.Colors.Shade.TranslatePoint(new Point(ColorPalette.Side / 2, ColorPalette.Side / 2), root));
+            window.Close();
+        });
+    }
+
+    private static void Pick(ColorArea colors, Grid part, Point at)
+    {
+        colors.Press(part, at);
+        colors.Release();
+    }
+
+    /// <summary>위치 표시를 지운 화면의 픽셀이 그 색과 같은지 본다.</summary>
+    private static void AssertPainted(QuickSlotWindow window, UIElement part, Point at, Color expected, UIElement mark)
+    {
+        mark.Visibility = Visibility.Hidden;
+        window.UpdateLayout();
+        var bitmap = new RenderTargetBitmap((int)QuickSlotLayout.Size, (int)QuickSlotLayout.Size, 96, 96, PixelFormats.Pbgra32);
+        bitmap.Render((Visual)window.Content);
+        mark.Visibility = Visibility.Visible;
+        var point = part.TranslatePoint(at, (UIElement)window.Content);
+        var pixel = new byte[4];
+        bitmap.CopyPixels(new Int32Rect((int)point.X, (int)point.Y, 1, 1), pixel, 4, 0);
+        Assert.Equal(255, pixel[3]);
+        // 픽셀 가운데와 누른 자리가 반 픽셀 다르다
+        Assert.InRange(pixel[2] - expected.R, -12, 12);
+        Assert.InRange(pixel[1] - expected.G, -12, 12);
+        Assert.InRange(pixel[0] - expected.B, -12, 12);
     }
 
     private static QuickSlotWindow Open(int setCount, int active = 1)

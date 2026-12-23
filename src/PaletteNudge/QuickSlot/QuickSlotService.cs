@@ -8,7 +8,7 @@ namespace PaletteNudge.QuickSlot;
 /// <summary>원을 그리는 창. 시험에서는 흉내 낸다.</summary>
 internal interface IQuickSlotView
 {
-    /// <summary>원 위에서 펜이나 마우스 왼쪽 버튼을 눌렀다. 값은 조각 번호이고 가운데면 null.</summary>
+    /// <summary>원 위에서 펜이나 마우스 왼쪽 버튼을 눌렀다. 값은 조각 번호이고 가운데나 세트 줄이면 null.</summary>
     event Action<int?>? Pressed;
 
     /// <summary>원 위에서 누른 것을 뗐다. 원 밖에서 떼도 알린다.</summary>
@@ -16,6 +16,12 @@ internal interface IQuickSlotView
 
     /// <summary>떼기 전에 Windows가 누름을 끊었다.</summary>
     event Action? PressLost;
+
+    /// <summary>색 영역을 눌러 색을 고르기 시작했다(FR-050).</summary>
+    event Action? ColorPressed;
+
+    /// <summary>색 영역에서 뗐다. 값은 고른 색이 있는 화면 좌표(물리 픽셀)이고, 색상만 바꿨으면 null이다.</summary>
+    event Action<(int X, int Y)?>? ColorPicked;
 
     /// <summary>휠이나 버튼으로 세트를 넘겼다. 다음 세트는 1, 이전 세트는 -1이다(FR-054).</summary>
     event Action<int>? SetMoved;
@@ -38,12 +44,27 @@ internal interface IQuickSlotView
     /// <summary>끌고 있는 조각을 원래 자리에서 움직인 만큼(물리 픽셀) 옮겨 보인다(FR-051). 끌기가 끝나면 번호는 null이다.</summary>
     void ShowDrag(int? number, (int X, int Y) moved);
 
+    /// <summary>
+    /// 색 영역의 위치 표시를 보이고 누름을 받을지. CSP가 화면의 색을 가져가는 동안에는 표시가 색에 섞이지 않게 지우고,
+    /// 앱이 보낸 클릭을 새로 누른 것으로 받지 않는다. 화면에 그린 뒤 돌아온다.
+    /// </summary>
+    void SetColorReady(bool isReady);
+
+    /// <summary>색을 보내지 못한 이유를 보인다. 다시 누르거나 원을 새로 열면 사라진다.</summary>
+    void ShowColorProblem(string text);
+
     void Hide();
 }
 
 /// <summary>원형 퀵슬롯이 Windows에 묻는 것. 물을 때의 상태만 보고 저장하지 않는다(key-relay FR-007의 예외).</summary>
 internal sealed record QuickSlotProbes(
-    Func<bool> IsCspActive, Func<int, bool> IsKeyDown, Func<bool> IsMouseButtonDown, Func<(int X, int Y)> GetCursor);
+    Func<bool> IsCspActive, Func<int, bool> IsKeyDown, Func<bool> IsMouseButtonDown, Func<(int X, int Y)> GetCursor)
+{
+    // Shift, Ctrl, Alt, 왼쪽 Win, 오른쪽 Win
+    private static readonly int[] ModifierKeys = [0x10, 0x11, 0x12, 0x5B, 0x5C];
+
+    public bool IsModifierDown => ModifierKeys.Any(IsKeyDown);
+}
 
 /// <summary>
 /// 퀵슬롯 키를 누르고 있는 동안 원을 보이고, 떼면 커서 쪽 조각의 슬롯을 실행한다(ui-ux FR-037~040).
@@ -78,14 +99,12 @@ internal sealed class QuickSlotService
 
     private const string Source = "quickSlot";
 
-    // Shift, Ctrl, Alt, 왼쪽 Win, 오른쪽 Win
-    private static readonly int[] ModifierKeys = [0x10, 0x11, 0x12, 0x5B, 0x5C];
-
     private readonly SlotListViewModel _slots;
     private readonly PresetListViewModel _presets;
     private readonly HotkeyService _hotkeys;
     private readonly IQuickSlotView _view;
     private readonly QuickSlotProbes _probes;
+    private readonly ColorPickService _colors;
     private readonly Func<KeySequence, string, Task<SendResult>> _send;
     private readonly ILog _log;
     private readonly Func<TimeSpan> _now;
@@ -104,6 +123,9 @@ internal sealed class QuickSlotService
     /// <summary>누르고 있는 조각을 끌고 있는지.</summary>
     private bool _isDragging;
 
+    /// <summary>색 영역을 누르고 있는지.</summary>
+    private bool _isColoring;
+
     /// <summary>열어 둔 원에서 끌지 않고 눌렀다 뗀 조각과 뗀 시각.</summary>
     private (int Number, TimeSpan At)? _click;
 
@@ -118,12 +140,13 @@ internal sealed class QuickSlotService
         HotkeyService hotkeys,
         IQuickSlotView view,
         QuickSlotProbes probes,
+        ColorPickService colors,
         Func<KeySequence, string, Task<SendResult>> send,
         ILog log,
         Func<TimeSpan> now,
         Func<TimeSpan, Task> delay)
     {
-        (_slots, _presets) = (slots, presets);
+        (_slots, _presets, _colors) = (slots, presets, colors);
         (_hotkeys, _view, _probes, _send, _log, _now, _delay) = (hotkeys, view, probes, send, log, now, delay);
         hotkeys.RegistrationTried += ShowRegistration;
         hotkeys.Pressed += async id => await ReceiveAsync(id);
@@ -131,6 +154,8 @@ internal sealed class QuickSlotService
         view.Pressed += number => _press = IsOpen && number is { } piece ? (piece, _probes.GetCursor()) : null;
         view.Released += Release;
         view.PressLost += EndPress;
+        view.ColorPressed += () => _isColoring = IsOpen;
+        view.ColorPicked += async point => await PickColorAsync(point);
         view.SetMoved += step => SwitchSet(() => _presets.Move(step));
         view.SetPicked += name => SwitchSet(() => _presets.Apply(name));
         UpdateKey();
@@ -216,9 +241,9 @@ internal sealed class QuickSlotService
             }
 
             var releaseDelayMs = ToMs(_now() - lastDownAt);
-            if (_isDragging)
+            if (_isDragging || _isColoring)
             {
-                // 끄는 도중 키를 떼면 순서도 바꾸지 않고 실행하지도 않는다(FR-051)
+                // 끄는 도중 키를 떼면 순서도 바꾸지 않고 실행하지도 않으며, 고르던 색도 버린다(FR-051, FR-053)
                 _log.Write(Source, new { state = "cancel", releaseDelayMs });
                 return null;
             }
@@ -268,7 +293,7 @@ internal sealed class QuickSlotService
             var cursor = _probes.GetCursor();
             hasMoved |= Math.Max(Math.Abs(cursor.X - start.X), Math.Abs(cursor.Y - start.Y)) >= StartDistance;
             var isDragging = UpdateDrag(cursor);
-            picked = hasMoved && !isDragging && !_view.IsListOpen ? _circle.PieceAt(cursor) : null;
+            picked = hasMoved && !isDragging && !_isColoring && !_view.IsListOpen ? _circle.PieceAt(cursor) : null;
             _view.Highlight(isDragging ? PieceInside(cursor) : picked);
             await _delay(CheckInterval);
         }
@@ -302,7 +327,7 @@ internal sealed class QuickSlotService
             var cursor = _probes.GetCursor();
             var isButtonDown = _probes.IsMouseButtonDown();
             // 조각을 누른 것이 버튼 상태에 늦게 나타나도, 그 사이 밖으로 끈 것을 바깥 누름으로 보지 않는다
-            if (isButtonDown && !wasButtonDown && !_circle.Contains(cursor) && _press is null)
+            if (isButtonDown && !wasButtonDown && !_circle.Contains(cursor) && _press is null && !_isColoring)
             {
                 LogClose("outside");
                 return null;
@@ -317,7 +342,7 @@ internal sealed class QuickSlotService
             }
 
             UpdateDrag(cursor);
-            _view.Highlight(_view.IsListOpen ? null : PieceInside(cursor));
+            _view.Highlight(_view.IsListOpen || _isColoring ? null : PieceInside(cursor));
         }
     }
 
@@ -417,7 +442,48 @@ internal sealed class QuickSlotService
             _view.ShowDrag(null, default);
         }
 
-        (_press, _isDragging) = (null, false);
+        (_press, _isDragging, _isColoring) = (null, false, false);
+    }
+
+    /// <summary>뗀 자리의 색을 CSP의 그리기색으로 만든다. 원은 닫지 않는다(FR-050).</summary>
+    /// <param name="picked">null이면 CSP로 아무것도 보내지 않는다.</param>
+    private async Task PickColorAsync((int X, int Y)? picked)
+    {
+        // 색을 보내는 도중 원을 닫았다 다시 열면 다른 원이다
+        var circle = _circle;
+        bool IsSameOpen() => IsOpen && _closingKey is null && ReferenceEquals(circle, _circle);
+        if (!_isColoring)
+        {
+            return;
+        }
+
+        _isColoring = false;
+        if (picked is not { } point)
+        {
+            return;
+        }
+
+        try
+        {
+            _view.SetColorReady(false);
+            var problem = await _colors.PickAsync(point, IsSameOpen);
+            if (problem != "" && IsSameOpen())
+            {
+                _view.ShowColorProblem(problem);
+            }
+
+            // 앱이 보낸 클릭이 원 창에 올 때까지 색 영역이 누름을 받지 않게 한다
+            await _delay(ColorPickService.ClickDelay);
+        }
+        catch (Exception e)
+        {
+            // 한 번 실패했다고 앱이 꺼지면 안 된다
+            _log.WriteError(nameof(ColorPickService), e);
+        }
+        finally
+        {
+            _view.SetColorReady(true);
+        }
     }
 
     /// <summary>두 슬롯의 연결을 맞바꾸고 원의 조각도 바꾼다. 나머지 조각은 원을 연 때 그대로 둔다(FR-040, FR-051).</summary>
@@ -460,7 +526,7 @@ internal sealed class QuickSlotService
             return true;
         }
 
-        if (ModifierKeys.Any(_probes.IsKeyDown))
+        if (_probes.IsModifierDown)
         {
             LogSkip("수정키가 눌려 있음", slot);
             return true;

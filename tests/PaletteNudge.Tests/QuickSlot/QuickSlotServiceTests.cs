@@ -8,7 +8,7 @@ using PaletteNudge.Slots;
 
 namespace PaletteNudge.Tests.QuickSlot;
 
-/// <summary>원형 퀵슬롯을 열고 고르고 실행하는 흐름(ui-ux FR-037~040, FR-051, FR-053, FR-054, main-app D22).</summary>
+/// <summary>원형 퀵슬롯을 열고 고르고 실행하는 흐름(ui-ux FR-037~040, FR-050, FR-051, FR-053, FR-054, main-app D22).</summary>
 public sealed class QuickSlotServiceTests : IDisposable
 {
     private const int F5 = 0x74;
@@ -24,6 +24,8 @@ public sealed class QuickSlotServiceTests : IDisposable
     private readonly FakeView _view = new();
     private readonly HashSet<int> _down = [];
     private readonly List<(string Keys, string Source)> _sent = [];
+    private readonly List<((int X, int Y) Point, bool IsColorReady)> _clicks = [];
+    private (KeySequence? Keys, string Problem) _colorKeys = (new KeySequence("화면색 추출", ['K']), "");
     private bool _isCspActive = true;
     private bool _isMouseDown;
     private (int X, int Y) _cursor = (500, 500);
@@ -54,12 +56,28 @@ public sealed class QuickSlotServiceTests : IDisposable
             _slots,
             _ => true);
         _hotkeys = new HotkeyService((_, key) => key == _takenKey ? 1409 : null, _ => { });
+        var probes = new QuickSlotProbes(() => _isCspActive, _down.Contains, () => _isMouseDown, () => _cursor);
         _service = new QuickSlotService(
             _slots,
             _presets,
             _hotkeys,
             _view,
-            new QuickSlotProbes(() => _isCspActive, _down.Contains, () => _isMouseDown, () => _cursor),
+            probes,
+            new ColorPickService(
+                () => _colorKeys,
+                probes,
+                (keys, source) =>
+                {
+                    _sent.Add((keys.Name, source));
+                    return Task.FromResult(_result);
+                },
+                point =>
+                {
+                    _clicks.Add((point, _view.IsColorReady));
+                    return null;
+                },
+                _ => _tick.Task,
+                _log),
             (keys, source) =>
             {
                 _sent.Add((keys.Name, source));
@@ -737,6 +755,144 @@ public sealed class QuickSlotServiceTests : IDisposable
         Assert.True(_view.IsOpen);
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void 색을_떼면_표시를_지우고_단축키를_보낸_뒤_그_자리를_한_번_클릭하며_원은_남는다(bool stays)
+    {
+        _ = stays ? Stay() : Press();
+        _view.PressColor();
+        MoveTo(500, 350);
+        Assert.Null(_view.Highlighted);
+        Assert.Empty(_sent);
+
+        _view.PickColor(510, 520);
+        Assert.Equal([("화면색 추출", "quickSlotColor")], _sent);
+        Assert.Equal((false, 0), (_view.IsColorReady, _clicks.Count));
+        TickUntil(() => _clicks.Count > 0);
+        Assert.Equal([((510, 520), false)], _clicks);
+
+        // 앱이 보낸 클릭이 원 창에 와도 다시 고르지 않는다
+        _view.PickColor(510, 520);
+        TickUntil(() => _view.IsColorReady);
+        Tick();
+        Assert.True(_view.IsOpen);
+        Assert.Single(_clicks);
+        Assert.Single(_sent);
+        Assert.Contains("\"state\":\"color\"", ReadLog());
+    }
+
+    [Fact]
+    public void 색상만_바꾸고_떼면_아무것도_보내지_않고_원도_남는다()
+    {
+        _ = Stay();
+        _view.PressColor();
+        MoveTo(500, 350);
+        Assert.Null(_view.Highlighted);
+
+        _view.ReleaseHue();
+        Tick();
+        Assert.Equal((true, true, ""), (_view.IsOpen, _view.IsColorReady, _view.ColorProblem));
+        Assert.Equal(1, _view.Highlighted);
+        Assert.Empty(_sent);
+        Assert.Empty(_clicks);
+    }
+
+    [Fact]
+    public async Task 세트_줄_위에서_누르면_원이_남고_키를_떼도_조각을_실행하지_않는다()
+    {
+        var row = (500, 500 + 208);
+        _ = Stay();
+        _cursor = row;
+        _isMouseDown = true;
+        Tick();
+        Assert.True(_view.IsOpen);
+        Assert.Null(_view.Highlighted);
+        _isMouseDown = false;
+        Tick();
+        Assert.True(_view.IsOpen);
+
+        _hotkeys.OnMessage(QuickSlotService.HotkeyId);
+        Tick();
+        Assert.False(_view.IsOpen);
+        await Task.Yield();
+        Assert.Empty(_sent);
+    }
+
+    [Fact]
+    public void 단축키가_없으면_색을_보내지_않고_이유를_보인다()
+    {
+        _colorKeys = (null, "단축키 없음");
+        _ = Stay();
+        _view.PressColor();
+        _view.PickColor(510, 520);
+        Tick();
+
+        Assert.Contains("단축키 없음", _view.ColorProblem);
+        Assert.Empty(_sent);
+        Assert.Empty(_clicks);
+        Assert.True(_view.IsOpen);
+    }
+
+    [Theory]
+    [InlineData("held")]
+    [InlineData("again")]
+    [InlineData("inactive")]
+    public async Task 색을_고르는_도중_원이_닫히면_색을_보내지_않는다(string reason)
+    {
+        var press = reason == "held" ? Press() : Stay();
+        _view.PressColor();
+        MoveTo(500, 350);
+        _isCspActive = reason != "inactive";
+        if (reason == "again")
+        {
+            _hotkeys.OnMessage(QuickSlotService.HotkeyId);
+        }
+
+        if (reason == "held")
+        {
+            _ = Release(press);
+        }
+
+        Tick();
+        await press;
+        Assert.False(_view.IsOpen);
+
+        _view.PickColor(510, 520);
+        Tick();
+        Assert.Empty(_sent);
+        Assert.Empty(_clicks);
+    }
+
+    [Fact]
+    public async Task 단축키를_보낸_뒤_원이_닫히면_다시_열려도_클릭하지_않는다()
+    {
+        var press = Stay();
+        _view.PressColor();
+        _view.PickColor(510, 520);
+        _hotkeys.OnMessage(QuickSlotService.HotkeyId);
+        Tick();
+        await press;
+        _cursor = (500, 500);
+        _ = Stay();
+        TickUntil(() => _view.IsColorReady);
+
+        Assert.Empty(_clicks);
+        Assert.Contains("\"reason\":\"원이 닫힘\"", ReadLog());
+    }
+
+    [Fact]
+    public void 색_영역을_누른_채_밖으로_끌어도_원을_닫지_않는다()
+    {
+        _ = Stay();
+        _cursor = (900, 500);
+        _view.PressColor();
+        _isMouseDown = true;
+        Tick();
+
+        Assert.True(_view.IsOpen);
+    }
+
     [Fact]
     public void 원_안에서_눌러_밖으로_끌면_닫지_않는다()
     {
@@ -783,6 +939,16 @@ public sealed class QuickSlotServiceTests : IDisposable
         _tick = new TaskCompletionSource();
         tick.SetResult();
     }
+
+    /// <summary>기다린 뒤에 이어지는 일은 다른 스레드에서 조금 늦게 돌 수 있어, 끝날 때까지 간격을 지나게 한다.</summary>
+    private void TickUntil(Func<bool> isDone) => Assert.True(SpinWait.SpinUntil(
+        () =>
+        {
+            Tick();
+            Thread.Sleep(1);
+            return isDone();
+        },
+        TimeSpan.FromSeconds(5)));
 
     private Task Release(Task press)
     {
@@ -867,6 +1033,14 @@ public sealed class QuickSlotServiceTests : IDisposable
 
         public event Action? PressLost;
 
+        public event Action? ColorPressed;
+
+        public event Action<(int X, int Y)?>? ColorPicked;
+
+        public bool IsColorReady { get; private set; } = true;
+
+        public string ColorProblem { get; private set; } = "";
+
         public int? Dragged { get; private set; }
 
         public (int X, int Y) DragMoved { get; private set; }
@@ -913,6 +1087,16 @@ public sealed class QuickSlotServiceTests : IDisposable
         public void ShowDrag(int? number, (int X, int Y) moved) => (Dragged, DragMoved) = (number, moved);
 
         public void Highlight(int? number) => Highlighted = number;
+
+        public void SetColorReady(bool isReady) => IsColorReady = isReady;
+
+        public void ShowColorProblem(string text) => ColorProblem = text;
+
+        public void PressColor() => ColorPressed?.Invoke();
+
+        public void PickColor(int x, int y) => ColorPicked?.Invoke((x, y));
+
+        public void ReleaseHue() => ColorPicked?.Invoke(null);
 
         public void Hide() => IsOpen = false;
 
