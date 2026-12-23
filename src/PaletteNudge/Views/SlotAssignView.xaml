@@ -30,6 +30,7 @@
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
@@ -80,8 +81,13 @@
                 <TextBlock Text="{s:Ui slots.quickSlotGuide}" TextWrapping="Wrap" />
             </StackPanel>
         </DockPanel>
+        <views:PresetBar x:Name="SetBar"
+                         Grid.Row="2"
+                         Grid.ColumnSpan="2"
+                         Margin="0,0,0,4"
+                         DataContext="{Binding Presets}" />
         <!-- 칸 목록 -->
-        <DockPanel Grid.Row="2" Margin="0,0,12,0">
+        <DockPanel Grid.Row="3" Margin="0,0,12,0">
             <TextBlock Margin="0,0,0,8"
                        DockPanel.Dock="Top"
                        Style="{StaticResource HiddenWhenEmpty}"
@@ -131,7 +137,7 @@
             </ListBox>
         </DockPanel>
         <!-- 항목 목록 -->
-        <DockPanel Grid.Row="2" Grid.Column="1">
+        <DockPanel Grid.Row="3" Grid.Column="1">
             <DockPanel Margin="0,0,0,8" DockPanel.Dock="Top">
                 <TextBlock VerticalAlignment="Center" Text="{s:Ui items.search}" />
                 <TextBox x:Name="SearchBox"
@@ -203,7 +209,7 @@
             </ListBox>
         </DockPanel>
         <!-- 고른 칸의 세부 영역. 문구가 길어져도 위의 목록을 밀어내지 않게 스크롤한다 -->
-        <DockPanel Grid.Row="3" Grid.ColumnSpan="2" Margin="0,8,0,0">
+        <DockPanel Grid.Row="4" Grid.ColumnSpan="2" Margin="0,8,0,0">
             <TextBlock DockPanel.Dock="Top" Style="{StaticResource ProblemText}" Text="{Binding ProblemText}" />
             <TextBlock AutomationProperties.LiveSetting="Polite"
                        DockPanel.Dock="Top"

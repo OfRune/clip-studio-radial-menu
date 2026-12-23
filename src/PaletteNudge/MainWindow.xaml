@@ -26,9 +26,6 @@
                 <TabItem x:Name="SlotPage" Header="{s:Ui main.tab.slots}" Padding="12,6">
                     <views:SlotAssignView x:Name="SlotArea" />
                 </TabItem>
-                <TabItem Header="{s:Ui main.tab.preset}" Padding="12,6">
-                    <views:PresetView x:Name="PresetArea" />
-                </TabItem>
                 <TabItem Header="{s:Ui main.tab.overlay}" Padding="12,6">
                     <views:OverlaySettingsView x:Name="OverlayArea" />
                 </TabItem>

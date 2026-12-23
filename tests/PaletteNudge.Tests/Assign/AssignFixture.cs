@@ -3,6 +3,7 @@ using PaletteNudge.Assign;
 using PaletteNudge.Csp;
 using PaletteNudge.Features;
 using PaletteNudge.Logging;
+using PaletteNudge.Presets;
 using PaletteNudge.Settings;
 using PaletteNudge.Slots;
 using PaletteNudge.Tests.Tools;
@@ -32,7 +33,7 @@ internal sealed class AssignFixture : IDisposable
         Slots.UseFeatures(Db, Keys);
         var tools = new ToolListViewModel(_catalog);
         Items = new ItemListViewModel(Slots, tools, new FeatureListViewModel(Db, Keys));
-        Assign = new SlotAssignViewModel(Slots, Items);
+        Assign = new SlotAssignViewModel(Slots, Items, new PresetListViewModel([new PresetSettings { Name = "세트 1" }], "세트 1", Slots, _ => true));
     }
 
     public SlotListViewModel Slots { get; }

@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using PaletteNudge.Presets;
 using PaletteNudge.Slots;
 using PaletteNudge.Strings;
 
@@ -7,7 +8,7 @@ namespace PaletteNudge.Assign;
 /// <summary>
 /// 슬롯 할당 화면(ui-ux FR-042). 칸을 고르고 항목을 넣으면 그 칸에 연결하고 다음 칸을 고른다.
 /// </summary>
-internal sealed class SlotAssignViewModel(SlotListViewModel slots, ItemListViewModel items) : INotifyPropertyChanged
+internal sealed class SlotAssignViewModel(SlotListViewModel slots, ItemListViewModel items, PresetListViewModel presets) : INotifyPropertyChanged
 {
     private SlotRow _selectedSlot = slots.Slots[0];
 
@@ -16,6 +17,8 @@ internal sealed class SlotAssignViewModel(SlotListViewModel slots, ItemListViewM
     public SlotListViewModel Slots => slots;
 
     public ItemListViewModel Items => items;
+
+    public PresetListViewModel Presets => presets;
 
     /// <summary>항목을 연결할 칸. 세부 영역도 이 칸을 보인다.</summary>
     public SlotRow SelectedSlot

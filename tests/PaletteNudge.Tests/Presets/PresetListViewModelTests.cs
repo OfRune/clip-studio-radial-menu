@@ -92,7 +92,7 @@ public sealed class PresetListViewModelTests : IDisposable
 
         Assert.False(presets.CanAdd);
         Assert.Equal(count, presets.Saved.Count);
-        Assert.Equal("세트는 20개까지 만들 수 있습니다. 쓰지 않는 세트를 지워 주세요", presets.LimitText);
+        Assert.Equal("세트는 20개까지 만들 수 있습니다. 쓰지 않는 세트를 삭제해 주세요", presets.LimitText);
     }
 
     [Theory]
@@ -140,7 +140,7 @@ public sealed class PresetListViewModelTests : IDisposable
         _answer = true;
         presets.Delete();
 
-        Assert.Equal($"세트 \"{deleted}\"을(를) 지울까요? 이 세트의 슬롯 연결도 함께 사라집니다", _asked[^1]);
+        Assert.Equal($"세트 \"{deleted}\"을(를) 삭제할까요? 이 세트의 슬롯 연결도 함께 사라집니다", _asked[^1]);
         Assert.DoesNotContain(deleted, presets.Names);
         Assert.Equal((next, next, next), (presets.ActiveName, presets.Current?.Name, slots.Slots[0].Link?.FeatureId));
         Assert.All(presets.Saved, preset => Assert.Equal(preset.Name, preset.Slots[0].Link?.FeatureId));
@@ -156,7 +156,56 @@ public sealed class PresetListViewModelTests : IDisposable
         Assert.False(presets.CanDelete);
         Assert.Single(presets.Saved);
         Assert.Empty(_asked);
-        Assert.Equal("세트가 하나뿐이면 지울 수 없습니다", presets.LimitText);
+        Assert.Equal("세트가 하나뿐이면 삭제할 수 없습니다", presets.StatusText);
+    }
+
+    [Fact]
+    public void 이전과_다음은_만든_순서로_넘어가고_끝에서_이어지며_하나뿐이면_바뀌지_않는다()
+    {
+        var presets = Create(Slots(), "A", Set("A"), Set("B"), Set("C"));
+        var visited = new List<string>();
+        foreach (var step in new[] { 1, 1, 1, -1, -1 })
+        {
+            presets.Move(step);
+            visited.Add(presets.ActiveName);
+        }
+
+        Assert.Equal(["B", "C", "A", "C", "B"], visited);
+        Assert.True(presets.CanMove);
+
+        var single = Create(Slots(), "A", Set("A"));
+        var changed = 0;
+        single.Changed += (_, _) => changed++;
+        single.Move(1);
+        single.Move(-1);
+        Assert.Equal((false, "A", 0), (single.CanMove, single.ActiveName, changed));
+    }
+
+    [Fact]
+    public void 이름_입력칸은_쓸_수_없는_이름이면_남고_바꾸거나_취소하거나_세트를_바꾸면_닫힌다()
+    {
+        var presets = Create(Slots(), "A", Set("A"), Set("B"));
+
+        presets.StartRename();
+        presets.NameText = "B";
+        presets.Rename();
+        Assert.Equal((true, "B", "같은 이름의 세트가 있습니다: B"), (presets.IsRenaming, presets.NameText, presets.StatusText));
+        presets.CancelRename();
+        Assert.Equal((false, "A", ""), (presets.IsRenaming, presets.NameText, presets.StatusText));
+
+        presets.StartRename();
+        presets.Rename();
+        Assert.Equal((false, "A"), (presets.IsRenaming, presets.ActiveName));
+        presets.StartRename();
+        presets.NameText = "선화";
+        presets.Rename();
+        Assert.Equal((false, "선화"), (presets.IsRenaming, presets.ActiveName));
+
+        presets.StartRename();
+        presets.NameText = "적던 이름";
+        presets.Apply("B");
+        Assert.Equal((false, "B"), (presets.IsRenaming, presets.NameText));
+        Assert.Equal(["선화", "B"], presets.Names);
     }
 
     private static PresetSettings Set(string name, params SlotLinkSettings?[] links) =>
