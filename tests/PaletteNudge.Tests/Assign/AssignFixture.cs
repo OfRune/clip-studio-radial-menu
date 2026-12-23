@@ -56,6 +56,16 @@ internal sealed class AssignFixture : IDisposable
         Slots.UseTools(new KeySequenceBuilder(_catalog.Result, _catalog.MenuKeys));
     }
 
+    /// <summary>CSP에서 "마커" 그룹의 사인펜 뒤에 서브툴을 가져온 것처럼 파일을 바꾸고 다시 읽는다.</summary>
+    public void Import(byte id, string name)
+    {
+        var path = CspSettingsFolder.ToolFilePathIn(_root);
+        FakeToolFile.AddNode(path, id, name);
+        FakeToolFile.Execute(path, $"UPDATE Node SET NodeNextUuid = {FakeToolFile.Uuid(id)} WHERE NodeName = '사인펜'");
+        Task.Run(_catalog.ReloadAsync).GetAwaiter().GetResult();
+        Slots.UseTools(new KeySequenceBuilder(_catalog.Result, _catalog.MenuKeys));
+    }
+
     public ItemRow Row(string name) => Items.Rows.First(row => row.Name == name && (row.Tool?.SubToolUuid is not null || row.Feature is not null || row.IsHeader));
 
     private static string Prepare(string path)

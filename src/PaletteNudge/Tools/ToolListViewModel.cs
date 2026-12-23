@@ -21,6 +21,10 @@ internal sealed class ToolListViewModel : INotifyPropertyChanged
 
     public IReadOnlyList<ToolTreeItem> Tools { get; private set; } = [];
 
+    /// <summary>보이는 서브툴 중 앱을 켠 뒤에 CSP에 새로 생긴 것(ui-ux FR-042).</summary>
+    public IEnumerable<ToolTreeItem> NewSubTools =>
+        Tools.SelectMany(tool => tool.Children).SelectMany(group => group.Children).Where(item => _catalog.NewSubTools.Contains(item.SubToolUuid!));
+
     /// <summary>찾을 도구, 그룹, 서브툴 이름. 비우면 모두 보인다.</summary>
     public string SearchText
     {
