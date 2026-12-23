@@ -6,11 +6,11 @@ using PaletteNudge.Tools;
 
 namespace PaletteNudge.Assign;
 
-/// <summary>항목 목록의 한 줄. 도구, 그룹, 서브툴이거나 기능 묶음, 기능이다.</summary>
+/// <summary>항목 목록의 한 줄. 도구, 그룹, 서브툴, 기능이거나 이들을 묶는 줄(새로 추가됨, 기능 묶음)이다.</summary>
 /// <param name="Key">목록을 다시 만들어도 같은 줄을 찾는 값.</param>
 /// <param name="Level">들여쓰기 단계.</param>
-/// <param name="CanLink">지금 칸에 연결할 수 있는지. 기능 묶음 줄은 연결 대상이 아니지만 흐리게 보이지 않도록 true다.</param>
-/// <param name="IsHeader">아래 줄을 묶는 줄(도구, 그룹, 기능 묶음)인지.</param>
+/// <param name="CanLink">지금 칸에 연결할 수 있는지. 묶는 줄은 연결 대상이 아니지만 흐리게 보이지 않도록 true다.</param>
+/// <param name="IsHeader">아래 줄을 묶는 줄(도구, 그룹, 새로 추가됨, 기능 묶음)인지.</param>
 internal sealed record ItemRow(string Key, int Level, string Name, string Detail, bool CanLink, bool IsHeader = false)
 {
     public ToolTreeItem? Tool { get; init; }
@@ -22,7 +22,7 @@ internal sealed record ItemRow(string Key, int Level, string Name, string Detail
 
     public string FillName => Ui.Format("items.fillName", Name);
 
-    /// <summary>칸에 연결할 수 있는 종류의 줄인지. 기능 묶음 줄만 아니다.</summary>
+    /// <summary>칸에 연결할 수 있는 종류의 줄인지. 묶기만 하는 줄은 아니다.</summary>
     public bool IsItem => Tool is not null || Feature is not null;
 
     public double Indent => Level * 16;
@@ -104,7 +104,7 @@ internal sealed class ItemListViewModel : INotifyPropertyChanged
             return;
         }
 
-        var rows = ToolRows().Concat(FeatureRows()).ToList();
+        var rows = NewRows().Concat(ToolRows()).Concat(FeatureRows()).ToList();
         // 목록을 바꾸면 화면의 고른 줄이 풀리고, 바꾸는 도중에 다시 고르면 화면이 무시한다. 새 목록이 들어간 뒤에 고르게 한다
         _isReplacing = rows.Count != Rows.Count || !rows.Zip(Rows).All(pair => pair.First.LooksLike(pair.Second));
         if (_isReplacing)
@@ -118,6 +118,17 @@ internal sealed class ItemListViewModel : INotifyPropertyChanged
             _isReplacing = false;
             PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(SelectedRow)));
         }
+    }
+
+    /// <summary>"새로 추가됨" 묶음. 같은 서브툴이 원래 그룹에도 있으므로 줄을 찾는 값을 따로 둔다.</summary>
+    private IEnumerable<ItemRow> NewRows()
+    {
+        var items = _tools.NewSubTools.ToList();
+        return items.Count == 0
+            ? []
+            : items
+                .Select(item => new ItemRow($"new:{item.SubToolUuid}", 1, item.Name, item.Detail, _slots.CanLink(item)) { Tool = item })
+                .Prepend(new ItemRow("new", 0, Ui.Get("items.new"), "", CanLink: true, IsHeader: true));
     }
 
     private IEnumerable<ItemRow> ToolRows() => _tools.Tools.SelectMany(tool => RowsOf(tool, 0));

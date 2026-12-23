@@ -90,6 +90,7 @@ info.version,PaletteNudge 버전 {0}
 items.fill,그룹째 넣기
 items.fillName,{0} 그룹째 넣기
 items.listName,연결할 항목 목록
+items.new,새로 추가됨
 items.noMatch,찾는 항목이 없습니다
 items.search,검색
 items.searchName,"서브툴, 도구, 그룹, 기능, 매크로 검색"

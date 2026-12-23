@@ -56,5 +56,29 @@ public sealed class ItemListViewModelTests : IDisposable
         Assert.False(_screen.Row("사인펜").CanLink);
     }
 
+    [Fact]
+    public void 앱을_켠_뒤에_가져온_서브툴을_맨_위에_묶어_보이고_연결하거나_다시_읽어도_원래_그룹과_함께_남는다()
+    {
+        _screen.ReadTools();
+        Assert.DoesNotContain("새로 추가됨", Names());
+
+        _screen.Import(20, "새 붓");
+        Assert.Equal(["새로 추가됨", "새 붓", "펜"], Names().Take(3));
+        Assert.Equal(2, Names().Count(name => name == "새 붓"));
+        Assert.Equal(_screen.Items.Rows.Count, _screen.Items.Rows.Select(row => row.Key).Distinct().Count());
+
+        _screen.Assign.Assign(_screen.Items.Rows[0]);
+        Assert.Null(_screen.Slots.Slots[0].Link);
+        _screen.Assign.Assign(_screen.Items.Rows[1]);
+        Assert.Equal("새 붓", _screen.Slots.Slots[0].ListName);
+        _screen.Import(21, "새 연필");
+        Assert.Equal(["새로 추가됨", "새 연필"], Names().Take(2));
+
+        _screen.Items.SearchText = "G펜";
+        Assert.DoesNotContain("새로 추가됨", Names());
+        _screen.Items.SearchText = "연필";
+        Assert.Equal(["새로 추가됨", "새 연필", "펜", "마커", "새 연필"], Names());
+    }
+
     private string[] Names() => [.. _screen.Items.Rows.Select(row => row.Name)];
 }

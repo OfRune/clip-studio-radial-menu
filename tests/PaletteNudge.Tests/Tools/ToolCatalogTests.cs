@@ -87,6 +87,30 @@ public sealed class ToolCatalogTests : IDisposable
     }
 
     [Fact]
+    public async Task 처음_읽기에_실패했으면_처음_성공한_때를_기준으로_새_서브툴을_찾고_다시_실패해도_남긴다()
+    {
+        var saved = File.ReadAllBytes(FilePath);
+        File.WriteAllText(FilePath, "깨진 파일");
+        await _catalog.UseFolderAsync(Folder);
+        Assert.True(_catalog.HasFailed);
+
+        File.WriteAllBytes(FilePath, saved);
+        await _catalog.ReloadAsync();
+        Assert.Empty(_catalog.NewSubTools);
+
+        FakeToolFile.AddNode(FilePath, 20, "새 붓");
+        FakeToolFile.Execute(FilePath, $"UPDATE Node SET NodeNextUuid = {FakeToolFile.Uuid(20)} WHERE NodeName = '사인펜'");
+        await _catalog.ReloadAsync();
+        Assert.Equal("새 붓", Assert.Single(_view.NewSubTools).Name);
+
+        File.WriteAllText(FilePath, "깨진 파일");
+        await _catalog.ReloadAsync();
+        Assert.Single(_catalog.NewSubTools);
+        await _catalog.UseFolderAsync(null);
+        Assert.Empty(_catalog.NewSubTools);
+    }
+
+    [Fact]
     public async Task 사용자가_요청하면_바뀌지_않았어도_다시_읽는다()
     {
         await _catalog.UseFolderAsync(Folder);

@@ -12,6 +12,10 @@ internal sealed class ToolCatalog(ILog log)
     private (DateTime?, DateTime?) _fileTimes;
     private int _lastRequest;
 
+    /// <summary>이 폴더에서 처음 읽은 서브툴의 고유 ID. 아직 읽지 못했으면 null.</summary>
+    private HashSet<string>? _firstSubTools;
+    private readonly HashSet<string> _newSubTools = [];
+
     /// <summary>목록이나 상태가 바뀌었다.</summary>
     public event EventHandler? Changed;
 
@@ -19,6 +23,9 @@ internal sealed class ToolCatalog(ILog log)
     public ToolReadResult Result { get; private set; } = ToolReadResult.Empty;
 
     public IReadOnlyList<Tool> Tools => Result.Tools;
+
+    /// <summary>처음 읽은 뒤에 CSP에 새로 생긴 서브툴의 고유 ID. 앱이 끝나거나 폴더를 바꿀 때까지 남는다(ui-ux FR-042).</summary>
+    public IReadOnlySet<string> NewSubTools => _newSubTools;
 
     /// <summary>메뉴 명령과 자동 동작이 수정키 없이 쓰는 키의 이름. 읽지 못했으면 null.</summary>
     public IReadOnlySet<string>? MenuKeys { get; private set; }
@@ -48,6 +55,8 @@ internal sealed class ToolCatalog(ILog log)
 
         _folder = folder;
         Result = ToolReadResult.Empty;
+        _firstSubTools = null;
+        _newSubTools.Clear();
         MenuKeys = null;
         MenuCommands = null;
         MenuShortcuts = null;
@@ -122,6 +131,7 @@ internal sealed class ToolCatalog(ILog log)
         if (result is not null)
         {
             Result = result;
+            FindNewSubTools(result);
             var menuCommands = menuShortcuts is null ? null : MenuShortcutReader.CommandsOf(menuShortcuts);
             MenuKeys = menuCommands?.Keys.ToHashSet(StringComparer.OrdinalIgnoreCase);
             MenuCommands = menuCommands;
@@ -130,6 +140,19 @@ internal sealed class ToolCatalog(ILog log)
         }
 
         Changed?.Invoke(this, EventArgs.Empty);
+    }
+
+    private void FindNewSubTools(ToolReadResult result)
+    {
+        var uuids = result.Tools.SelectMany(tool => tool.Groups).SelectMany(group => group.SubTools).Select(subTool => subTool.Uuid);
+        if (_firstSubTools is null)
+        {
+            _firstSubTools = [.. uuids];
+        }
+        else
+        {
+            _newSubTools.UnionWith(uuids.Where(uuid => !_firstSubTools.Contains(uuid)));
+        }
     }
 
     private void LogRead(ToolReadResult? result, Exception? error, TimeSpan elapsed)

@@ -98,7 +98,7 @@ internal sealed class SlotAssignViewModel : INotifyPropertyChanged
         }
         else
         {
-            // 기능 묶음 줄은 연결할 것이 없다
+            // "새로 추가됨"이나 기능 묶음 줄은 연결할 것이 없다
             return;
         }
 
