@@ -36,6 +36,16 @@
                         <Ellipse Stroke="Black" StrokeThickness="0.6" />
                         <Ellipse Margin="0.5" Stroke="White" StrokeThickness="1" />
                     </Grid>
+                    <Grid x:Name="Bubble"
+                          Width="50"
+                          Height="50"
+                          Visibility="Hidden">
+                        <Ellipse Stroke="Black" StrokeThickness="1" />
+                        <Ellipse x:Name="BubbleColor"
+                                 Margin="1"
+                                 Stroke="White"
+                                 StrokeThickness="2" />
+                    </Grid>
                 </Canvas>
             </Grid>
         </Border>

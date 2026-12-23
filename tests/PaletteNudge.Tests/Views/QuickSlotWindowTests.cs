@@ -248,13 +248,13 @@ public class QuickSlotWindowTests
     }
 
     [Fact]
-    public void 고리는_커서가_벗어나도_가운데에서_이은_방향의_색상을_고르고_사각형의_표시는_그대로_둔다()
+    public void 고리는_커서가_벗어나도_가운데에서_이은_방향의_색상을_고르고_떼면_제자리에_있는_사각형의_표시_자리를_알린다()
     {
         RunOnStaThread(() =>
         {
             var window = Open(setCount: 1);
             var colors = window.Colors;
-            var picked = new List<(int X, int Y)?>();
+            var picked = new List<(int X, int Y)>();
             ((IQuickSlotView)window).ColorPicked += picked.Add;
             Pick(colors, colors.Shade, new Point(73, 1));
             picked.Clear();
@@ -271,7 +271,44 @@ public class QuickSlotWindowTests
 
             Assert.Equal((73.0, 1.0), (Canvas.GetLeft(colors.ShadeMark) + colors.ShadeMark.Width / 2, Canvas.GetTop(colors.ShadeMark) + colors.ShadeMark.Height / 2));
             colors.Release();
-            Assert.Equal([null], picked);
+            var at = colors.Shade.PointToScreen(new Point(73, 1));
+            Assert.Equal([((int)at.X, (int)at.Y)], picked);
+            window.Close();
+        });
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void 누르고_있는_동안에만_고르는_색을_표시_위쪽에_크게_보이고_떼기를_알리기_전에_지운다(bool isRing)
+    {
+        RunOnStaThread(() =>
+        {
+            var window = Open(setCount: 1);
+            var colors = window.Colors;
+            Pick(colors, colors.Shade, new Point(50, 20));
+            Assert.Equal(Visibility.Hidden, colors.Bubble.Visibility);
+            var atPick = new List<Visibility>();
+            ((IQuickSlotView)window).ColorPicked += _ => atPick.Add(colors.Bubble.Visibility);
+
+            colors.Press(isRing ? colors.Hue : colors.Shade, isRing ? ColorPalette.RingPointAt(100) : new Point(60, 10));
+            var before = colors.SelectedColor;
+            colors.Move(isRing ? ColorPalette.RingPointAt(200) : new Point(10, 500));
+            Assert.NotEqual(before, colors.SelectedColor);
+            Assert.Equal((Visibility.Visible, colors.SelectedColor), (colors.Bubble.Visibility, ((SolidColorBrush)colors.BubbleColor.Fill).Color));
+            window.UpdateLayout();
+            var mark = colors.ShadeMark.TranslatePoint(new Point(4.5, 4.5), colors);
+            Assert.Equal(new Vector(0, 40), mark - colors.Bubble.TranslatePoint(new Point(25, 25), colors));
+            var under = (DependencyObject)window.InputHitTest(colors.Bubble.TranslatePoint(new Point(25, 25), window));
+            Assert.False(under is not null && colors.Bubble.IsAncestorOf(under));
+
+            colors.Release();
+            Assert.Equal([Visibility.Hidden], atPick);
+
+            // 떼기 전에 누름이 끊겨도 지운다
+            colors.Press(colors.Shade, new Point(10, 10));
+            colors.RaiseEvent(new MouseEventArgs(Mouse.PrimaryDevice, 0) { RoutedEvent = Mouse.LostMouseCaptureEvent });
+            Assert.Equal((Visibility.Hidden, 1), (colors.Bubble.Visibility, atPick.Count));
             window.Close();
         });
     }
