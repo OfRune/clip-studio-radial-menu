@@ -64,7 +64,7 @@ public partial class QuickSlotWindow : Window, IQuickSlotView
     public event Action? ColorPressed;
 
     /// <inheritdoc />
-    public event Action<(int X, int Y)?>? ColorPicked;
+    public event Action<(int X, int Y)>? ColorPicked;
 
     private nint Handle => new WindowInteropHelper(this).EnsureHandle();
 

@@ -783,22 +783,6 @@ public sealed class QuickSlotServiceTests : IDisposable
     }
 
     [Fact]
-    public void 색상만_바꾸고_떼면_아무것도_보내지_않고_원도_남는다()
-    {
-        _ = Stay();
-        _view.PressColor();
-        MoveTo(500, 350);
-        Assert.Null(_view.Highlighted);
-
-        _view.ReleaseHue();
-        Tick();
-        Assert.Equal((true, true, ""), (_view.IsOpen, _view.IsColorReady, _view.ColorProblem));
-        Assert.Equal(1, _view.Highlighted);
-        Assert.Empty(_sent);
-        Assert.Empty(_clicks);
-    }
-
-    [Fact]
     public async Task 세트_줄_위에서_누르면_원이_남고_키를_떼도_조각을_실행하지_않는다()
     {
         var row = (500, 500 + 208);
@@ -1035,7 +1019,7 @@ public sealed class QuickSlotServiceTests : IDisposable
 
         public event Action? ColorPressed;
 
-        public event Action<(int X, int Y)?>? ColorPicked;
+        public event Action<(int X, int Y)>? ColorPicked;
 
         public bool IsColorReady { get; private set; } = true;
 
@@ -1095,8 +1079,6 @@ public sealed class QuickSlotServiceTests : IDisposable
         public void PressColor() => ColorPressed?.Invoke();
 
         public void PickColor(int x, int y) => ColorPicked?.Invoke((x, y));
-
-        public void ReleaseHue() => ColorPicked?.Invoke(null);
 
         public void Hide() => IsOpen = false;
 
