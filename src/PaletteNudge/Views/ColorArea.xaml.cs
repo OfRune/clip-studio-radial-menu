@@ -7,40 +7,48 @@ using PaletteNudge.QuickSlot;
 namespace PaletteNudge.Views;
 
 /// <summary>
-/// 원 가운데의 색 영역(ui-ux FR-050). 누른 채 끄는 동안에는 미리보기만 바꾸고, 떼면 그 자리를 알린다.
+/// 원 가운데의 색 영역(ui-ux FR-050). 고리는 사각형의 색상만 바꾸고, 사각형에서 떼면 그 자리를 알린다.
+/// 지금 고른 색은 사각형 위의 표시 안으로 보인다.
 /// </summary>
 public partial class ColorArea : UserControl
 {
-    private Color _hue = ColorPalette.HueStops[0];
+    private Color _hue;
 
-    /// <summary>누르고 있는 부분(사각형이나 막대). 누르고 있지 않으면 null.</summary>
+    /// <summary>누르고 있는 부분(사각형이나 고리). 누르고 있지 않으면 null.</summary>
     private Grid? _pressed;
+
+    /// <summary>사각형에서 고른 자리.</summary>
     private Point _at;
     private bool _isReady = true;
 
     public ColorArea()
     {
         InitializeComponent();
-        ShadeWhite.Fill = Gradient(new Point(ColorPalette.Edge, 0), new Point(ColorPalette.Width - ColorPalette.Edge, 0), [Colors.White, Color.FromArgb(0, 255, 255, 255)]);
-        ShadeBlack.Fill = Gradient(new Point(0, ColorPalette.Edge), new Point(0, ColorPalette.Height - ColorPalette.Edge), [Color.FromArgb(0, 0, 0, 0), Colors.Black]);
-        HueBar.Fill = Gradient(new Point(0, ColorPalette.Edge), new Point(0, ColorPalette.Height - ColorPalette.Edge), ColorPalette.HueStops);
-        ShowHue(ColorPalette.Edge);
-        ShowShade(new Point(ColorPalette.Width - ColorPalette.Edge, ColorPalette.Edge));
+        const double end = ColorPalette.Side - ColorPalette.Edge;
+        ShadeWhite.Fill = Gradient(new Point(ColorPalette.Edge, 0), new Point(end, 0), Colors.White, Color.FromArgb(0, 255, 255, 255));
+        ShadeBlack.Fill = Gradient(new Point(0, ColorPalette.Edge), new Point(0, end), Color.FromArgb(0, 0, 0, 0), Colors.Black);
+        HueRing.Fill = new ImageBrush(ColorPalette.DrawHues());
+        // 테두리가 색을 덮지 않게 그 폭의 절반만큼 바깥에 그린다
+        HueRing.Data = Ring(ColorPalette.RingInner - 0.5, ColorPalette.RingOuter + 0.5);
+        HueGrab.Data = Ring(ColorPalette.GrabInner, ColorPalette.GrabOuter);
+        ShowHue(0);
+        ShowShade(new Point(end, ColorPalette.Edge));
     }
 
     /// <summary>눌러서 고르기 시작했다.</summary>
     public event Action? Pressed;
 
-    /// <summary>뗐다. 값은 고른 색이 있는 화면 좌표(물리 픽셀)다.</summary>
-    internal event Action<(int X, int Y)>? Picked;
+    /// <summary>뗐다. 값은 사각형에서 고른 색이 있는 화면 좌표(물리 픽셀)이고, 고리에서 뗐으면 null이다.</summary>
+    internal event Action<(int X, int Y)?>? Picked;
 
-    internal Color PreviewColor => ((SolidColorBrush)Preview.Background).Color;
+    /// <summary>사각형의 표시가 있는 자리의 색.</summary>
+    internal Color SelectedColor => ColorPalette.ColorAt(_hue, _at);
 
-    /// <summary>위치 표시를 보이고 누름을 받을지.</summary>
+    /// <summary>사각형의 표시를 보이고 누름을 받을지.</summary>
     internal void SetReady(bool isReady)
     {
         _isReady = isReady;
-        ShadeMarks.Visibility = HueMarks.Visibility = isReady ? Visibility.Visible : Visibility.Hidden;
+        ShadeMark.Visibility = isReady ? Visibility.Visible : Visibility.Hidden;
     }
 
     internal void Press(Grid part, Point at)
@@ -59,19 +67,13 @@ public partial class ColorArea : UserControl
 
     internal void Move(Point at)
     {
-        if (_pressed is null)
-        {
-            return;
-        }
-
-        _at = ColorPalette.Clamp(at, _pressed.Width);
         if (_pressed == Hue)
         {
-            ShowHue(_at.Y);
+            ShowHue(ColorPalette.DegreesAt(at));
         }
-        else
+        else if (_pressed == Shade)
         {
-            ShowShade(_at);
+            ShowShade(ColorPalette.Clamp(at));
         }
     }
 
@@ -80,8 +82,8 @@ public partial class ColorArea : UserControl
         if (_pressed is { } part)
         {
             _pressed = null;
-            var point = part.PointToScreen(_at);
-            Picked?.Invoke(((int)Math.Floor(point.X), (int)Math.Floor(point.Y)));
+            var point = Shade.PointToScreen(_at);
+            Picked?.Invoke(part == Shade ? ((int)Math.Floor(point.X), (int)Math.Floor(point.Y)) : null);
         }
 
         ReleaseMouseCapture();
@@ -115,12 +117,25 @@ public partial class ColorArea : UserControl
         _pressed = null;
     }
 
-    private static LinearGradientBrush Gradient(Point start, Point end, IReadOnlyList<Color> colors)
+    private static LinearGradientBrush Gradient(Point start, Point end, Color from, Color to)
     {
-        var stops = colors.Select((color, index) => new GradientStop(color, (double)index / (colors.Count - 1)));
-        var brush = new LinearGradientBrush(new GradientStopCollection(stops), start, end) { MappingMode = BrushMappingMode.Absolute };
+        var brush = new LinearGradientBrush(from, to, start, end) { MappingMode = BrushMappingMode.Absolute };
         brush.Freeze();
         return brush;
+    }
+
+    private static CombinedGeometry Ring(double inner, double outer)
+    {
+        var center = new Point(ColorPalette.Center, ColorPalette.Center);
+        var ring = new CombinedGeometry(GeometryCombineMode.Exclude, new EllipseGeometry(center, outer, outer), new EllipseGeometry(center, inner, inner));
+        ring.Freeze();
+        return ring;
+    }
+
+    private static void MoveMark(Grid mark, Point at)
+    {
+        Canvas.SetLeft(mark, at.X - mark.Width / 2);
+        Canvas.SetTop(mark, at.Y - mark.Height / 2);
     }
 
     private void OnShadePressed(object sender, MouseButtonEventArgs e) => OnPressed(Shade, e);
@@ -134,21 +149,17 @@ public partial class ColorArea : UserControl
         Press(part, e.GetPosition(part));
     }
 
-    /// <summary>막대에서 고른 색상을 사각형에 반영하고 미리 보인다.</summary>
-    private void ShowHue(double y)
+    /// <summary>사각형의 색상을 바꾼다. 사각형의 표시는 그 자리에 둔다.</summary>
+    private void ShowHue(double degrees)
     {
-        _hue = ColorPalette.HueAt(y);
+        _hue = ColorPalette.HueAt(degrees);
         ShadeHue.Fill = new SolidColorBrush(_hue);
-        Canvas.SetTop(HueMark, y - HueMark.Height / 2);
-        ShowPreview(_hue);
+        MoveMark(HueMark, ColorPalette.RingPointAt(degrees));
     }
 
     private void ShowShade(Point at)
     {
-        Canvas.SetLeft(ShadeMark, at.X - ShadeMark.Width / 2);
-        Canvas.SetTop(ShadeMark, at.Y - ShadeMark.Height / 2);
-        ShowPreview(ColorPalette.ColorAt(_hue, at));
+        _at = at;
+        MoveMark(ShadeMark, at);
     }
-
-    private void ShowPreview(Color color) => Preview.Background = new SolidColorBrush(color);
 }

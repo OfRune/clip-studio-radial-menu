@@ -8,7 +8,7 @@ namespace PaletteNudge.QuickSlot;
 /// <summary>원을 그리는 창. 시험에서는 흉내 낸다.</summary>
 internal interface IQuickSlotView
 {
-    /// <summary>원 위에서 펜이나 마우스 왼쪽 버튼을 눌렀다. 값은 조각 번호이고 가운데면 null.</summary>
+    /// <summary>원 위에서 펜이나 마우스 왼쪽 버튼을 눌렀다. 값은 조각 번호이고 가운데나 세트 줄이면 null.</summary>
     event Action<int?>? Pressed;
 
     /// <summary>원 위에서 누른 것을 뗐다. 원 밖에서 떼도 알린다.</summary>
@@ -20,8 +20,8 @@ internal interface IQuickSlotView
     /// <summary>색 영역을 눌러 색을 고르기 시작했다(FR-050).</summary>
     event Action? ColorPressed;
 
-    /// <summary>색 영역에서 뗐다. 값은 고른 색이 있는 화면 좌표(물리 픽셀)다.</summary>
-    event Action<(int X, int Y)>? ColorPicked;
+    /// <summary>색 영역에서 뗐다. 값은 고른 색이 있는 화면 좌표(물리 픽셀)이고, 색상만 바꿨으면 null이다.</summary>
+    event Action<(int X, int Y)?>? ColorPicked;
 
     /// <summary>휠이나 버튼으로 세트를 넘겼다. 다음 세트는 1, 이전 세트는 -1이다(FR-054).</summary>
     event Action<int>? SetMoved;
@@ -446,7 +446,8 @@ internal sealed class QuickSlotService
     }
 
     /// <summary>뗀 자리의 색을 CSP의 그리기색으로 만든다. 원은 닫지 않는다(FR-050).</summary>
-    private async Task PickColorAsync((int X, int Y) point)
+    /// <param name="picked">null이면 CSP로 아무것도 보내지 않는다.</param>
+    private async Task PickColorAsync((int X, int Y)? picked)
     {
         // 색을 보내는 도중 원을 닫았다 다시 열면 다른 원이다
         var circle = _circle;
@@ -457,6 +458,11 @@ internal sealed class QuickSlotService
         }
 
         _isColoring = false;
+        if (picked is not { } point)
+        {
+            return;
+        }
+
         try
         {
             _view.SetColorReady(false);

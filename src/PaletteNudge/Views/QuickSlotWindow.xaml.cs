@@ -15,9 +15,6 @@ public partial class QuickSlotWindow : Window, IQuickSlotView
     // Windows가 최소화한 창을 두는 좌표. 어느 모니터에도 걸리지 않는다
     private const int OffScreen = -32000;
 
-    /// <summary>세트 목록 한 줄의 높이.</summary>
-    public const double SetRowHeight = 28;
-
     private readonly QuickSlotViewModel _content = new();
     private bool _isClosed;
 
@@ -67,7 +64,7 @@ public partial class QuickSlotWindow : Window, IQuickSlotView
     public event Action? ColorPressed;
 
     /// <inheritdoc />
-    public event Action<(int X, int Y)>? ColorPicked;
+    public event Action<(int X, int Y)?>? ColorPicked;
 
     private nint Handle => new WindowInteropHelper(this).EnsureHandle();
 
@@ -98,9 +95,9 @@ public partial class QuickSlotWindow : Window, IQuickSlotView
         Show();
         // 그리기까지 마치고 돌아가서, 원이 보일 때까지 걸린 시간을 잴 수 있게 한다
         Dispatcher.Invoke(() => { }, DispatcherPriority.Loaded);
-        var (x, y, width, height) = NativeMethods.GetWindowBounds(Handle);
+        var (x, y, width, _) = NativeMethods.GetWindowBounds(Handle);
         var scale = width / QuickSlotLayout.Size;
-        return new QuickSlotCircle(x + width / 2.0, y + height / 2.0, QuickSlotLayout.InnerRadius * scale, QuickSlotLayout.OuterRadius * scale);
+        return new QuickSlotCircle(x + width / 2.0, y + width / 2.0, QuickSlotLayout.InnerRadius * scale, QuickSlotLayout.OuterRadius * scale);
     }
 
     void IQuickSlotView.Show(IReadOnlyList<QuickSlotTarget> targets, QuickSlotSets sets) => _content.Show(targets, sets);
@@ -131,7 +128,7 @@ public partial class QuickSlotWindow : Window, IQuickSlotView
         e.Handled = true;
         if (IsListOpen)
         {
-            SetList.ScrollToVerticalOffset(SetList.VerticalOffset - SetRowHeight * e.Delta / Mouse.MouseWheelDeltaForOneLine);
+            SetList.ScrollToVerticalOffset(SetList.VerticalOffset - QuickSlotLayout.SetRowHeight * e.Delta / Mouse.MouseWheelDeltaForOneLine);
             return;
         }
 
@@ -165,7 +162,7 @@ public partial class QuickSlotWindow : Window, IQuickSlotView
         _content.SetListOpen(true);
         // 목록이 길어도 지금 세트가 보이게 한다
         SetList.UpdateLayout();
-        SetList.ScrollToVerticalOffset(SetRowHeight * _content.Sets.TakeWhile(row => !row.IsActive).Count());
+        SetList.ScrollToVerticalOffset(QuickSlotLayout.SetRowHeight * _content.Sets.TakeWhile(row => !row.IsActive).Count());
     }
 
     private void OnSetClick(object sender, RoutedEventArgs e)

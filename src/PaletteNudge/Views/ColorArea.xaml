@@ -3,46 +3,41 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:s="clr-namespace:PaletteNudge.Strings"
              xmlns:q="clr-namespace:PaletteNudge.QuickSlot"
+             Width="{x:Static q:ColorPalette.Size}"
+             Height="{x:Static q:ColorPalette.Size}"
              AutomationProperties.Name="{s:Ui quickSlot.colorArea}"
              Focusable="False">
-    <!-- CSP가 화면의 색을 그대로 가져가므로 사각형과 막대는 완전히 불투명해야 한다 -->
-    <StackPanel Orientation="Horizontal">
-        <Border x:Name="Preview"
-                Width="20"
-                Height="20"
-                Margin="0,0,6,0"
+    <Grid>
+        <Grid x:Name="Hue" MouseLeftButtonDown="OnHuePressed">
+            <!-- 고리 안팎의 빈 곳을 눌러도 고리를 잡게 한다 -->
+            <Path x:Name="HueGrab" Fill="Transparent" />
+            <Path x:Name="HueRing" Stroke="Black" StrokeThickness="1" />
+            <Canvas IsHitTestVisible="False">
+                <Grid x:Name="HueMark" Width="8" Height="8">
+                    <Ellipse Stroke="Black" StrokeThickness="0.6" />
+                    <Ellipse Margin="0.5" Stroke="White" StrokeThickness="1" />
+                </Grid>
+            </Canvas>
+        </Grid>
+        <!-- CSP가 화면의 색을 그대로 가져가므로 사각형은 완전히 불투명해야 한다 -->
+        <Border HorizontalAlignment="Center"
                 VerticalAlignment="Center"
-                BorderBrush="#9A9A9A"
-                BorderThickness="1"
-                CornerRadius="10" />
-        <Grid x:Name="Shade"
-              Width="{x:Static q:ColorPalette.Width}"
-              Height="{x:Static q:ColorPalette.Height}"
-              MouseLeftButtonDown="OnShadePressed">
-            <Rectangle x:Name="ShadeHue" />
-            <Rectangle x:Name="ShadeWhite" />
-            <Rectangle x:Name="ShadeBlack" />
-            <Canvas x:Name="ShadeMarks" ClipToBounds="True" IsHitTestVisible="False">
-                <Ellipse x:Name="ShadeMark"
-                         Width="10"
-                         Height="10"
-                         Stroke="White"
-                         StrokeThickness="2" />
-            </Canvas>
-        </Grid>
-        <Grid x:Name="Hue"
-              Width="{x:Static q:ColorPalette.HueWidth}"
-              Height="{x:Static q:ColorPalette.Height}"
-              Margin="4,0,0,0"
-              MouseLeftButtonDown="OnHuePressed">
-            <Rectangle x:Name="HueBar" />
-            <Canvas x:Name="HueMarks" ClipToBounds="True" IsHitTestVisible="False">
-                <Rectangle x:Name="HueMark"
-                           Width="{x:Static q:ColorPalette.HueWidth}"
-                           Height="4"
-                           Stroke="White"
-                           StrokeThickness="1" />
-            </Canvas>
-        </Grid>
-    </StackPanel>
+                BorderBrush="Black"
+                BorderThickness="1">
+            <Grid x:Name="Shade"
+                  Width="{x:Static q:ColorPalette.Side}"
+                  Height="{x:Static q:ColorPalette.Side}"
+                  MouseLeftButtonDown="OnShadePressed">
+                <Rectangle x:Name="ShadeHue" />
+                <Rectangle x:Name="ShadeWhite" />
+                <Rectangle x:Name="ShadeBlack" />
+                <Canvas IsHitTestVisible="False">
+                    <Grid x:Name="ShadeMark" Width="9" Height="9">
+                        <Ellipse Stroke="Black" StrokeThickness="0.6" />
+                        <Ellipse Margin="0.5" Stroke="White" StrokeThickness="1" />
+                    </Grid>
+                </Canvas>
+            </Grid>
+        </Border>
+    </Grid>
 </UserControl>
