@@ -21,12 +21,7 @@ public partial class OverlayWindow : Window
         InitializeComponent();
         _overlay = overlay;
         DataContext = overlay;
-        SourceInitialized += (_, _) =>
-        {
-            var source = (HwndSource)PresentationSource.FromVisual(this);
-            NativeMethods.MakeNoActivate(source.Handle);
-            source.AddHook(KeepInactive);
-        };
+        InactiveWindow.Attach(this);
         // 크기가 정해진 뒤에야 가운데에 둘 수 있다. 아이콘 크기를 바꿔도 다시 맞춘다
         SizeChanged += (_, _) => Place();
     }
@@ -59,18 +54,6 @@ public partial class OverlayWindow : Window
 
         var (x, y) = OverlayPlacement.Place(NativeMethods.GetMonitors(), _overlay.Settings.Position, width, height);
         NativeMethods.MoveWindow(Handle, x, y);
-    }
-
-    // 창을 눌러도 활성 창이 바뀌지 않게 한다. 바뀌면 CSP가 활성 창이 아니게 되어 슬롯 키 등록이 풀린다(FR-005)
-    private static nint KeepInactive(nint window, int message, nint wParam, nint lParam, ref bool handled)
-    {
-        if (message == NativeMethods.MouseActivateMessage)
-        {
-            handled = true;
-            return NativeMethods.NoActivate;
-        }
-
-        return 0;
     }
 
     private void OnMouseEnter(object sender, MouseEventArgs e) => TitleBar.Visibility = Visibility.Visible;

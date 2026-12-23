@@ -50,7 +50,7 @@
                     DockPanel.Dock="Right" />
             <TextBlock VerticalAlignment="Center" Style="{StaticResource ProblemText}" Text="{Binding Slots.CspNoticeText}" />
         </DockPanel>
-        <!-- 퀵슬롯 키(ui-ux FR-036). 원형 퀵슬롯을 만들 때까지는 키만 정해 둘 수 있다고 알린다 -->
+        <!-- 퀵슬롯 키(ui-ux FR-036) -->
         <DockPanel Grid.Row="1"
                    Grid.ColumnSpan="2"
                    Margin="0,0,0,8"
@@ -77,7 +77,7 @@
             <StackPanel Margin="12,0,0,0" VerticalAlignment="Center">
                 <TextBlock Style="{StaticResource ProblemText}" Text="{Binding ProblemText}" />
                 <TextBlock Style="{StaticResource HiddenWhenEmpty}" Text="{Binding NoticeText}" />
-                <TextBlock Text="{s:Ui slots.quickSlotPending}" TextWrapping="Wrap" />
+                <TextBlock Text="{s:Ui slots.quickSlotGuide}" TextWrapping="Wrap" />
             </StackPanel>
         </DockPanel>
         <!-- 칸 목록 -->

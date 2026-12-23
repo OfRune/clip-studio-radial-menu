@@ -148,6 +148,9 @@ preset.problem.name,이름은 1~20자로 적어 주세요
 preset.problem.taken,같은 이름의 세트가 있습니다: {0}
 preset.rename,이름 바꾸기
 preset.renamed,"""{0}""의 이름을 ""{1}""(으)로 바꿨습니다"
+quickSlot.cancel,취소
+quickSlot.empty,비어 있음
+quickSlot.title,원형 퀵슬롯
 sequence.menuOverlap,기준 키 {0}: 메뉴 명령이나 자동 동작과 겹침
 sequence.missing,CSP에 없는 서브툴
 sequence.noBaseKey,기준 키 없음
@@ -221,9 +224,9 @@ slots.cspMissing,"CSP를 찾지 못했습니다. 슬롯 키는 지금 지정할 
 slots.emptyHint,오른쪽 목록에서 항목을 눌러 연결하세요
 slots.goToCsp,CSP 연결로 가기
 slots.quickSlotClearName,퀵슬롯 키 지우기
+slots.quickSlotGuide,CSP에서 이 키를 누르고 있으면 원형 퀵슬롯이 열립니다. 비워 두면 열리지 않습니다. 펜 버튼으로 열려면 펜 드라이버에서 펜 버튼이 이 키를 누르도록 지정하세요
 slots.quickSlotKey,퀵슬롯 키
 slots.quickSlotKeyInputName,"퀵슬롯 키, 지금 {0}"
-slots.quickSlotPending,원형 퀵슬롯은 아직 준비 중입니다. 쓸 키만 미리 정할 수 있습니다
 slots.toolsNotRead,"CSP의 도구 정보를 읽지 못해 서브툴을 고를 수 없습니다. ""도구 정보 다시 읽기""를 누르세요"
 switch.display,{0} ({1})
 switch.kind.group,그룹
