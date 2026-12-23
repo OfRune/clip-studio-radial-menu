@@ -51,7 +51,7 @@
                        Text="{Binding ToolsNoticeText}"
                        TextWrapping="Wrap" />
         </DockPanel>
-        <!-- 퀵슬롯 키(ui-ux FR-036). 원형 퀵슬롯을 만들 때까지는 키만 정해 둘 수 있다고 알린다 -->
+        <!-- 퀵슬롯 키(ui-ux FR-036) -->
         <DockPanel DataContext="{Binding QuickSlotKey}">
             <TextBlock VerticalAlignment="Center" Text="{Binding Title}" />
             <Button x:Name="QuickSlotKeyButton"
@@ -80,7 +80,7 @@
                            Text="{Binding ProblemText}"
                            TextWrapping="Wrap" />
                 <TextBlock Style="{StaticResource HiddenWhenEmpty}" Text="{Binding NoticeText}" TextWrapping="Wrap" />
-                <TextBlock Text="{s:Ui slots.quickSlotPending}" TextWrapping="Wrap" />
+                <TextBlock Text="{s:Ui slots.quickSlotGuide}" TextWrapping="Wrap" />
             </StackPanel>
         </DockPanel>
         <ItemsControl Margin="0,8,0,0" Focusable="False" ItemsSource="{Binding Slots}">

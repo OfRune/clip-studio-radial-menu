@@ -59,11 +59,16 @@ internal sealed class SlotKeyReceiver
     public void SetCspActive(bool isActive)
     {
         _hotkeys.SetActive(isActive);
-        _log.Write("csp", new { active = isActive, registeredSlots = _hotkeys.Registered.ToArray() });
+        _log.Write("csp", new { active = isActive, registeredSlots = _hotkeys.Registered.Where(IsSlot).ToArray() });
     }
 
     internal async Task ReceiveAsync(int number)
     {
+        if (!IsSlot(number))
+        {
+            return;
+        }
+
         var source = $"slot{number}";
         // MOD_NOREPEAT로 등록해도 앱이 그사이 다른 키를 보내면 Windows가 첫 자동 반복을 새로 누른 것으로 본다
         if (_held.Contains(number))
@@ -129,6 +134,9 @@ internal sealed class SlotKeyReceiver
         }
     }
 
+    /// <summary>슬롯 키의 번호인지. 퀵슬롯 키도 같은 곳에 등록하지만 따로 처리한다.</summary>
+    private static bool IsSlot(int number) => number is >= 1 and <= SlotListViewModel.SlotCount;
+
     private SlotRow FindSlot(int number) => _slots.Slots.First(slot => slot.Number == number);
 
     private void UpdateKeys()
@@ -141,6 +149,11 @@ internal sealed class SlotKeyReceiver
 
     private void ShowRegistration(int number, int? errorCode)
     {
+        if (!IsSlot(number))
+        {
+            return;
+        }
+
         var slot = FindSlot(number);
         if (errorCode is not null && !slot.IsKeyTaken)
         {

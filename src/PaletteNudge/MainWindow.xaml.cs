@@ -12,6 +12,7 @@ using PaletteNudge.Logging;
 using PaletteNudge.Notify;
 using PaletteNudge.Overlay;
 using PaletteNudge.Presets;
+using PaletteNudge.QuickSlot;
 using PaletteNudge.Relay;
 using PaletteNudge.Settings;
 using PaletteNudge.Setup;
@@ -135,6 +136,18 @@ public partial class MainWindow : Window
             UpdateOverlay();
         };
         Closed += (_, _) => _overlayWindow.Close();
+        var quickSlotWindow = new QuickSlotWindow();
+        var quickSlot = new QuickSlotService(
+            _slots,
+            _hotkeys,
+            quickSlotWindow,
+            new QuickSlotProbes(ActiveWindow.IsCsp, NativeMethods.IsKeyDown, NativeMethods.IsMouseButtonDown, NativeMethods.GetCursorPosition),
+            _relay.SendAsync,
+            log,
+            () => clock.Elapsed,
+            Task.Delay);
+        quickSlot.Sent += async number => await _overlay.FlashAsync(number);
+        Closed += (_, _) => quickSlotWindow.Close();
         SettingsNotice.Text = settings.LoadNotice;
         if (settings.LoadNotice != "")
         {
@@ -179,6 +192,8 @@ public partial class MainWindow : Window
             _ = DetectCspAsync();
             toolFileTimer.Start();
             permissionTimer.Start();
+            // 설정 창을 먼저 띄우고 나서 그린다
+            Dispatcher.BeginInvoke(quickSlotWindow.Prepare, DispatcherPriority.ApplicationIdle);
         };
         Loaded += (_, _) => StartWatching();
     }
