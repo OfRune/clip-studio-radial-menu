@@ -10,7 +10,8 @@ internal sealed class SettingsStore
 {
     private const string FileName = "settings.json";
 
-    private static readonly JsonSerializerOptions JsonOptions = new()
+    /// <summary>사용자가 열어 볼 수 있는 JSON 파일의 형식. 세트 내보내기도 같은 형식을 쓴다.</summary>
+    internal static readonly JsonSerializerOptions JsonOptions = new()
     {
         PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
         RespectNullableAnnotations = true,

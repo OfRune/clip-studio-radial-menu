@@ -279,6 +279,9 @@ internal sealed class SlotListViewModel : INotifyPropertyChanged
         NotifyAll();
     }
 
+    /// <summary>저장한 연결을 이 앱이 읽을 수 있는지. 대상이 CSP에 있는지는 보지 않는다.</summary>
+    internal static bool IsUsable(SlotLinkSettings saved) => FromSettings(saved) is not null;
+
     private static SlotLink? FromSettings(SlotLinkSettings saved)
     {
         var link = saved switch

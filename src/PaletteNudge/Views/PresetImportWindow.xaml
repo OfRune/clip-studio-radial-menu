@@ -1,0 +1,52 @@
+<Window x:Class="PaletteNudge.Views.PresetImportWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:s="clr-namespace:PaletteNudge.Strings"
+        Title="{s:Ui info.importPresets}"
+        Width="440"
+        Height="460"
+        MinWidth="360"
+        MinHeight="300"
+        ShowInTaskbar="False"
+        Style="{DynamicResource AppWindow}"
+        WindowStartupLocation="CenterOwner">
+    <DockPanel Margin="16">
+        <TextBlock DockPanel.Dock="Top" Text="{s:Ui presetImport.intro}" TextWrapping="Wrap" />
+        <TextBlock Margin="0,8,0,0"
+                   DockPanel.Dock="Top"
+                   Text="{Binding LimitText}"
+                   TextWrapping="Wrap" />
+        <StackPanel Margin="0,12,0,0"
+                    HorizontalAlignment="Right"
+                    DockPanel.Dock="Bottom"
+                    Orientation="Horizontal">
+            <Button x:Name="ImportButton"
+                    Padding="16,4"
+                    Click="OnImportClick"
+                    Content="{s:Ui presetImport.apply}"
+                    IsDefault="True"
+                    IsEnabled="{Binding CanImport}" />
+            <Button Margin="8,0,0,0"
+                    Padding="16,4"
+                    Content="{s:Ui presetImport.cancel}"
+                    IsCancel="True" />
+        </StackPanel>
+        <ScrollViewer Margin="0,8,0,0" Focusable="False" VerticalScrollBarVisibility="Auto">
+            <ItemsControl x:Name="SetList" Focusable="False" ItemsSource="{Binding Rows}">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <CheckBox Margin="0,0,8,4"
+                                  AutomationProperties.Name="{Binding Name}"
+                                  IsChecked="{Binding IsChecked}"
+                                  IsEnabled="{Binding CanChange}">
+                            <StackPanel>
+                                <TextBlock Text="{Binding Name}" />
+                                <TextBlock Opacity="0.7" Text="{Binding LinksText}" />
+                            </StackPanel>
+                        </CheckBox>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </ScrollViewer>
+    </DockPanel>
+</Window>
