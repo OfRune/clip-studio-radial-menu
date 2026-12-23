@@ -37,6 +37,12 @@ public partial class QuickSlotWindow : Window, IQuickSlotView
             ReleaseMouseCapture();
         };
         LostMouseCapture += (_, _) => PressLost?.Invoke();
+        Colors.Pressed += () =>
+        {
+            _content.ShowColorProblem("");
+            ColorPressed?.Invoke();
+        };
+        Colors.Picked += point => ColorPicked?.Invoke(point);
     }
 
     /// <inheritdoc />
@@ -56,6 +62,12 @@ public partial class QuickSlotWindow : Window, IQuickSlotView
 
     /// <inheritdoc />
     public event Action? PressLost;
+
+    /// <inheritdoc />
+    public event Action? ColorPressed;
+
+    /// <inheritdoc />
+    public event Action<(int X, int Y)>? ColorPicked;
 
     private nint Handle => new WindowInteropHelper(this).EnsureHandle();
 
@@ -79,6 +91,7 @@ public partial class QuickSlotWindow : Window, IQuickSlotView
     {
         _wheel = 0;
         _content.Show(targets, sets);
+        _content.ShowColorProblem("");
         // 늘 위에 있는 다른 창(오버레이)보다 위로 올린다
         (Topmost, Topmost) = (false, true);
         Place(cursor);
@@ -99,6 +112,15 @@ public partial class QuickSlotWindow : Window, IQuickSlotView
         var scale = NativeMethods.GetWindowBounds(Handle).Width / QuickSlotLayout.Size;
         _content.Drag(number, new Vector(moved.X, moved.Y) / scale);
     }
+
+    void IQuickSlotView.SetColorReady(bool isReady)
+    {
+        Colors.SetReady(isReady);
+        // 표시가 지워진 화면을 그린 뒤에 돌아간다
+        Dispatcher.Invoke(() => { }, DispatcherPriority.Loaded);
+    }
+
+    void IQuickSlotView.ShowColorProblem(string text) => _content.ShowColorProblem(text);
 
     void IQuickSlotView.Hide() => Hide();
 

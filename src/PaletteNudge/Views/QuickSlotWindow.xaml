@@ -102,16 +102,16 @@
                 </DataTemplate>
             </ItemsControl.ItemTemplate>
         </ItemsControl>
-        <!-- 가운데는 색 영역(FR-050)이 들어올 자리다. 여기에서 키를 떼면 아무것도 실행하지 않는다 -->
+        <!-- 가운데에서 키를 떼면 아무것도 실행하지 않는다 -->
         <Ellipse x:Name="CenterArea"
                  Width="164"
                  Height="164"
                  Fill="#F0202020" />
-        <TextBlock HorizontalAlignment="Center"
-                   VerticalAlignment="Center"
-                   Foreground="#9A9A9A"
-                   IsHitTestVisible="False"
-                   Text="{s:Ui quickSlot.cancel}" />
+        <!-- 미리보기가 왼쪽에 있어, 사각형과 막대가 가운데에 오도록 그 폭만큼 왼쪽으로 민다 -->
+        <v:ColorArea x:Name="Colors"
+                     Margin="0,171,26,0"
+                     HorizontalAlignment="Center"
+                     VerticalAlignment="Top" />
         <!-- 색 영역을 가리지 않게 가운데의 위쪽에 둔다(FR-037) -->
         <StackPanel Margin="0,137,0,0"
                     HorizontalAlignment="Center"
@@ -172,6 +172,33 @@
                 </ItemsControl.ItemTemplate>
             </ItemsControl>
         </ScrollViewer>
+        <!-- 색을 보내지 못한 이유(FR-050) -->
+        <Border x:Name="ColorProblem"
+                Width="190"
+                Margin="0,262,0,0"
+                Padding="8,6"
+                HorizontalAlignment="Center"
+                VerticalAlignment="Top"
+                Background="#202020"
+                BorderBrush="#C08A3A"
+                BorderThickness="1"
+                CornerRadius="4"
+                IsHitTestVisible="False">
+            <Border.Style>
+                <Style TargetType="Border">
+                    <Setter Property="Visibility" Value="Visible" />
+                    <Style.Triggers>
+                        <DataTrigger Binding="{Binding ColorProblem}" Value="">
+                            <Setter Property="Visibility" Value="Collapsed" />
+                        </DataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </Border.Style>
+            <TextBlock FontSize="11"
+                       Foreground="#F0F0F0"
+                       Text="{Binding ColorProblem}"
+                       TextWrapping="Wrap" />
+        </Border>
         <!-- 끌고 있는 조각(FR-051) -->
         <Canvas ClipToBounds="True" IsHitTestVisible="False">
             <Grid x:Name="DragLabel"

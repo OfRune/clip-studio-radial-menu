@@ -160,7 +160,8 @@ preset.renamed,"""{0}""의 이름을 ""{1}""(으)로 바꿨습니다"
 preset.title,세트
 preset.undo,되돌리기
 preset.undone,마지막 연결 변경을 되돌렸습니다
-quickSlot.cancel,취소
+quickSlot.colorArea,그리기색 고르기
+quickSlot.colorProblem,색을 보내지 못했습니다: {0}. CSP의 단축키 설정에서 「편집 > 화면색 추출」의 단축키를 확인하세요
 quickSlot.empty,비어 있음
 quickSlot.title,원형 퀵슬롯
 sequence.menuOverlap,기준 키 {0}: 메뉴 명령이나 자동 동작과 겹침

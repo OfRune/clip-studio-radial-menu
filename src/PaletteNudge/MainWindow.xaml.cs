@@ -139,12 +139,15 @@ public partial class MainWindow : Window
         };
         Closed += (_, _) => _overlayWindow.Close();
         var quickSlotWindow = new QuickSlotWindow();
+        var probes = new QuickSlotProbes(ActiveWindow.IsCsp, NativeMethods.IsKeyDown, NativeMethods.IsMouseButtonDown, NativeMethods.GetCursorPosition);
         var quickSlot = new QuickSlotService(
             _slots,
             _presets,
             _hotkeys,
             quickSlotWindow,
-            new QuickSlotProbes(ActiveWindow.IsCsp, NativeMethods.IsKeyDown, NativeMethods.IsMouseButtonDown, NativeMethods.GetCursorPosition),
+            probes,
+            new ColorPickService(
+                () => _slots.FindFeatureKeys(ColorPickService.FeatureId), probes, _relay.SendAsync, NativeMethods.Click, Task.Delay, log),
             _relay.SendAsync,
             log,
             () => clock.Elapsed,

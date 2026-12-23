@@ -93,6 +93,9 @@ internal sealed class QuickSlotViewModel : INotifyPropertyChanged
     /// <summary>세트 목록을 펼쳤는지.</summary>
     public bool IsListOpen { get; private set; }
 
+    /// <summary>색을 보내지 못한 이유. 없으면 빈 문자열.</summary>
+    public string ColorProblem { get; private set; } = "";
+
     /// <summary>끌고 있는 조각. 없으면 null.</summary>
     public QuickSlotPiece? Dragged { get; private set; }
 
@@ -109,6 +112,12 @@ internal sealed class QuickSlotViewModel : INotifyPropertyChanged
 
         (SetName, Sets) = (sets.Active, [.. sets.Names.Select(name => new QuickSlotSetRow(name, name == sets.Active))]);
         SetListOpen(false);
+    }
+
+    public void ShowColorProblem(string text)
+    {
+        ColorProblem = text;
+        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(string.Empty));
     }
 
     public void SetListOpen(bool isOpen)

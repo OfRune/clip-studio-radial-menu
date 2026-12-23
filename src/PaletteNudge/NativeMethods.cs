@@ -13,6 +13,15 @@ internal static class NativeMethods
 
     /// <summary>키를 누르고 있어도 한 번만 알린다.</summary>
     private const uint ModNoRepeat = 0x4000;
+    private const uint MouseEventMove = 0x0001;
+    private const uint MouseEventLeftDown = 0x0002;
+    private const uint MouseEventLeftUp = 0x0004;
+    private const uint MouseEventVirtualDesk = 0x4000;
+    private const uint MouseEventAbsolute = 0x8000;
+    private const int VirtualScreenLeft = 76;
+    private const int VirtualScreenTop = 77;
+    private const int VirtualScreenWidth = 78;
+    private const int VirtualScreenHeight = 79;
 
     /// <summary>등록한 키가 눌렸다는 창 메시지. wParam은 등록 번호다.</summary>
     internal const int HotkeyMessage = 0x0312;
@@ -171,6 +180,41 @@ internal static class NativeMethods
         return false;
     }
 
+    /// <summary>
+    /// 화면 좌표(물리 픽셀)로 커서를 옮겨 왼쪽 버튼을 한 번 누른다. 원형 퀵슬롯에서 색을 고를 때만 쓴다(key-relay FR-006의 예외).
+    /// Windows가 모두 받아들였으면 null, 아니면 오류 코드.
+    /// </summary>
+    internal static int? Click((int X, int Y) point)
+    {
+        const uint at = MouseEventMove | MouseEventAbsolute | MouseEventVirtualDesk;
+        var x = ToAbsolute(point.X, GetSystemMetrics(VirtualScreenLeft), GetSystemMetrics(VirtualScreenWidth));
+        var y = ToAbsolute(point.Y, GetSystemMetrics(VirtualScreenTop), GetSystemMetrics(VirtualScreenHeight));
+        MouseInput[] inputs =
+        [
+            new() { X = x, Y = y, Flags = at },
+            new() { X = x, Y = y, Flags = at | MouseEventLeftDown },
+            new() { X = x, Y = y, Flags = at | MouseEventLeftUp },
+        ];
+        var sent = SendInput((uint)inputs.Length, inputs, Marshal.SizeOf<MouseInput>());
+        if (sent == inputs.Length)
+        {
+            return null;
+        }
+
+        var errorCode = Marshal.GetLastPInvokeError();
+        if (sent == 2)
+        {
+            // 버튼이 눌린 채로 남지 않게 한다
+            SendInput(1, [inputs[2]], Marshal.SizeOf<MouseInput>());
+        }
+
+        return errorCode;
+    }
+
+    /// <summary>화면 좌표를 SendInput의 0~65535 좌표로 바꾼다. Windows가 되돌릴 때 버림을 하므로 올림해야 같은 픽셀이 된다.</summary>
+    internal static int ToAbsolute(int value, int start, int length) =>
+        (int)Math.Ceiling((value - start) * 65536.0 / Math.Max(1, length));
+
     /// <summary>지금 키보드 배열에서 키가 입력하는 글자. 글자 키가 아니면 null.</summary>
     internal static char? GetKeyCharacter(int virtualKey)
     {
@@ -215,6 +259,23 @@ internal static class NativeMethods
         public ushort ScanCode;
 
         [FieldOffset(12)]
+        public uint Flags;
+    }
+
+    /// <summary>INPUT 구조체의 마우스 입력. Type이 0이면 마우스다.</summary>
+    [StructLayout(LayoutKind.Explicit, Size = 40)]
+    private struct MouseInput
+    {
+        [FieldOffset(0)]
+        public uint Type;
+
+        [FieldOffset(8)]
+        public int X;
+
+        [FieldOffset(12)]
+        public int Y;
+
+        [FieldOffset(20)]
         public uint Flags;
     }
 
@@ -342,6 +403,12 @@ internal static class NativeMethods
 
     [DllImport("user32.dll", SetLastError = true)]
     private static extern uint SendInput(uint count, KeyInput[] inputs, int size);
+
+    [DllImport("user32.dll", SetLastError = true)]
+    private static extern uint SendInput(uint count, MouseInput[] inputs, int size);
+
+    [DllImport("user32.dll")]
+    private static extern int GetSystemMetrics(int index);
 
     [DllImport("user32.dll", SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]
