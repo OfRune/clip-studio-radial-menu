@@ -58,6 +58,8 @@ public partial class QuickSlotWindow : Window, IQuickSlotView
 
     void IQuickSlotView.Highlight(int? number) => _content.Highlight(number);
 
+    void IQuickSlotView.Hide() => Hide();
+
     private void Place((int X, int Y) cursor)
     {
         if (QuickSlotLayout.MonitorAt(NativeMethods.GetMonitors(), cursor) is not { } monitor)
