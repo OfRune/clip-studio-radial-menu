@@ -236,7 +236,7 @@ slots.cspMissing,"CSP를 찾지 못했습니다. 슬롯 키는 지금 지정할 
 slots.emptyHint,오른쪽 목록에서 항목을 눌러 연결하세요
 slots.goToCsp,CSP 연결로 가기
 slots.quickSlotClearName,퀵슬롯 키 지우기
-slots.quickSlotGuide,CSP에서 이 키를 누르고 있으면 원형 퀵슬롯이 열립니다. 비워 두면 열리지 않습니다. 펜 버튼으로 열려면 펜 드라이버에서 펜 버튼이 이 키를 누르도록 지정하세요
+slots.quickSlotGuide,"CSP에서 이 키를 짧게 누르면 원형 퀵슬롯이 열린 채로 남고, 누르고 있으면 뗄 때 고른 조각을 실행합니다. 펜 버튼으로 열려면 펜 드라이버에서 펜 버튼이 이 키를 누르도록 지정하세요"
 slots.quickSlotKey,퀵슬롯 키
 slots.quickSlotKeyInputName,"퀵슬롯 키, 지금 {0}"
 slots.toolsNotRead,"CSP의 도구 정보를 읽지 못해 서브툴을 고를 수 없습니다. ""도구 정보 다시 읽기""를 누르세요"

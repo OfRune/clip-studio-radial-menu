@@ -7,7 +7,7 @@ using PaletteNudge.Slots;
 
 namespace PaletteNudge.Tests.QuickSlot;
 
-/// <summary>원형 퀵슬롯을 열고 고르고 실행하는 흐름(ui-ux FR-037~040, main-app D22).</summary>
+/// <summary>원형 퀵슬롯을 열고 고르고 실행하는 흐름(ui-ux FR-037~040, FR-053, main-app D22).</summary>
 public sealed class QuickSlotServiceTests : IDisposable
 {
     private const int F5 = 0x74;
@@ -55,6 +55,8 @@ public sealed class QuickSlotServiceTests : IDisposable
             _log,
             () => _now,
             _ => _tick.Task);
+        // 앱에서는 SlotKeyReceiver가 등록한다
+        _hotkeys.SetKey(5, F5);
         _hotkeys.SetActive(true);
     }
 
@@ -104,6 +106,7 @@ public sealed class QuickSlotServiceTests : IDisposable
     public async Task 가운데나_연결이_없는_조각에서_떼면_실행하지_않고_닫는다(int x, int y, string log)
     {
         var press = Press();
+        _now += QuickSlotService.ToggleLimit;
         MoveTo(x, y);
         await Release(press);
 
@@ -143,7 +146,7 @@ public sealed class QuickSlotServiceTests : IDisposable
     [Fact]
     public async Task 화면_가장자리에서_밀린_원은_커서를_움직이기_전에는_고르지_않는다()
     {
-        _view.Circle = new QuickSlotCircle(650, 500, 80);
+        _view.Circle = new QuickSlotCircle(650, 500, 80, 180);
         var press = Press();
         MoveTo(500 + QuickSlotService.StartDistance - 1, 500);
         Assert.Null(_view.Highlighted);
@@ -201,6 +204,7 @@ public sealed class QuickSlotServiceTests : IDisposable
         _cursor = (500, 500);
         press = Press();
         Assert.Equal("Ctrl+F20", _view.Targets[0].Label);
+        MoveTo(500, 350);
         await Release(press);
     }
 
@@ -210,7 +214,8 @@ public sealed class QuickSlotServiceTests : IDisposable
         var press = Press();
         _hotkeys.OnMessage(QuickSlotService.HotkeyId);
         _hotkeys.OnMessage(5);
-        Assert.Equal(1, _view.OpenCount);
+        Assert.Equal((true, 1), (_view.IsOpen, _view.OpenCount));
+        _now += QuickSlotService.ToggleLimit;
         await Release(press);
     }
 
@@ -237,7 +242,205 @@ public sealed class QuickSlotServiceTests : IDisposable
         _view.Error = null;
         var press = Press();
         Assert.True(_view.IsOpen);
+        MoveTo(500, 350);
         await Release(press);
+    }
+
+    [Theory]
+    [InlineData(0, true)]
+    [InlineData(1, false)]
+    public void 가운데에서_300밀리초_안에_떼면_열어_두고_넘으면_닫는다(int extraMs, bool stays)
+    {
+        var press = Press();
+        // 뗀 것을 알아낼 때까지 확인 간격이 한 번 지난다
+        _now += QuickSlotService.ToggleLimit - QuickSlotService.CheckInterval + TimeSpan.FromMilliseconds(extraMs);
+        _ = Release(press);
+
+        Assert.Equal((stays, !stays), (_view.IsOpen, press.IsCompleted));
+        Assert.Contains(stays ? "\"state\":\"stay\"" : "\"state\":\"cancel\"", ReadLog());
+    }
+
+    [Fact]
+    public async Task 조각을_고르고_짧게_떼면_열어_두지_않고_실행한다()
+    {
+        var press = Press();
+        MoveTo(500, 350);
+        await Release(press);
+
+        Assert.Equal((false, 1), (_view.IsOpen, _sent.Count));
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task 가운데에서_짧게_떼도_수정키나_마우스_버튼이_눌려_있으면_닫는다(bool isModifier)
+    {
+        var press = Press();
+        _isMouseDown = !isModifier;
+        if (isModifier)
+        {
+            _down.Add(0x11);
+        }
+
+        await Release(press);
+
+        Assert.False(_view.IsOpen);
+        Assert.Empty(_sent);
+    }
+
+    [Fact]
+    public async Task 열어_둔_원의_조각을_짧게_누르면_연_순간의_연결을_실행하고_닫는다()
+    {
+        var press = Stay();
+        _slots.ApplyLinks([new SlotSettings { No = 1, Link = Link("Ctrl+F20") }]);
+        MoveTo(500, 350);
+        Assert.Equal(1, _view.Highlighted);
+
+        Click(1, 1, 100);
+        await press;
+
+        Assert.Equal([("Ctrl+F13", "quickSlot1")], _sent);
+        Assert.False(_view.IsOpen);
+    }
+
+    [Theory]
+    [InlineData(1, 1, 500)] // 길게 누름
+    [InlineData(1, 5, 100)] // 다른 조각에서 뗌
+    [InlineData(null, null, 100)] // 가운데
+    public void 길게_누르거나_다른_곳에서_떼거나_가운데를_누르면_닫지도_실행하지도_않는다(int? pressed, int? released, int ms)
+    {
+        var press = Stay();
+
+        Click(pressed, released, ms);
+        Tick();
+
+        Assert.Equal((true, false), (_view.IsOpen, press.IsCompleted));
+        Assert.Empty(_sent);
+    }
+
+    [Fact]
+    public void 키를_누르는_동안_원_위를_누른_것은_열어_둔_뒤에_실행하지_않는다()
+    {
+        var press = Press();
+        _view.Press(1);
+        _ = Release(press);
+        _view.Release(1);
+        Tick();
+
+        Assert.True(_view.IsOpen);
+        Assert.Empty(_sent);
+    }
+
+    [Fact]
+    public async Task 조각을_뗀_뒤_버튼_상태가_늦게_풀려도_실행하고_계속_눌려_있으면_실행하지_않는다()
+    {
+        var press = Stay();
+        _cursor = (500, 350);
+        _isMouseDown = true;
+        Tick();
+        Click(1, 1, 100);
+        Assert.True(_view.IsOpen);
+        _isMouseDown = false;
+        Tick();
+        await press;
+        Assert.Single(_sent);
+
+        _sent.Clear();
+        _cursor = (500, 500);
+        press = Stay();
+        _cursor = (500, 350);
+        _isMouseDown = true;
+        Tick();
+        Click(1, 1, 100);
+        _now += QuickSlotService.ButtonReleaseWait;
+        Tick();
+        await press;
+        AssertCanceled("마우스 버튼이 눌려 있음");
+    }
+
+    [Fact]
+    public async Task 열어_둔_원에서_조각을_뗄_때_수정키가_눌려_있으면_실행하지_않고_닫는다()
+    {
+        var press = Stay();
+        _down.Add(0x12);
+        Click(3, 3, 100);
+        await press;
+
+        AssertCanceled("수정키가 눌려 있음");
+    }
+
+    [Fact]
+    public async Task 열어_둔_원의_빈_조각을_누르면_닫은_뒤_그_번호를_알리고_연결이_있는_조각은_알리지_않는다()
+    {
+        var clicked = new List<(int, bool)>();
+        _service.EmptyClicked += number => clicked.Add((number, _view.IsOpen));
+        var press = Stay();
+        Click(1, 1, 100);
+        await press;
+        Assert.Empty(clicked);
+
+        press = Stay();
+        Click(3, 3, 100);
+        await press;
+
+        Assert.Equal([(3, false)], clicked);
+        Assert.Single(_sent);
+    }
+
+    [Fact]
+    public async Task 열어_둔_원에서_키를_다시_누르면_닫고_그_키를_뗄_때까지_다시_열지_않는다()
+    {
+        var press = Stay();
+        _down.Add(F6);
+        _hotkeys.OnMessage(QuickSlotService.HotkeyId);
+        Tick();
+        Assert.False(_view.IsOpen);
+        _hotkeys.OnMessage(QuickSlotService.HotkeyId);
+        Tick();
+        Assert.Equal((false, 1), (_view.IsOpen, _view.OpenCount));
+        await Release(press);
+
+        Assert.Empty(_sent);
+        _ = Press();
+        Assert.True(_view.IsOpen);
+        Assert.Contains("\"state\":\"close\",\"reason\":\"again\"", ReadLog());
+    }
+
+    [Theory]
+    [InlineData("outside")]
+    [InlineData("slotKey")]
+    [InlineData("inactive")]
+    public async Task 원_바깥을_누르거나_슬롯_키를_누르거나_CSP가_활성에서_벗어나면_실행하지_않고_닫는다(string reason)
+    {
+        var press = Stay();
+        _cursor = (900, 500);
+        Tick();
+        Assert.Equal((true, null), (_view.IsOpen, _view.Highlighted));
+
+        _isMouseDown = reason == "outside";
+        _isCspActive = reason != "inactive";
+        if (reason == "slotKey")
+        {
+            _hotkeys.OnMessage(5);
+        }
+
+        Tick();
+        await press;
+
+        Assert.Empty(_sent);
+        Assert.False(_view.IsOpen);
+        Assert.Contains($"\"state\":\"close\",\"reason\":\"{reason}\"", ReadLog());
+    }
+
+    [Fact]
+    public void 원_안에서_눌러_밖으로_끌면_닫지_않는다()
+    {
+        _ = Stay();
+        _isMouseDown = true;
+        MoveTo(500, 350);
+        MoveTo(900, 500);
+
+        Assert.True(_view.IsOpen);
     }
 
     [Fact]
@@ -283,6 +486,24 @@ public sealed class QuickSlotServiceTests : IDisposable
         return press;
     }
 
+    /// <summary>가운데에서 짧게 눌렀다 떼어 원을 열어 둔다.</summary>
+    /// <returns>원이 닫히면 끝나는 작업.</returns>
+    private Task Stay()
+    {
+        var press = Press();
+        _ = Release(press);
+        Assert.True(_view.IsOpen);
+        return press;
+    }
+
+    private void Click(int? pressed, int? released, int ms)
+    {
+        _view.Press(pressed);
+        _now += TimeSpan.FromMilliseconds(ms);
+        _view.Release(released);
+        Tick();
+    }
+
     private void AssertCanceled(string reason)
     {
         Assert.Empty(_sent);
@@ -300,7 +521,11 @@ public sealed class QuickSlotServiceTests : IDisposable
 
     private sealed class FakeView : IQuickSlotView
     {
-        public QuickSlotCircle Circle { get; set; } = new(500, 500, 80);
+        public QuickSlotCircle Circle { get; set; } = new(500, 500, 80, 180);
+
+        public event Action<int?>? Pressed;
+
+        public event Action<int?>? Released;
 
         public Exception? Error { get; set; }
 
@@ -329,5 +554,9 @@ public sealed class QuickSlotServiceTests : IDisposable
         public void Highlight(int? number) => Highlighted = number;
 
         public void Hide() => IsOpen = false;
+
+        public void Press(int? number) => Pressed?.Invoke(number);
+
+        public void Release(int? number) => Released?.Invoke(number);
     }
 }

@@ -1,4 +1,5 @@
 using System.Windows;
+using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Threading;
 using PaletteNudge.QuickSlot;
@@ -30,6 +31,7 @@ public class QuickSlotWindowTests
             Assert.NotNull(window.InputHitTest(new Point(QuickSlotLayout.Center, QuickSlotLayout.Center)));
             Assert.NotNull(window.InputHitTest(new Point(QuickSlotLayout.Center, 20)));
             Assert.Null(window.InputHitTest(new Point(8, 8)));
+            Assert.Equal((QuickSlotLayout.OuterRadius * width / QuickSlotLayout.Size, false), (circle.OuterRadius, circle.Contains((x + 8, y + 8))));
 
             view.Hide();
             Assert.False(window.IsVisible);
@@ -38,6 +40,31 @@ public class QuickSlotWindowTests
             window.Close();
         });
     }
+
+    [Fact]
+    public void 누르고_뗀_곳의_조각_번호를_알리고_가운데면_번호가_없다()
+    {
+        RunOnStaThread(() =>
+        {
+            var window = new QuickSlotWindow();
+            IQuickSlotView view = window;
+            var monitor = NativeMethods.GetMonitors().First(area => area.IsPrimary);
+            view.Open(Targets(), (monitor.Left + 600, monitor.Top + 500));
+            var got = new List<string>();
+            view.Pressed += number => got.Add($"누름 {number}");
+            view.Released += number => got.Add($"뗌 {number}");
+
+            Raise(window, new Point(QuickSlotLayout.Center, 20), Mouse.MouseDownEvent);
+            Raise(window, new Point(QuickSlotLayout.Center, QuickSlotLayout.Size - 20), Mouse.MouseUpEvent);
+            Raise(window, new Point(QuickSlotLayout.Center, QuickSlotLayout.Center), Mouse.MouseDownEvent);
+
+            Assert.Equal(["누름 1", "뗌 5", "누름 "], got);
+            window.Close();
+        });
+    }
+
+    private static void Raise(QuickSlotWindow window, Point point, RoutedEvent routed) =>
+        ((UIElement)window.InputHitTest(point)).RaiseEvent(new MouseButtonEventArgs(Mouse.PrimaryDevice, 0, MouseButton.Left) { RoutedEvent = routed });
 
     [Fact]
     public void 미리_그릴_때는_화면에_보이지_않고_숨기며_그_뒤에는_커서_자리에_연다()

@@ -6,21 +6,26 @@ namespace PaletteNudge.QuickSlot;
 
 /// <summary>화면에 놓인 원(물리 픽셀). 커서가 가리키는 조각을 정한다(ui-ux FR-038).</summary>
 /// <param name="InnerRadius">가운데 영역의 반지름. 이 안에서는 조각을 고르지 않는다.</param>
-internal sealed record QuickSlotCircle(double CenterX, double CenterY, double InnerRadius)
+/// <param name="OuterRadius">원의 반지름. 이 밖의 입력은 CSP로 간다.</param>
+internal sealed record QuickSlotCircle(double CenterX, double CenterY, double InnerRadius, double OuterRadius)
 {
+    public bool Contains((int X, int Y) cursor) => DistanceTo(cursor) <= OuterRadius;
+
     /// <summary>커서가 있는 방향의 조각 번호(1~8). 가운데면 null. 고리 바깥도 방향으로 정한다.</summary>
     public int? PieceAt((int X, int Y) cursor)
     {
-        var (x, y) = (cursor.X - CenterX, cursor.Y - CenterY);
-        if (Math.Sqrt(x * x + y * y) < InnerRadius)
+        if (DistanceTo(cursor) < InnerRadius)
         {
             return null;
         }
 
+        var (x, y) = (cursor.X - CenterX, cursor.Y - CenterY);
         // 위쪽을 0도로 하고 시계 방향으로 잰다
         var degrees = Math.Atan2(x, -y) * 180 / Math.PI + 360;
         return (int)Math.Round(degrees / QuickSlotLayout.PieceDegrees, MidpointRounding.AwayFromZero) % QuickSlotLayout.PieceCount + 1;
     }
+
+    private double DistanceTo((int X, int Y) cursor) => Math.Sqrt(Math.Pow(cursor.X - CenterX, 2) + Math.Pow(cursor.Y - CenterY, 2));
 }
 
 /// <summary>원형 퀵슬롯의 크기와 모양, 놓을 위치(ui-ux FR-037). 1번 조각은 위쪽이고 이후 시계 방향이다.</summary>
