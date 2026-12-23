@@ -171,26 +171,48 @@ public class QuickSlotWindowTests
     }
 
     [Fact]
-    public void 끌고_있는_조각을_커서_자리에_보이고_끝나면_숨기며_입력은_막지_않는다()
+    public void 끄는_그림은_이름이_있던_자리에서_출발해_움직인_만큼_옮겨지고_원래_이름은_흐려진다()
     {
         RunOnStaThread(() =>
         {
             var window = Open(setCount: 1);
             IQuickSlotView view = window;
+            var root = (UIElement)window.Content;
+            var scale = NativeMethods.GetWindowBounds(new WindowInteropHelper(window).Handle).Width / QuickSlotLayout.Size;
             Assert.Equal(Visibility.Collapsed, window.DragLabel.Visibility);
-            var (x, y, width, height) = NativeMethods.GetWindowBounds(new WindowInteropHelper(window).Handle);
+            var names = FindAll<TextBlock>(window.PieceList).Where(text => text.Text == "펜").ToArray();
+            var name = Assert.Single(names);
+            var before = name.TranslatePoint(default, root);
 
-            view.ShowDrag(1, (x + width / 2, y + height / 4));
+            view.ShowDrag(1, (0, 0));
             window.UpdateLayout();
-
             Assert.Equal(Visibility.Visible, window.DragLabel.Visibility);
-            var middle = window.DragLabel.TranslatePoint(new Point(QuickSlotLayout.LabelWidth / 2, QuickSlotLayout.LabelHeight / 2), (UIElement)window.Content);
-            Assert.Equal((QuickSlotLayout.Center, QuickSlotLayout.Size / 4), (Math.Round(middle.X), Math.Round(middle.Y)));
             Assert.Equal(["1", "펜"], FindAll<TextBlock>(window.DragLabel).Select(text => text.Text));
-            Assert.IsNotType<Border>(window.InputHitTest(new Point(QuickSlotLayout.Center, QuickSlotLayout.Size / 4)));
+            var dragged = FindAll<TextBlock>(window.DragLabel).Last();
+            Assert.True((dragged.TranslatePoint(default, root) - before).Length < 0.5);
+            Assert.Equal(0.3, ((StackPanel)name.Parent).Opacity);
+
+            view.ShowDrag(1, (40, 30));
+            window.UpdateLayout();
+            Assert.True((dragged.TranslatePoint(default, root) - before - new Vector(40, 30) / scale).Length < 0.5);
 
             view.ShowDrag(null, default);
-            Assert.Equal(Visibility.Collapsed, window.DragLabel.Visibility);
+            Assert.Equal((Visibility.Collapsed, 1.0), (window.DragLabel.Visibility, ((StackPanel)name.Parent).Opacity));
+            window.Close();
+        });
+    }
+
+    [Fact]
+    public void 끄는_그림은_아래의_입력을_막지_않는다()
+    {
+        RunOnStaThread(() =>
+        {
+            var window = Open(setCount: 1);
+            ((IQuickSlotView)window).ShowDrag(1, (0, 0));
+            window.UpdateLayout();
+
+            var hit = (DependencyObject)window.InputHitTest(window.DragLabel.TranslatePoint(new Point(QuickSlotLayout.LabelWidth / 2, 10), window));
+            Assert.True(window.PieceList.IsAncestorOf(hit));
             window.Close();
         });
     }

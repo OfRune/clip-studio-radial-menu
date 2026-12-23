@@ -83,6 +83,9 @@
                                         <DataTrigger Binding="{Binding IsReady}" Value="False">
                                             <Setter Property="TextElement.Foreground" Value="#9A9A9A" />
                                         </DataTrigger>
+                                        <DataTrigger Binding="{Binding IsDragged}" Value="True">
+                                            <Setter Property="Opacity" Value="0.3" />
+                                        </DataTrigger>
                                     </Style.Triggers>
                                 </Style>
                             </StackPanel.Style>
@@ -171,15 +174,13 @@
         </ScrollViewer>
         <!-- 끌고 있는 조각(FR-051) -->
         <Canvas ClipToBounds="True" IsHitTestVisible="False">
-            <Border x:Name="DragLabel"
-                    Canvas.Left="{Binding DragPosition.X}"
-                    Canvas.Top="{Binding DragPosition.Y}"
-                    Width="{x:Static q:QuickSlotLayout.LabelWidth}"
-                    Height="{x:Static q:QuickSlotLayout.LabelHeight}"
-                    Background="#E05A5A5A"
-                    CornerRadius="6">
-                <Border.Style>
-                    <Style TargetType="Border">
+            <Grid x:Name="DragLabel"
+                  Canvas.Left="{Binding DragPosition.X}"
+                  Canvas.Top="{Binding DragPosition.Y}"
+                  Width="{x:Static q:QuickSlotLayout.LabelWidth}"
+                  Height="{x:Static q:QuickSlotLayout.LabelHeight}">
+                <Grid.Style>
+                    <Style TargetType="Grid">
                         <Setter Property="Visibility" Value="Visible" />
                         <Style.Triggers>
                             <DataTrigger Binding="{Binding Dragged}" Value="{x:Null}">
@@ -187,8 +188,10 @@
                             </DataTrigger>
                         </Style.Triggers>
                     </Style>
-                </Border.Style>
-                <StackPanel VerticalAlignment="Center" TextElement.Foreground="#F0F0F0">
+                </Grid.Style>
+                <!-- 글자가 조각에 있던 자리와 똑같이 놓여야 끌기 시작할 때 튀지 않으므로, 배경만 글자보다 넓힌다 -->
+                <Border Margin="-4" Background="#E05A5A5A" CornerRadius="6" />
+                <StackPanel TextElement.Foreground="#F0F0F0">
                     <TextBlock HorizontalAlignment="Center" FontSize="16" Text="{Binding Dragged.Number}" />
                     <TextBlock MaxHeight="36"
                                HorizontalAlignment="Center"
@@ -198,7 +201,7 @@
                                TextTrimming="CharacterEllipsis"
                                TextWrapping="Wrap" />
                 </StackPanel>
-            </Border>
+            </Grid>
         </Canvas>
     </Grid>
 </Window>
