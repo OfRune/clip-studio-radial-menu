@@ -65,6 +65,18 @@ public sealed class ToolReaderTests : IDisposable
     }
 
     [Fact]
+    public void 두_그룹이_같은_서브툴을_가리켜도_한_번만_읽는다()
+    {
+        FakeToolFile.CreatePens(FilePath);
+        FakeToolFile.Execute(FilePath, $"UPDATE Node SET NodeNextUuid = {FakeToolFile.Uuid(7)} WHERE NodeName = '사인펜'");
+
+        var result = ToolReader.Read(FilePath);
+
+        Assert.Equal([["G펜", "둥근 펜"], ["사인펜"]], result.Tools[0].Groups.Select(group => group.SubTools.Select(subTool => subTool.Name).ToArray()));
+        Assert.True(result.HasBrokenLinks);
+    }
+
+    [Fact]
     public void 시작_항목이_없으면_읽지_못한_것으로_본다()
     {
         FakeToolFile.Create(FilePath);

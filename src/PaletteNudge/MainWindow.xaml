@@ -4,7 +4,7 @@
         xmlns:s="clr-namespace:PaletteNudge.Strings"
         xmlns:views="clr-namespace:PaletteNudge.Views"
         Title="paletteNudge"
-        Width="840"
+        Width="960"
         Height="640"
         ResizeMode="CanMinimize"
         Style="{DynamicResource AppWindow}"
@@ -23,11 +23,8 @@
                        TextWrapping="Wrap" />
             <!-- 왼쪽 영역 메뉴(FR-033) -->
             <TabControl x:Name="Pages" Margin="0,4,0,0" TabStripPlacement="Left">
-                <TabItem Header="{s:Ui main.tab.slots}" Padding="12,6">
-                    <!-- 슬롯 8줄이 창 높이를 넘을 수 있어 슬롯 영역만 세로로 스크롤한다 -->
-                    <ScrollViewer Focusable="False" VerticalScrollBarVisibility="Auto">
-                        <views:SlotListView x:Name="SlotArea" />
-                    </ScrollViewer>
+                <TabItem x:Name="SlotPage" Header="{s:Ui main.tab.slots}" Padding="12,6">
+                    <views:SlotAssignView x:Name="SlotArea" />
                 </TabItem>
                 <TabItem Header="{s:Ui main.tab.preset}" Padding="12,6">
                     <views:PresetView x:Name="PresetArea" />
