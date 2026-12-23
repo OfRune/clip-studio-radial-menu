@@ -109,7 +109,7 @@ link.problem.switchMissing,"연결 대상을 찾을 수 없습니다. CSP에서 
 main.tab.csp,CSP 연결
 main.tab.info,정보
 main.tab.overlay,오버레이
-main.tab.preset,프리셋
+main.tab.preset,세트
 main.tab.slots,슬롯
 overlay.empty,슬롯 {0}: 연결 없음
 overlay.emptyWithKey,슬롯 {0} ({1}): 연결 없음
@@ -134,29 +134,27 @@ plan.menuNotRead,"CSP의 메뉴 단축키를 읽지 못해, 쓰이지 않는 기
 plan.noFreeKey,"쓰이지 않는 기준 키(F13~F24, F9~F12)가 없음"
 plan.noSubTool,서브툴이 없음
 plan.partialRead,도구 정보의 일부를 읽지 못해 기준 키를 지정할 수 없습니다
-preset.active,적용 중
-preset.activeChanged,적용 중 · 그 뒤에 바꾼 연결 있음
-preset.applied,"""{0}""을(를) 적용했습니다"
-preset.apply,적용
-preset.confirm.apply,"지금 슬롯 연결은 프리셋으로 저장되어 있지 않습니다. ""{0}""을(를) 적용하면 지금 연결이 바뀝니다. 적용할까요?"
-preset.confirm.delete,"프리셋 ""{0}""을(를) 지울까요? 슬롯 연결은 그대로 둡니다"
-preset.confirm.overwrite,"같은 이름의 프리셋 ""{0}""이(가) 있습니다. 지금 연결로 덮어쓸까요?"
+preset.add,새 세트
+preset.added,"""{0}""을(를) 만들었습니다"
+preset.applied,"""{0}""(으)로 바꿨습니다"
+preset.confirm.delete,"세트 ""{0}""을(를) 지울까요? 이 세트의 슬롯 연결도 함께 사라집니다"
 preset.count,{0}/{1}
 preset.default.finish,마무리
 preset.default.lineColor,선화·채색
 preset.default.sketch,스케치
 preset.delete,지우기
 preset.deleted,"""{0}""을(를) 지웠습니다"
-preset.empty,"저장한 프리셋이 없습니다. 이름을 적고 ""지금 연결 저장""을 누르세요"
-preset.listName,프리셋 목록
-preset.name,프리셋 이름
-preset.problem.full,프리셋은 {0}개까지 저장할 수 있습니다. 쓰지 않는 프리셋을 지워 주세요
+preset.listName,세트 목록
+preset.name,세트 이름
+preset.newName,세트 {0}
+preset.previous,이전 연결
+preset.previousNumbered,이전 연결 {0}
+preset.problem.full,세트는 {0}개까지 만들 수 있습니다. 쓰지 않는 세트를 지워 주세요
+preset.problem.last,세트가 하나뿐이면 지울 수 없습니다
 preset.problem.name,이름은 1~20자로 적어 주세요
-preset.problem.taken,같은 이름의 프리셋이 있습니다: {0}
+preset.problem.taken,같은 이름의 세트가 있습니다: {0}
 preset.rename,이름 바꾸기
 preset.renamed,"""{0}""의 이름을 ""{1}""(으)로 바꿨습니다"
-preset.save,지금 연결 저장
-preset.saved,"""{0}""에 지금 연결을 저장했습니다"
 sequence.menuOverlap,기준 키 {0}: 메뉴 명령이나 자동 동작과 겹침
 sequence.missing,CSP에 없는 서브툴
 sequence.noBaseKey,기준 키 없음
@@ -275,8 +273,7 @@ tools.treeName,"도구, 그룹, 서브툴 목록"
 tray.exit,종료
 tray.open,설정 열기
 tray.overlay,오버레이 켜기/끄기
-tray.preset,프리셋
-tray.presetEmpty,저장한 프리셋 없음
+tray.preset,세트
 tray.state.caution,PaletteNudge: CSP를 찾지 못했거나 키를 보낼 수 없음
 tray.state.normal,PaletteNudge: CSP 연결됨
 tray.state.waiting,PaletteNudge: CSP를 기다리는 중

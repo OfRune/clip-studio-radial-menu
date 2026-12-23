@@ -34,10 +34,10 @@ internal sealed record AppSettings
     /// <summary>연결 상태 오버레이(mapping-overlay FR-009, ui-ux FR-045).</summary>
     public OverlaySettings Overlay { get; init; } = new();
 
-    /// <summary>이름을 붙여 저장한 슬롯 연결(preset FR-011). 최대 20개.</summary>
+    /// <summary>이름을 붙인 슬롯 연결 묶음, 화면 이름은 세트(preset FR-011). 최대 20개.</summary>
     public IReadOnlyList<PresetSettings> Presets { get; init; } = [];
 
-    /// <summary>마지막으로 저장하거나 적용한 프리셋의 이름. 없으면 null(preset FR-012).</summary>
+    /// <summary>지금 세트의 이름. 이 세트의 연결은 <see cref="Slots"/>의 연결과 같다(preset FR-011).</summary>
     public string? ActivePreset { get; init; }
 }
 
