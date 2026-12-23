@@ -29,7 +29,8 @@ internal sealed class SlotListViewModel : INotifyPropertyChanged
     private SlotTester? _tester;
     private bool _isCspMissing;
 
-    public SlotListViewModel(IReadOnlyList<SlotSettings?> saved, ILog log)
+    /// <param name="quickSlotKey">저장된 퀵슬롯 키. 쓸 수 없는 키이거나 슬롯 키와 같으면 비워 둔다.</param>
+    public SlotListViewModel(IReadOnlyList<SlotSettings?> saved, ILog log, SlotKeySettings? quickSlotKey = null)
     {
         _log = log;
         var rows = new List<SlotRow>();
@@ -44,18 +45,14 @@ internal sealed class SlotListViewModel : INotifyPropertyChanged
         }
 
         Slots = rows;
+        var isQuickUsable = quickSlotKey is { Vk: var quick } && SlotKeyRules.FindProblem(quick) is null && rows.All(row => row.VirtualKey != quick);
+        QuickSlotKey = new QuickSlotKeyInput(isQuickUsable ? quickSlotKey!.Vk : null, FindProblem);
+        QuickSlotKey.KeyChanged += OnKeyChanged;
         CheckShortcuts();
         UpdateEmptyHint();
         foreach (var row in rows)
         {
-            row.KeyChanged += (_, _) =>
-            {
-                // 설정 파일에서 슬롯 키와 겹쳐 막아 둔 키 조합이 풀릴 수 있다
-                rows.ForEach(slot => Resolve(slot, slot.Link));
-                CheckShortcuts();
-                Changed?.Invoke(this, EventArgs.Empty);
-                NotifyAll();
-            };
+            row.KeyChanged += OnKeyChanged;
             row.LabelChanged += (_, _) => Changed?.Invoke(this, EventArgs.Empty);
             Resolve(row, row.Link);
         }
@@ -73,6 +70,12 @@ internal sealed class SlotListViewModel : INotifyPropertyChanged
     public event EventHandler<string>? BaseKeyRequested;
 
     public IReadOnlyList<SlotRow> Slots { get; }
+
+    /// <summary>원형 퀵슬롯을 부르는 키(ui-ux FR-036).</summary>
+    public QuickSlotKeyInput QuickSlotKey { get; }
+
+    /// <summary>앱이 받는 키를 지정하는 칸 모두. 같은 키를 두 곳에 쓸 수 없다.</summary>
+    private IEnumerable<KeyInput> KeyInputs => [.. Slots, QuickSlotKey];
 
     /// <summary>서브툴 고르기 목록에서 고른 줄을 연결할 수 있는지.</summary>
     public bool CanPick => FindPickLink().Link is not null;
@@ -212,12 +215,14 @@ internal sealed class SlotListViewModel : INotifyPropertyChanged
         CheckShortcuts();
     }
 
+    public SlotKeySettings? QuickSlotKeyToSettings() => ToSettings(QuickSlotKey);
+
     public IReadOnlyList<SlotSettings> ToSettings() =>
     [
         .. Slots.Select(slot => new SlotSettings
         {
             No = slot.Number,
-            Key = slot.VirtualKey is { } key ? new SlotKeySettings { Vk = key, Name = SlotKeyRules.NameOf(key) } : null,
+            Key = ToSettings(slot),
             Link = slot.Link is { } link ? ToSettings(link) : null,
         }),
     ];
@@ -262,6 +267,9 @@ internal sealed class SlotListViewModel : INotifyPropertyChanged
         return link is null ? null : (link with { Description = saved.Description }).WithLabel(saved.Label);
     }
 
+    private static SlotKeySettings? ToSettings(KeyInput input) =>
+        input.VirtualKey is { } key ? new SlotKeySettings { Vk = key, Name = SlotKeyRules.NameOf(key) } : null;
+
     private static SlotLinkSettings ToSettings(SlotLink link) => new()
     {
         Type = link switch
@@ -288,7 +296,7 @@ internal sealed class SlotListViewModel : INotifyPropertyChanged
         }
 
         return row.Keys is not { } keys ? (null, Ui.Format("link.guide.noBaseKey", row.Name, row.Detail))
-            : FindSlotUsing(keys) is { } used ? (null, DescribeLoop(used))
+            : FindInputUsing(keys) is { } used ? (null, DescribeLoop(used))
             : (SlotLink.CreateFeature(row.Item.Id, row.Name), Ui.Format("features.guide.selected", row.Name, keys.StepsText));
     }
 
@@ -314,7 +322,7 @@ internal sealed class SlotListViewModel : INotifyPropertyChanged
             return (null, Ui.Format("link.guide.noBaseKey", name, result.Problem));
         }
 
-        if (FindSlotUsing(keys.VirtualKeys[0]) is { } used)
+        if (FindInputUsing(keys.VirtualKeys[0]) is { } used)
         {
             return (null, DescribeLoop(used));
         }
@@ -323,19 +331,33 @@ internal sealed class SlotListViewModel : INotifyPropertyChanged
         return (SlotLink.Create(result.Target, result.Name), result.SharedNotice == "" ? guide : Ui.Format("link.guide.shared", guide, result.SharedNotice));
     }
 
-    /// <summary>이 키를 보내면 앱이 다시 받게 되는 슬롯. 수정키가 있으면 슬롯 키로 받지 않는다.</summary>
-    private SlotRow? FindSlotUsing(KeyCombination keys) => keys.HasModifier ? null : FindSlotUsing(keys.VirtualKey);
+    /// <summary>이 키를 보내면 앱이 다시 받게 되는 칸. 수정키가 있으면 앱이 받지 않는다.</summary>
+    private KeyInput? FindInputUsing(KeyCombination keys) => keys.HasModifier ? null : FindInputUsing(keys.VirtualKey);
 
-    private SlotRow? FindSlotUsing(int virtualKey) => Slots.FirstOrDefault(slot => slot.VirtualKey == virtualKey);
+    private KeyInput? FindInputUsing(int virtualKey) => KeyInputs.FirstOrDefault(input => input.VirtualKey == virtualKey);
 
-    /// <summary>기능의 단계 중 수정키 없이 보내는 키를 슬롯 키로 쓰는 슬롯(shortcut-mapping FR-003).</summary>
-    private SlotRow? FindSlotUsing(KeySequence feature) =>
-        Slots.FirstOrDefault(slot => slot.VirtualKey is { } key && SendsUnmodified(feature, key));
+    /// <summary>기능의 단계 중 수정키 없이 보내는 키를 받는 칸(shortcut-mapping FR-003).</summary>
+    private KeyInput? FindInputUsing(KeySequence feature) =>
+        KeyInputs.FirstOrDefault(input => input.VirtualKey is { } key && SendsUnmodified(feature, key));
 
     private static bool SendsUnmodified(KeySequence feature, int virtualKey) =>
         feature.Steps.Any(step => step.Modifiers.Count == 0 && step.VirtualKeys.Contains((ushort)virtualKey));
 
-    private static string DescribeLoop(SlotRow slot) => Ui.Format("link.problem.loop", slot.Title);
+    private static string DescribeLoop(KeyInput used) =>
+        used is SlotRow ? Ui.Format("link.problem.loop", used.Title) : Ui.Get("link.problem.loopQuickSlot");
+
+    private void OnKeyChanged(object? sender, EventArgs e)
+    {
+        // 앱이 받는 키와 겹쳐 막아 둔 연결이 풀리거나 새로 막힐 수 있다
+        foreach (var slot in Slots)
+        {
+            Resolve(slot, slot.Link);
+        }
+
+        CheckShortcuts();
+        Changed?.Invoke(this, EventArgs.Empty);
+        NotifyAll();
+    }
 
     private void ChangeLink(SlotRow slot, SlotLink? link)
     {
@@ -383,7 +405,7 @@ internal sealed class SlotListViewModel : INotifyPropertyChanged
         else if (link.Combination is { } keys)
         {
             // 앞서 저장한 키 조합 연결은 계속 보내지만 새로 만들 수 없으므로 기능으로 바꾸라고 알린다(D17)
-            var used = FindSlotUsing(keys);
+            var used = FindInputUsing(keys);
             slot.SetLink(link, used is null ? keys.ToSequence() : null, used is null ? "" : DescribeLoop(used), Ui.Get("link.notice.useFeature"));
         }
         else if (link.FeatureId is { } id)
@@ -427,7 +449,7 @@ internal sealed class SlotListViewModel : INotifyPropertyChanged
         }
 
         var (sequence, problem) = _featureKeys.ToSequence(item, _features);
-        var used = sequence is null ? null : FindSlotUsing(sequence);
+        var used = sequence is null ? null : FindInputUsing(sequence);
         problem = sequence is null ? Ui.Format("link.problem.cannotSend", problem)
             : used is null ? ""
             : DescribeLoop(used);
@@ -445,7 +467,7 @@ internal sealed class SlotListViewModel : INotifyPropertyChanged
             return;
         }
 
-        var used = result.Keys is { } keys ? FindSlotUsing(keys.VirtualKeys[0]) : null;
+        var used = result.Keys is { } keys ? FindInputUsing(keys.VirtualKeys[0]) : null;
         var problem = result.Problem != "" ? Ui.Format("link.problem.cannotSwitch", result.Problem)
             : used is null ? ""
             : DescribeLoop(used);
@@ -454,16 +476,16 @@ internal sealed class SlotListViewModel : INotifyPropertyChanged
 
     private void CheckShortcuts()
     {
-        foreach (var slot in Slots)
+        foreach (var input in KeyInputs)
         {
-            var (conflict, notice) = slot.VirtualKey is not { } key ? (null, "")
+            var (conflict, notice) = input.VirtualKey is not { } key ? (null, "")
                 : _checker is null ? (null, ShortcutConflictChecker.NotReadNotice)
                 : _checker.Check(key);
-            slot.SetCspCheck(conflict ?? "", notice);
+            input.SetCspCheck(conflict ?? "", notice);
         }
     }
 
-    private string? FindProblem(SlotRow slot, int virtualKey)
+    private string? FindProblem(KeyInput input, int virtualKey)
     {
         if (SlotKeyRules.FindProblem(virtualKey) is { } problem)
         {
@@ -471,8 +493,8 @@ internal sealed class SlotListViewModel : INotifyPropertyChanged
         }
 
         var name = SlotKeyRules.NameOf(virtualKey);
-        return Slots.FirstOrDefault(other => other != slot && other.VirtualKey == virtualKey) is { } used
-            ? Ui.Format("slotKey.problem.usedBySlot", name, used.Title)
+        return KeyInputs.FirstOrDefault(other => other != input && other.VirtualKey == virtualKey) is { } used
+            ? used is SlotRow ? Ui.Format("slotKey.problem.usedBySlot", name, used.Title) : Ui.Format("slotKey.problem.usedByQuickSlot", name)
             : Slots.FirstOrDefault(other => SendsAlone(other, virtualKey)) is { } linked
                 ? Ui.Format("slotKey.problem.linkedKey", name, linked.Title)
                 : null;

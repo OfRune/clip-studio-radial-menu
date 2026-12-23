@@ -1,58 +1,26 @@
-using System.ComponentModel;
-using System.Windows.Input;
 using PaletteNudge.Relay;
 using PaletteNudge.Strings;
 
 namespace PaletteNudge.Slots;
 
-/// <summary>슬롯 한 줄의 상태와 슬롯 키 입력(FR-001, FR-041), 연결(FR-003).</summary>
+/// <summary>슬롯 한 줄의 상태. 슬롯 키 입력(FR-001, FR-041)과 연결(FR-003).</summary>
 /// <param name="number">슬롯 번호(1~8).</param>
 /// <param name="virtualKey">저장된 슬롯 키. 없으면 null.</param>
 /// <param name="link">저장된 연결. 없으면 null.</param>
 /// <param name="findProblem">이 슬롯에 쓸 수 없는 키면 이유를, 쓸 수 있으면 null을 돌려준다.</param>
 internal sealed class SlotRow(int number, int? virtualKey, SlotLink? link, Func<SlotRow, int, string?> findProblem)
-    : INotifyPropertyChanged
+    : KeyInput(virtualKey)
 {
-    private bool _isCapturing;
-    private string _problem = "";
-    private bool _isKeyTaken;
-    private string _cspConflict = "";
-    private string _cspNotice = "";
-
-    public event PropertyChangedEventHandler? PropertyChanged;
-
-    /// <summary>슬롯 키가 바뀌었다.</summary>
-    public event EventHandler? KeyChanged;
-
     /// <summary>사용자가 표시 이름을 바꿨다.</summary>
     public event EventHandler? LabelChanged;
 
     public int Number => number;
 
-    public string Title => Ui.Format("slot.title", number);
+    public override string Title => Ui.Format("slot.title", number);
 
-    public string KeyInputName => Ui.Format("slot.keyInputName", number, KeyName);
+    public override string KeyInputName => Ui.Format("slot.keyInputName", number, KeyName);
 
-    public string ClearName => Ui.Format("slot.clearName", number);
-
-    public int? VirtualKey { get; private set; } = virtualKey;
-
-    public string KeyText => _isCapturing ? Ui.Get("slot.pressKey") : KeyName;
-
-    /// <summary>지정하지 못했거나 지정한 키를 받지 못하는 이유.</summary>
-    public string ProblemText =>
-        _problem != "" ? _problem
-        : _isKeyTaken ? Ui.Get("slotKey.problem.taken")
-        : "";
-
-    public bool HasProblem => ProblemText != "";
-
-    /// <summary>지정한 키에 대한 안내. CSP 단축키와 겹쳐도 막지 않고 여기에서 알린다(FR-002). 이유를 보이는 동안에는 숨긴다.</summary>
-    public string NoticeText => ProblemText == "" && VirtualKey is { } key
-        ? string.Join(". ", new[] { SlotKeyRules.Describe(key), _cspConflict, _cspNotice }.Where(text => text != ""))
-        : "";
-
-    public bool CanClear => VirtualKey is not null;
+    public override string ClearName => Ui.Format("slot.clearName", number);
 
     public SlotLink? Link { get; private set; } = link;
 
@@ -123,87 +91,6 @@ internal sealed class SlotRow(int number, int? virtualKey, SlotLink? link, Func<
 
     public bool CanUnlink => Link is not null;
 
-    public bool IsCapturing => _isCapturing;
-
-    /// <summary>다른 프로그램이 먼저 등록해서 앱이 이 키를 받지 못하는지. 키를 바꾸면 지워진다.</summary>
-    public bool IsKeyTaken
-    {
-        get => _isKeyTaken;
-        set
-        {
-            if (value != _isKeyTaken)
-            {
-                _isKeyTaken = value;
-                Update(_isCapturing, _problem);
-            }
-        }
-    }
-
-    private string KeyName => VirtualKey is { } key ? SlotKeyRules.NameOf(key) : Ui.Get("slot.noKey");
-
-    /// <summary>다음에 누르는 키를 슬롯 키로 받기 시작한다.</summary>
-    public void StartCapture() => Update(isCapturing: true, problem: "");
-
-    /// <summary>지정하지 않고 원래 키로 돌아간다.</summary>
-    public void CancelCapture()
-    {
-        if (_isCapturing)
-        {
-            Update(isCapturing: false, problem: "");
-        }
-    }
-
-    /// <summary>입력칸에서 누른 키를 처리한다. 창이 이 키를 평소처럼 쓰면 안 되면 true.</summary>
-    public bool HandleKey(Key key, bool hasModifier, bool isRepeat)
-    {
-        // Tab은 입력 중에도 다음 칸으로 옮기는 데 쓴다(FR-047). 칸을 벗어나면 입력이 취소된다
-        if (!_isCapturing || key == Key.Tab)
-        {
-            return false;
-        }
-
-        if (isRepeat)
-        {
-            // 입력을 시작하려고 누른 Enter가 이어지는 것이다
-            return true;
-        }
-
-        if (key == Key.Escape)
-        {
-            CancelCapture();
-        }
-        else
-        {
-            Press(KeyInterop.VirtualKeyFromKey(key), hasModifier);
-        }
-
-        return true;
-    }
-
-    /// <summary>누른 키를 슬롯 키로 지정한다. 쓸 수 없는 키면 이유를 보이고 다른 키를 계속 기다린다.</summary>
-    public void Press(int virtualKey, bool hasModifier)
-    {
-        if (!_isCapturing)
-        {
-            return;
-        }
-
-        if (findProblem(this, virtualKey) is { } problem)
-        {
-            Update(isCapturing: true, problem);
-        }
-        else if (hasModifier)
-        {
-            Update(isCapturing: true, Ui.Get("slotKey.problem.withModifier"));
-        }
-        else
-        {
-            Set(virtualKey);
-        }
-    }
-
-    public void Clear() => Set(null);
-
     /// <summary>연결과, 그 연결로 보낼 키 순서 또는 쓸 수 없는 이유를 함께 바꾼다.</summary>
     /// <param name="notice">쓸 수 있는 연결에 함께 보일 안내.</param>
     public void SetLink(SlotLink? link, KeySequence? keys, string problem, string notice = "")
@@ -231,32 +118,5 @@ internal sealed class SlotRow(int number, int? virtualKey, SlotLink? link, Func<
         NotifyAll();
     }
 
-    /// <summary>지정한 키가 CSP 단축키와 겹치는지 확인한 결과를 바꾼다.</summary>
-    public void SetCspCheck(string conflict, string notice)
-    {
-        (_cspConflict, _cspNotice) = (conflict, notice);
-        NotifyAll();
-    }
-
-    private void Set(int? virtualKey)
-    {
-        var isChanged = virtualKey != VirtualKey;
-        VirtualKey = virtualKey;
-        _isKeyTaken &= !isChanged;
-        Update(isCapturing: false, problem: "");
-        if (isChanged)
-        {
-            KeyChanged?.Invoke(this, EventArgs.Empty);
-        }
-    }
-
-    private void Update(bool isCapturing, string problem)
-    {
-        _isCapturing = isCapturing;
-        _problem = problem;
-        NotifyAll();
-    }
-
-    // 이름이 비어 있으면 모든 속성이 바뀐 것으로 본다
-    private void NotifyAll() => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(string.Empty));
+    protected override string? FindProblem(int virtualKey) => findProblem(this, virtualKey);
 }

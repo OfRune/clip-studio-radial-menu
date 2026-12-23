@@ -26,9 +26,12 @@ public partial class SlotListView : UserControl
 
     private static SlotRow SlotOf(object sender) => (SlotRow)((FrameworkElement)sender).DataContext;
 
-    private void OnSlotKeyClick(object sender, RoutedEventArgs e) => SlotOf(sender).StartCapture();
+    /// <summary>슬롯 키나 퀵슬롯 키의 입력칸.</summary>
+    private static KeyInput InputOf(object sender) => (KeyInput)((FrameworkElement)sender).DataContext;
 
-    private void OnClearSlotKeyClick(object sender, RoutedEventArgs e) => SlotOf(sender).Clear();
+    private void OnSlotKeyClick(object sender, RoutedEventArgs e) => InputOf(sender).StartCapture();
+
+    private void OnClearSlotKeyClick(object sender, RoutedEventArgs e) => InputOf(sender).Clear();
 
     private void OnGoToCspClick(object sender, RoutedEventArgs e) => GoToCspRequested?.Invoke(this, EventArgs.Empty);
 
@@ -42,7 +45,7 @@ public partial class SlotListView : UserControl
 
     private async void OnTestClick(object sender, RoutedEventArgs e) => await Slots.TestAsync(SlotOf(sender));
 
-    private void OnSlotKeyLostFocus(object sender, KeyboardFocusChangedEventArgs e) => SlotOf(sender).CancelCapture();
+    private void OnSlotKeyLostFocus(object sender, KeyboardFocusChangedEventArgs e) => InputOf(sender).CancelCapture();
 
     /// <summary>키를 받는 동안에는 Enter, Alt, F10처럼 창이 쓰는 키도 슬롯 키 입력으로 다룬다(FR-041).</summary>
     private void OnSlotKeyDown(object sender, KeyEventArgs e)
@@ -54,6 +57,6 @@ public partial class SlotListView : UserControl
             Key.DeadCharProcessed => e.DeadCharProcessedKey,
             _ => e.Key,
         };
-        e.Handled = SlotOf(sender).HandleKey(key, Keyboard.Modifiers != ModifierKeys.None, e.IsRepeat);
+        e.Handled = InputOf(sender).HandleKey(key, Keyboard.Modifiers != ModifierKeys.None, e.IsRepeat);
     }
 }

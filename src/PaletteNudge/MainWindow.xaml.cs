@@ -93,13 +93,13 @@ public partial class MainWindow : Window
         }
 
         var withDefaults = PresetDefaults.Apply(SlotKeyDefaults.Apply(settings.Current), _featureDb);
-        _slots = new SlotListViewModel(withDefaults.Slots, log);
+        _slots = new SlotListViewModel(withDefaults.Slots, log, withDefaults.QuickSlotKey);
 
         var featureKeys = FeatureKeys.ForWindows(null);
         _featureList = new FeatureListViewModel(_featureDb, featureKeys);
         _slots.UseFeatures(_featureDb, featureKeys);
         _slots.UseTester(new SlotTester(TestSender.ForWindows(_relay), CspProcess.IsRunning, CspProcess.BringForward));
-        _slots.Changed += (_, _) => SaveSettings(_settings.Current with { Slots = _slots.ToSettings() });
+        _slots.Changed += (_, _) => SaveSettings(_settings.Current with { Slots = _slots.ToSettings(), QuickSlotKey = _slots.QuickSlotKeyToSettings() });
         SlotArea.DataContext = _slots;
         // 트레이 메뉴에서 적용할 때는 설정 창이 숨어 있을 수 있어 주인 창 없이 묻는다
         _presets = new PresetListViewModel(withDefaults.Presets, withDefaults.ActivePreset, _slots, message => _notices.Confirm(IsVisible ? this : null, message));

@@ -28,6 +28,9 @@ internal sealed record AppSettings
     /// <summary>슬롯 1~8에 지정한 값. 빠진 슬롯은 비어 있는 것으로 본다(FR-001).</summary>
     public IReadOnlyList<SlotSettings> Slots { get; init; } = [];
 
+    /// <summary>원형 퀵슬롯을 부르는 키(ui-ux FR-036). 지정하지 않았으면 null이고 원형 퀵슬롯이 꺼진다.</summary>
+    public SlotKeySettings? QuickSlotKey { get; init; }
+
     /// <summary>연결 상태 오버레이(mapping-overlay FR-009, ui-ux FR-045).</summary>
     public OverlaySettings Overlay { get; init; } = new();
 

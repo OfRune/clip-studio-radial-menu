@@ -92,6 +92,16 @@ public sealed class SettingsStoreTests : IDisposable
     }
 
     [Fact]
+    public void 퀵슬롯_키를_저장하고_다시_읽는다()
+    {
+        var key = new SlotKeySettings { Vk = 0x75, Name = "F6" };
+
+        Assert.True(new SettingsStore(Folder).Save(new AppSettings { QuickSlotKey = key }));
+
+        Assert.Equal(key, new SettingsStore(Folder).Current.QuickSlotKey);
+    }
+
+    [Fact]
     public void 프리셋과_적용_중인_프리셋을_슬롯_키_없이_저장하고_다시_읽는다()
     {
         var link = new SlotLinkSettings { Type = "feature", FeatureId = "F0005", Label = "저장", SubtoolName = "저장" };

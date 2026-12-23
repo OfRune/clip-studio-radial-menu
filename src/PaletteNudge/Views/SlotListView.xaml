@@ -12,6 +12,14 @@
                 </Trigger>
             </Style.Triggers>
         </Style>
+        <Style x:Key="KeyInputButton" BasedOn="{StaticResource {x:Type Button}}" TargetType="Button">
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding HasProblem}" Value="True">
+                    <Setter Property="BorderBrush" Value="{DynamicResource SystemFillColorCriticalBrush}" />
+                    <Setter Property="BorderThickness" Value="2" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
     </UserControl.Resources>
     <StackPanel Margin="16">
         <!-- 다음에 할 일을 알리는 안내(FR-044). 안내가 없으면 버튼과 함께 숨긴다 -->
@@ -43,17 +51,38 @@
                        Text="{Binding ToolsNoticeText}"
                        TextWrapping="Wrap" />
         </DockPanel>
-        <!-- 퀵슬롯 키(ui-ux FR-036)는 원형 퀵슬롯(M7)을 만들 때 채운다. 그때까지 자리만 둔다 -->
-        <StackPanel Orientation="Horizontal">
-            <TextBlock VerticalAlignment="Center" Text="{s:Ui slots.quickSlotKey}" />
-            <Button Width="120"
+        <!-- 퀵슬롯 키(ui-ux FR-036). 원형 퀵슬롯을 만들 때까지는 키만 정해 둘 수 있다고 알린다 -->
+        <DockPanel DataContext="{Binding QuickSlotKey}">
+            <TextBlock VerticalAlignment="Center" Text="{Binding Title}" />
+            <Button x:Name="QuickSlotKeyButton"
+                    Width="120"
                     MinHeight="30"
                     Margin="12,0,0,0"
                     Padding="10,4"
-                    AutomationProperties.Name="{s:Ui slots.quickSlotKey}"
-                    IsEnabled="False" />
-            <TextBlock Margin="12,0,0,0" VerticalAlignment="Center" Text="{s:Ui slots.quickSlotPending}" />
-        </StackPanel>
+                    VerticalAlignment="Center"
+                    AutomationProperties.Name="{Binding KeyInputName}"
+                    Click="OnSlotKeyClick"
+                    Content="{Binding KeyText}"
+                    LostKeyboardFocus="OnSlotKeyLostFocus"
+                    PreviewKeyDown="OnSlotKeyDown"
+                    Style="{StaticResource KeyInputButton}" />
+            <Button Margin="8,0,0,0"
+                    Padding="10,4"
+                    VerticalAlignment="Center"
+                    AutomationProperties.Name="{Binding ClearName}"
+                    Click="OnClearSlotKeyClick"
+                    Content="{s:Ui slot.clear}"
+                    IsEnabled="{Binding CanClear}" />
+            <StackPanel Margin="12,0,0,0" VerticalAlignment="Center">
+                <TextBlock AutomationProperties.LiveSetting="Polite"
+                           Foreground="{DynamicResource SystemFillColorCriticalBrush}"
+                           Style="{StaticResource HiddenWhenEmpty}"
+                           Text="{Binding ProblemText}"
+                           TextWrapping="Wrap" />
+                <TextBlock Style="{StaticResource HiddenWhenEmpty}" Text="{Binding NoticeText}" TextWrapping="Wrap" />
+                <TextBlock Text="{s:Ui slots.quickSlotPending}" TextWrapping="Wrap" />
+            </StackPanel>
+        </DockPanel>
         <ItemsControl Margin="0,8,0,0" Focusable="False" ItemsSource="{Binding Slots}">
             <ItemsControl.ItemTemplate>
                 <DataTemplate>
@@ -77,19 +106,8 @@
                                 Click="OnSlotKeyClick"
                                 Content="{Binding KeyText}"
                                 LostKeyboardFocus="OnSlotKeyLostFocus"
-                                PreviewKeyDown="OnSlotKeyDown">
-                            <Button.Style>
-                                <Style BasedOn="{StaticResource {x:Type Button}}" TargetType="Button">
-                                    <Style.Triggers>
-                                        <DataTrigger Binding="{Binding HasProblem}" Value="True">
-                                            <Setter Property="BorderBrush" Value="{DynamicResource SystemFillColorCriticalBrush}" />
-                                            <Setter Property="BorderThickness" Value="2" />
-                                        </DataTrigger>
-                                    </Style.Triggers>
-                                </Style>
-                            </Button.Style>
-                        </Button>
-                        <Button Grid.Column="2"
+                                PreviewKeyDown="OnSlotKeyDown"
+                                Style="{StaticResource KeyInputButton}" />                        <Button Grid.Column="2"
                                 Margin="8,0,0,0"
                                 Padding="10,4"
                                 AutomationProperties.Name="{Binding ClearName}"
