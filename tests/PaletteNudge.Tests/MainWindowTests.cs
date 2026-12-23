@@ -225,20 +225,48 @@ public sealed class MainWindowTests : IDisposable
         RunOnStaThread(() =>
         {
             var window = new MainWindow(new SettingsStore(_root), _log, _log, notices);
-            Assert.Equal(["스케치", "선화·채색", "마무리"], window.Presets.Names);
+            Assert.Equal(["세트 1", "스케치", "선화·채색", "마무리"], window.Presets.Names);
             var saved = new SettingsStore(_root).Current;
             Assert.True(saved.PresetDefaultsApplied);
-            Assert.Equal(3, saved.Presets.Count);
+            Assert.Equal((4, "세트 1"), (saved.Presets.Count, saved.ActivePreset));
+            Assert.All(((SlotListViewModel)window.SlotArea.DataContext).Slots, slot => Assert.Null(slot.Link));
 
-            window.Presets.Selected = window.Presets.Presets[0];
-            window.Presets.DeleteSelected();
+            window.Presets.Apply("스케치");
+            window.Presets.Delete();
             window.Exit();
         });
 
         RunOnStaThread(() =>
         {
             var window = new MainWindow(new SettingsStore(_root), _log, _log);
-            Assert.Equal(["선화·채색", "마무리"], window.Presets.Names);
+            Assert.Equal(["세트 1", "선화·채색", "마무리"], window.Presets.Names);
+            window.Exit();
+        });
+    }
+
+    [Fact]
+    public void 연결을_바꾸면_지금_세트와_함께_저장하고_다시_실행해도_새_세트가_생기지_않는다()
+    {
+        // 기본 슬롯 키(F1~F8)를 실제로 등록하지 않도록 슬롯 키 판단은 끝난 설정으로 시작한다
+        new SettingsStore(_root).Save(new AppSettings { SlotKeyDefaultsApplied = true });
+        RunOnStaThread(() =>
+        {
+            var window = new MainWindow(new SettingsStore(_root), _log, _log);
+            window.Presets.Apply("마무리");
+            var slots = (SlotListViewModel)window.SlotArea.DataContext;
+            slots.Slots[0].Label = "내 이름";
+            slots.Unlink(slots.Slots[1]);
+            window.Exit();
+        });
+
+        var saved = new SettingsStore(_root).Current;
+        var preset = Assert.Single(saved.Presets, preset => preset.Name == saved.ActivePreset);
+        Assert.Equal(("마무리", "내 이름", null), (preset.Name, preset.Slots[0].Link?.Label, preset.Slots[1].Link));
+        Assert.Equal(preset.Slots.Select(slot => slot.Link), saved.Slots.Select(slot => slot.Link));
+        RunOnStaThread(() =>
+        {
+            var window = new MainWindow(new SettingsStore(_root), _log, _log);
+            Assert.Equal((4, "마무리"), (window.Presets.Names.Count, window.Presets.ActiveName));
             window.Exit();
         });
     }

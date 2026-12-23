@@ -6,26 +6,23 @@ using PaletteNudge.Strings;
 
 namespace PaletteNudge.Presets;
 
-/// <summary>프리셋 목록의 한 줄. 목록에서 고른 줄이 풀리지 않도록 이름과 상태만 바꾼다.</summary>
+/// <summary>세트 목록의 한 줄. 목록에서 고른 줄이 풀리지 않도록 이름만 바꾼다.</summary>
 internal sealed class PresetRow(string name) : INotifyPropertyChanged
 {
     public event PropertyChangedEventHandler? PropertyChanged;
 
     public string Name { get; private set; } = name;
 
-    /// <summary>적용 중인지와 그 뒤에 연결을 바꿨는지. 적용 중이 아니면 빈 문자열.</summary>
-    public string State { get; private set; } = "";
-
-    internal void Set(string name, string state)
+    internal void Rename(string name)
     {
-        (Name, State) = (name, state);
-        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(string.Empty));
+        Name = name;
+        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Name)));
     }
 }
 
 /// <summary>
-/// 프리셋 저장, 적용, 이름 변경, 삭제(preset FR-011~013). 프리셋에는 슬롯 8개의 연결만 넣고 슬롯 키는 넣지 않는다.
-/// 덮어쓰기, 저장하지 않은 연결을 바꾸는 적용, 삭제는 사용자 확인을 받는다.
+/// 세트(프리셋) 전환, 만들기, 이름 변경, 삭제(preset FR-011~013). 세트에는 슬롯 8개의 연결만 넣고 슬롯 키는 넣지 않는다.
+/// 지금 슬롯 연결은 늘 지금 세트에 들어 있고, 연결을 바꾸면 바로 지금 세트에 반영한다.
 /// </summary>
 internal sealed class PresetListViewModel : INotifyPropertyChanged
 {
@@ -35,44 +32,62 @@ internal sealed class PresetListViewModel : INotifyPropertyChanged
     private readonly SlotListViewModel _slots;
     private readonly Func<string, bool> _confirm;
     private readonly List<PresetSettings> _presets;
-    private readonly ObservableCollection<PresetRow> _rows = [];
-    private string? _active;
-    private string _nameText = "";
-    private PresetRow? _selected;
+    private readonly ObservableCollection<PresetRow> _rows;
+    private int _active;
+    private bool _isSwitching;
+    private string _nameText;
     private string _messageText = "";
 
+    /// <param name="saved"><see cref="PresetStart"/>로 맞춘 세트 목록. 하나 이상이다.</param>
+    /// <param name="active">지금 세트의 이름. 이 세트의 연결은 슬롯 연결과 같다.</param>
     /// <param name="confirm">문구를 보이고 사용자가 "예"를 눌렀는지 돌려준다.</param>
     public PresetListViewModel(IReadOnlyList<PresetSettings> saved, string? active, SlotListViewModel slots, Func<string, bool> confirm)
     {
         (_slots, _confirm) = (slots, confirm);
-        // 설정 파일을 직접 고쳐 이름이 겹치거나 비었거나 20개를 넘을 수 있다. 앞의 것만 쓴다
-        _presets = [.. saved.Where(preset => IsValidName(preset.Name)).DistinctBy(preset => preset.Name.Trim()).Take(MaxCount)];
-        _active = _presets.Any(preset => preset.Name == active) ? active : null;
-        foreach (var preset in _presets)
+        _presets = [.. saved];
+        _rows = [.. saved.Select(preset => new PresetRow(preset.Name))];
+        _active = Math.Max(0, _presets.FindIndex(preset => preset.Name == active));
+        _nameText = ActiveName;
+        slots.Changed += (_, _) =>
         {
-            _rows.Add(new PresetRow(preset.Name));
-        }
-
-        UpdateRows();
-        // 적용한 뒤 연결을 바꾸면 "바뀐 연결 있음"으로 보인다
-        slots.Changed += (_, _) => UpdateRows();
+            if (!_isSwitching)
+            {
+                StoreLinks();
+                Changed?.Invoke(this, EventArgs.Empty);
+            }
+        };
     }
 
     public event PropertyChangedEventHandler? PropertyChanged;
 
-    /// <summary>저장할 값(프리셋 목록이나 적용 중인 프리셋)이 바뀌었다.</summary>
+    /// <summary>저장할 값(슬롯, 세트 목록, 지금 세트)이 바뀌었다. 슬롯과 지금 세트가 같아진 뒤에 한 번 알린다.</summary>
     public event EventHandler? Changed;
 
-    /// <summary>저장 순서대로의 줄. 같은 객체를 계속 쓴다.</summary>
+    /// <summary>만든 순서대로의 줄. 같은 객체를 계속 쓴다.</summary>
     public ObservableCollection<PresetRow> Presets => _rows;
 
     public IReadOnlyList<PresetSettings> Saved => _presets;
 
-    public string? ActiveName => _active;
+    public string ActiveName => _presets[_active].Name;
 
-    /// <summary>트레이 메뉴처럼 목록에서 바로 적용할 프리셋 이름들.</summary>
+    /// <summary>트레이 메뉴처럼 목록에서 바로 고를 세트 이름들.</summary>
     public IReadOnlyList<string> Names => [.. _presets.Select(preset => preset.Name)];
 
+    /// <summary>지금 세트의 줄. 다른 줄로 바꾸면 그 세트로 전환한다.</summary>
+    public PresetRow? Current
+    {
+        get => _rows[_active];
+        set
+        {
+            // 목록에서 줄이 빠질 때 화면이 null을 넣는다. 지금 세트는 늘 있으므로 무시한다
+            if (value is not null)
+            {
+                Apply(value.Name);
+            }
+        }
+    }
+
+    /// <summary>이름 변경 칸의 글자.</summary>
     public string NameText
     {
         get => _nameText;
@@ -83,109 +98,56 @@ internal sealed class PresetListViewModel : INotifyPropertyChanged
         }
     }
 
-    public PresetRow? Selected
-    {
-        get => _selected;
-        set
-        {
-            _selected = value;
-            if (value is not null)
-            {
-                _nameText = value.Name;
-            }
-
-            Notify();
-        }
-    }
-
     /// <summary>마지막 동작의 결과나 할 수 없는 이유.</summary>
     public string MessageText => _messageText;
 
     public string CountText => Ui.Format("preset.count", _presets.Count, MaxCount);
 
-    public string EmptyText => _presets.Count == 0 ? Ui.Get("preset.empty") : "";
+    public bool CanAdd => _presets.Count < MaxCount;
 
-    public bool CanSave => IsValidName(_nameText);
+    public bool CanDelete => _presets.Count > 1;
 
-    public bool CanChangeSelected => _selected is not null;
+    /// <summary>새 세트나 삭제 버튼을 누를 수 없는 이유. 둘 다 누를 수 있으면 빈 문자열.</summary>
+    public string LimitText => !CanAdd ? Ui.Format("preset.problem.full", MaxCount) : !CanDelete ? Ui.Get("preset.problem.last") : "";
 
-    /// <summary>지금 슬롯 연결을 적은 이름으로 저장한다. 같은 이름이 있으면 덮어쓸지 묻는다(FR-011).</summary>
-    public void Save()
+    /// <summary>빈 세트를 만들어 지금 세트로 삼는다(FR-011).</summary>
+    public void Add()
     {
-        var name = _nameText.Trim();
-        if (!IsValidName(name))
-        {
-            Show(Ui.Get("preset.problem.name"));
-            return;
-        }
-
-        var index = _presets.FindIndex(preset => preset.Name == name);
-        if (index < 0 && _presets.Count >= MaxCount)
-        {
-            Show(Ui.Format("preset.problem.full", MaxCount));
-            return;
-        }
-
-        if (index >= 0 && !_confirm(Ui.Format("preset.confirm.overwrite", name)))
+        if (!CanAdd)
         {
             return;
         }
 
-        var preset = new PresetSettings { Name = name, Slots = _slots.LinksToSettings() };
-        if (index >= 0)
-        {
-            _presets[index] = preset;
-        }
-        else
-        {
-            _presets.Add(preset);
-            _rows.Add(new PresetRow(name));
-        }
-
-        _active = name;
-        _selected = _rows.First(row => row.Name == name);
-        Commit(Ui.Format("preset.saved", name));
+        var preset = new PresetSettings { Name = NewName(_presets) };
+        _presets.Add(preset);
+        _rows.Add(new PresetRow(preset.Name));
+        SwitchTo(_presets.Count - 1);
+        Commit(Ui.Format("preset.added", preset.Name));
     }
 
-    /// <summary>고른 프리셋을 적용한다(FR-012).</summary>
-    public void ApplySelected()
-    {
-        if (_selected is { } row)
-        {
-            Apply(row.Name);
-        }
-    }
-
-    /// <summary>
-    /// 프리셋의 연결로 슬롯 8개의 연결을 바꾼다. 지금 연결이 어느 프리셋에도 저장되어 있지 않으면 바뀐다고 알리고 확인을 받는다(FR-012).
-    /// </summary>
-    /// <returns>적용했으면 true.</returns>
+    /// <summary>지금 세트를 바꾼다. 슬롯 8개의 연결이 그 세트의 연결로 바뀌고 슬롯 키는 그대로다(FR-012).</summary>
+    /// <returns>전환했거나 이미 지금 세트이면 true.</returns>
     public bool Apply(string name)
     {
-        if (_presets.FirstOrDefault(preset => preset.Name == name) is not { } preset)
+        var index = _presets.FindIndex(preset => preset.Name == name);
+        if (index < 0)
         {
             return false;
         }
 
-        if (!_presets.Any(Matches) && !_confirm(Ui.Format("preset.confirm.apply", name)))
+        if (index != _active)
         {
-            return false;
+            SwitchTo(index);
+            Commit(Ui.Format("preset.applied", name));
         }
 
-        _slots.ApplyLinks(preset.Slots);
-        _active = name;
-        Commit(Ui.Format("preset.applied", name));
         return true;
     }
 
-    /// <summary>고른 프리셋의 이름을 이름 칸의 이름으로 바꾼다. 다른 프리셋과 같은 이름이면 바꾸지 않는다(FR-013).</summary>
-    public void RenameSelected()
+    /// <summary>지금 세트의 이름을 이름 칸의 이름으로 바꾼다. 다른 세트와 같은 이름이면 바꾸지 않는다(FR-013).</summary>
+    public void Rename()
     {
-        if (_selected is not { } row)
-        {
-            return;
-        }
-
+        var before = ActiveName;
         var name = _nameText.Trim();
         if (!IsValidName(name))
         {
@@ -193,77 +155,81 @@ internal sealed class PresetListViewModel : INotifyPropertyChanged
             return;
         }
 
-        if (name == row.Name)
+        if (name == before)
         {
             return;
         }
 
-        if (_presets.Any(preset => preset.Name == name))
+        if (IsTaken(_presets.Where(preset => preset.Name != before), name))
         {
             Show(Ui.Format("preset.problem.taken", name));
             return;
         }
 
-        var before = row.Name;
-        var index = _presets.FindIndex(preset => preset.Name == before);
-        _presets[index] = _presets[index] with { Name = name };
-        if (_active == before)
-        {
-            _active = name;
-        }
-
+        _presets[_active] = _presets[_active] with { Name = name };
+        _rows[_active].Rename(name);
         Commit(Ui.Format("preset.renamed", before, name));
     }
 
-    /// <summary>고른 프리셋을 확인을 받고 지운다. 적용 중인 프리셋이어도 슬롯 연결은 그대로 둔다(FR-013).</summary>
-    public void DeleteSelected()
+    /// <summary>
+    /// 지금 세트를 확인을 받고 지운다. 다음 세트(마지막이면 이전 세트)가 지금 세트가 된다. 하나뿐이면 지우지 않는다(FR-013).
+    /// </summary>
+    public void Delete()
     {
-        if (_selected is not { } row || !_confirm(Ui.Format("preset.confirm.delete", row.Name)))
+        var name = ActiveName;
+        if (!CanDelete || !_confirm(Ui.Format("preset.confirm.delete", name)))
         {
             return;
         }
 
-        _presets.RemoveAll(preset => preset.Name == row.Name);
-        _rows.Remove(row);
-        if (_active == row.Name)
+        var index = _active;
+        _presets.RemoveAt(index);
+        SwitchTo(Math.Min(index, _presets.Count - 1));
+        _rows.RemoveAt(index);
+        Commit(Ui.Format("preset.deleted", name));
+    }
+
+    internal static bool IsValidName(string name) => name.Trim().Length is >= 1 and <= MaxNameLength;
+
+    internal static bool IsTaken(IEnumerable<PresetSettings> presets, string name) => presets.Any(preset => preset.Name.Trim() == name);
+
+    /// <summary>새 세트의 이름. 쓰지 않은 가장 작은 번호를 붙인다.</summary>
+    internal static string NewName(IReadOnlyList<PresetSettings> presets) => FirstFree(presets, 1, number => Ui.Format("preset.newName", number));
+
+    internal static string FirstFree(IReadOnlyList<PresetSettings> presets, int start, Func<int, string> nameOf)
+    {
+        var number = start;
+        while (IsTaken(presets, nameOf(number)))
         {
-            _active = null;
+            number++;
         }
 
-        _selected = null;
-        Commit(Ui.Format("preset.deleted", row.Name));
+        return nameOf(number);
     }
 
-    private static bool IsValidName(string name) => name.Trim().Length is >= 1 and <= MaxNameLength;
-
-    /// <summary>지금 슬롯 연결이 이 프리셋과 같은지. CSP에서 따라 바뀌는 서브툴 이름은 보지 않는다.</summary>
-    private bool Matches(PresetSettings preset)
+    private void SwitchTo(int index)
     {
-        var current = _slots.LinksToSettings();
-        return current.All(slot => Same(slot.Link, preset.Slots.FirstOrDefault(saved => saved.No == slot.No)?.Link));
+        _active = index;
+        _isSwitching = true;
+        try
+        {
+            _slots.ApplyLinks(_presets[index].Slots);
+        }
+        finally
+        {
+            _isSwitching = false;
+        }
+
+        StoreLinks();
     }
 
-    private static bool Same(SlotLinkSettings? left, SlotLinkSettings? right) =>
-        left is null || right is null ? left is null && right is null
-        : left with { SubtoolName = "" } == right with { SubtoolName = "" };
+    private void StoreLinks() => _presets[_active] = _presets[_active] with { Slots = _slots.LinksToSettings() };
 
     private void Commit(string message)
     {
-        _messageText = message;
-        UpdateRows();
+        _nameText = ActiveName;
         Changed?.Invoke(this, EventArgs.Empty);
-    }
-
-    private void UpdateRows()
-    {
-        foreach (var (row, preset) in _rows.Zip(_presets))
-        {
-            row.Set(
-                preset.Name,
-                preset.Name != _active ? "" : Matches(preset) ? Ui.Get("preset.active") : Ui.Get("preset.activeChanged"));
-        }
-
-        Notify();
+        Show(message);
     }
 
     private void Show(string message)

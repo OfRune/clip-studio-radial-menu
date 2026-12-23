@@ -6,7 +6,7 @@ using PaletteNudge.Slots;
 
 namespace PaletteNudge.Tests.Presets;
 
-/// <summary>프리셋 저장, 적용, 이름 변경, 삭제(preset FR-011~013).</summary>
+/// <summary>세트 자동 저장, 전환, 만들기, 이름 변경, 삭제(preset FR-011~013).</summary>
 public sealed class PresetListViewModelTests : IDisposable
 {
     private const int F5 = 0x74;
@@ -25,174 +25,149 @@ public sealed class PresetListViewModelTests : IDisposable
     }
 
     [Fact]
-    public void 지금_연결을_슬롯_키_없이_저장하고_적용_중으로_보인다()
+    public void 연결을_바꾸면_지금_세트에만_슬롯_키_없이_바로_저장한다()
     {
         var slots = Slots(new SlotSettings { No = 1, Key = new SlotKeySettings { Vk = F5 }, Link = Feature("F1", "저장") });
-        var presets = Create(slots);
+        var presets = Create(slots, "A", Set("A", Feature("F1", "저장")), Set("B", Feature("F2", "자")));
+        var changed = 0;
+        presets.Changed += (_, _) =>
+        {
+            changed++;
+            Assert.Equal(slots.LinksToSettings(), presets.Saved[0].Slots);
+        };
+
+        slots.Slots[0].Label = "내 이름";
+        Assert.Equal("내 이름", presets.Saved[0].Slots[0].Link?.Label);
+        slots.Unlink(slots.Slots[0]);
+
+        Assert.Null(presets.Saved[0].Slots[0].Link);
+        Assert.All(presets.Saved[0].Slots, slot => Assert.Null(slot.Key));
+        Assert.Equal("F2", presets.Saved[1].Slots[0].Link?.FeatureId);
+        Assert.Equal(2, changed);
+        Assert.Empty(_asked);
+    }
+
+    [Fact]
+    public void 전환하면_묻지_않고_연결만_바뀌며_한_번_알리고_앞_세트는_그대로다()
+    {
+        var slots = Slots(new SlotSettings { No = 1, Key = new SlotKeySettings { Vk = F5 }, Link = Feature("F1", "저장") });
+        var presets = Create(slots, "A", Set("A", Feature("F1", "저장")), Set("B", null, Feature("F2", "자")));
         var changed = 0;
         presets.Changed += (_, _) => changed++;
 
-        presets.NameText = " 채색 ";
-        presets.Save();
+        Assert.True(presets.Apply("B"));
+        Assert.True(presets.Apply("B"));
+        Assert.False(presets.Apply("없는 세트"));
 
-        var saved = Assert.Single(presets.Saved);
-        Assert.Equal("채색", saved.Name);
-        Assert.Equal([1, 2, 3, 4, 5, 6, 7, 8], saved.Slots.Select(slot => slot.No));
-        Assert.All(saved.Slots, slot => Assert.Null(slot.Key));
-        Assert.Equal("F1", saved.Slots[0].Link?.FeatureId);
-        Assert.Equal(("채색", "적용 중", 1, "1/20"), (presets.ActiveName, presets.Presets[0].State, changed, presets.CountText));
-        Assert.Equal("\"채색\"에 지금 연결을 저장했습니다", presets.MessageText);
-    }
-
-    [Theory]
-    [InlineData("")]
-    [InlineData("   ")]
-    [InlineData("이름이스무자를넘는아주긴프리셋이름입니다요")]
-    public void 이름은_1에서_20자다(string name)
-    {
-        var presets = Create(Slots());
-        presets.NameText = name;
-
-        presets.Save();
-
-        Assert.False(presets.CanSave);
-        Assert.Empty(presets.Saved);
-        Assert.Equal("이름은 1~20자로 적어 주세요", presets.MessageText);
-    }
-
-    [Fact]
-    public void 같은_이름은_덮어쓸지_묻고_아니오면_그대로_둔다()
-    {
-        var slots = Slots(new SlotSettings { No = 1, Link = Feature("F1", "저장") });
-        var presets = Create(slots);
-        presets.NameText = "채색";
-        presets.Save();
-        slots.Unlink(slots.Slots[0]);
-
-        _answer = false;
-        presets.Save();
-        Assert.Equal("F1", presets.Saved[0].Slots[0].Link?.FeatureId);
-        _answer = true;
-        presets.Save();
-
-        Assert.Equal(["같은 이름의 프리셋 \"채색\"이(가) 있습니다. 지금 연결로 덮어쓸까요?", "같은 이름의 프리셋 \"채색\"이(가) 있습니다. 지금 연결로 덮어쓸까요?"], _asked);
-        Assert.Null(Assert.Single(presets.Saved).Slots[0].Link);
-    }
-
-    [Fact]
-    public void 스무_개를_넘겨_저장하지_않지만_있는_이름은_덮어쓴다()
-    {
-        var saved = Enumerable.Range(1, 20).Select(number => new PresetSettings { Name = $"P{number}" }).ToList();
-        var presets = new PresetListViewModel(saved, null, Slots(), Confirm);
-
-        presets.NameText = "P21";
-        presets.Save();
-        Assert.Equal("프리셋은 20개까지 저장할 수 있습니다. 쓰지 않는 프리셋을 지워 주세요", presets.MessageText);
-        presets.NameText = "P3";
-        presets.Save();
-
-        Assert.Equal(20, presets.Saved.Count);
-        Assert.Equal("P3", presets.ActiveName);
-    }
-
-    [Fact]
-    public void 적용하면_연결을_바꾸고_슬롯_키는_그대로_두며_저장하지_않은_연결이면_먼저_묻는다()
-    {
-        var preset = new PresetSettings { Name = "선화", Slots = [new SlotSettings { No = 2, Link = Feature("F2", "자에 스냅") }] };
-        var slots = Slots(new SlotSettings { No = 1, Key = new SlotKeySettings { Vk = F5 }, Link = Feature("F1", "저장") });
-        var presets = new PresetListViewModel([preset], null, slots, Confirm);
-
-        _answer = false;
-        Assert.False(presets.Apply("선화"));
-        Assert.Equal("F1", slots.Slots[0].Link?.FeatureId);
-        _answer = true;
-        Assert.True(presets.Apply("선화"));
-
-        Assert.Equal("지금 슬롯 연결은 프리셋으로 저장되어 있지 않습니다. \"선화\"을(를) 적용하면 지금 연결이 바뀝니다. 적용할까요?", _asked[0]);
         Assert.Equal((null, "F2", F5), (slots.Slots[0].Link, slots.Slots[1].Link?.FeatureId, slots.Slots[0].VirtualKey));
-        Assert.Equal(("선화", "적용 중"), (presets.ActiveName, presets.Presets[0].State));
+        Assert.Equal(("B", "B", 1), (presets.ActiveName, presets.Current?.Name, changed));
+        Assert.Equal("F1", presets.Saved[0].Slots[0].Link?.FeatureId);
+        Assert.Empty(_asked);
         Assert.True(_log.Close(TimeSpan.FromSeconds(30)));
         Assert.Contains("\"by\":\"preset\"", File.ReadAllText(Assert.Single(Directory.GetFiles(_root))));
     }
 
     [Fact]
-    public void 지금_연결이_어느_프리셋과_같으면_묻지_않고_적용한_뒤_연결을_바꾸면_바뀐_연결이_있다고_보인다()
-    {
-        var slots = Slots();
-        var presets = Create(slots);
-        presets.NameText = "빈 슬롯";
-        presets.Save();
-        var other = new PresetSettings { Name = "선화", Slots = [new SlotSettings { No = 1, Link = Feature("F2", "자에 스냅") }] };
-        presets = new PresetListViewModel([.. presets.Saved, other], "빈 슬롯", slots, Confirm);
-
-        Assert.True(presets.Apply("선화"));
-        slots.Slots[0].Label = "자";
-
-        Assert.Empty(_asked);
-        Assert.Equal("적용 중 · 그 뒤에 바꾼 연결 있음", presets.Presets[1].State);
-        Assert.Equal("", presets.Presets[0].State);
-    }
-
-    [Fact]
-    public void 이름을_바꾸면_적용_중인_이름도_바뀌고_다른_프리셋과_같은_이름이면_바꾸지_않는다()
-    {
-        var presets = new PresetListViewModel([new PresetSettings { Name = "A" }, new PresetSettings { Name = "B" }], "A", Slots(), Confirm);
-        var first = presets.Presets[0];
-
-        presets.Selected = first;
-        Assert.Equal("A", presets.NameText);
-        presets.NameText = "B";
-        presets.RenameSelected();
-        Assert.Equal("같은 이름의 프리셋이 있습니다: B", presets.MessageText);
-        presets.NameText = "스케치";
-        presets.RenameSelected();
-
-        Assert.Equal(["스케치", "B"], presets.Names);
-        Assert.Equal(("스케치", "스케치"), (presets.ActiveName, first.Name));
-        Assert.Same(first, presets.Selected);
-    }
-
-    [Fact]
-    public void 적용_중인_프리셋을_지워도_연결은_그대로_두고_아니오면_지우지_않는다()
+    public void 새_세트는_쓰지_않은_가장_작은_번호의_빈_세트이고_지금_세트가_된다()
     {
         var slots = Slots(new SlotSettings { No = 1, Link = Feature("F1", "저장") });
-        var presets = Create(slots);
-        presets.NameText = "채색";
-        presets.Save();
-        presets.Selected = presets.Presets[0];
+        var presets = Create(slots, "세트 1", Set("세트 1", Feature("F1", "저장")), Set("세트 3"));
 
-        _answer = false;
-        presets.DeleteSelected();
-        Assert.Single(presets.Saved);
-        _answer = true;
-        presets.DeleteSelected();
+        presets.Add();
 
-        Assert.Equal("프리셋 \"채색\"을(를) 지울까요? 슬롯 연결은 그대로 둡니다", _asked[^1]);
-        Assert.Empty(presets.Saved);
-        Assert.Empty(presets.Presets);
-        Assert.Equal((null, null, false), (presets.ActiveName, presets.Selected, presets.CanChangeSelected));
-        Assert.Equal("F1", slots.Slots[0].Link?.FeatureId);
+        Assert.Equal(["세트 1", "세트 3", "세트 2"], presets.Names);
+        Assert.Equal(("세트 2", "세트 2", "3/20"), (presets.ActiveName, presets.NameText, presets.CountText));
+        Assert.All(slots.Slots, slot => Assert.Null(slot.Link));
+        Assert.Equal("F1", presets.Saved[0].Slots[0].Link?.FeatureId);
+    }
+
+    [Theory]
+    [InlineData(20)]
+    [InlineData(21)]
+    public void 스무_개_이상이면_새_세트를_만들지_않고_이유를_보인다(int count)
+    {
+        var presets = Create(Slots(), "P1", [.. Enumerable.Range(1, count).Select(number => Set($"P{number}"))]);
+
+        presets.Add();
+
+        Assert.False(presets.CanAdd);
+        Assert.Equal(count, presets.Saved.Count);
+        Assert.Equal("세트는 20개까지 만들 수 있습니다. 쓰지 않는 세트를 지워 주세요", presets.LimitText);
+    }
+
+    [Theory]
+    [InlineData("", "이름은 1~20자로 적어 주세요")]
+    [InlineData("   ", "이름은 1~20자로 적어 주세요")]
+    [InlineData("이름이스무자를넘는아주긴프리셋이름입니다요", "이름은 1~20자로 적어 주세요")]
+    [InlineData(" B ", "같은 이름의 세트가 있습니다: B")]
+    public void 쓸_수_없는_이름으로는_바꾸지_않고_이유를_보인다(string name, string message)
+    {
+        var presets = Create(Slots(), "A", Set("A"), Set("B"));
+
+        presets.NameText = name;
+        presets.Rename();
+
+        Assert.Equal(["A", "B"], presets.Names);
+        Assert.Equal(message, presets.MessageText);
     }
 
     [Fact]
-    public void 설정_파일의_겹치거나_빈_이름과_스무_개_넘는_프리셋은_앞의_것만_쓰고_없는_적용_이름은_버린다()
+    public void 이름을_바꿔도_순서와_줄은_그대로다()
     {
-        var saved = new List<PresetSettings> { new() { Name = "" }, new() { Name = "A" }, new() { Name = "A" } };
-        saved.AddRange(Enumerable.Range(1, 25).Select(number => new PresetSettings { Name = $"P{number}" }));
+        var presets = Create(Slots(), "A", Set("A"), Set("B"));
+        var row = presets.Current;
 
-        var presets = new PresetListViewModel(saved, "없는 프리셋", Slots(), Confirm);
+        presets.NameText = " 스케치 ";
+        presets.Rename();
 
-        Assert.Equal(20, presets.Saved.Count);
-        Assert.Equal("A", presets.Names[0]);
-        Assert.Null(presets.ActiveName);
+        Assert.Equal(["스케치", "B"], presets.Names);
+        Assert.Equal(("스케치", "스케치"), (presets.ActiveName, row?.Name));
+        Assert.Same(row, presets.Current);
     }
+
+    [Theory]
+    [InlineData("A", "B")]
+    [InlineData("B", "C")]
+    [InlineData("C", "B")]
+    public void 지금_세트를_지우면_다음_세트나_마지막이면_이전_세트로_바뀐다(string deleted, string next)
+    {
+        var slots = Slots(new SlotSettings { No = 1, Link = Feature(deleted, deleted) });
+        var presets = Create(slots, deleted, Set("A", Feature("A", "A")), Set("B", Feature("B", "B")), Set("C", Feature("C", "C")));
+
+        _answer = false;
+        presets.Delete();
+        Assert.Equal((3, deleted), (presets.Saved.Count, presets.ActiveName));
+        _answer = true;
+        presets.Delete();
+
+        Assert.Equal($"세트 \"{deleted}\"을(를) 지울까요? 이 세트의 슬롯 연결도 함께 사라집니다", _asked[^1]);
+        Assert.DoesNotContain(deleted, presets.Names);
+        Assert.Equal((next, next, next), (presets.ActiveName, presets.Current?.Name, slots.Slots[0].Link?.FeatureId));
+        Assert.All(presets.Saved, preset => Assert.Equal(preset.Name, preset.Slots[0].Link?.FeatureId));
+    }
+
+    [Fact]
+    public void 하나뿐인_세트는_지우지_않고_이유를_보인다()
+    {
+        var presets = Create(Slots(), "A", Set("A"));
+
+        presets.Delete();
+
+        Assert.False(presets.CanDelete);
+        Assert.Single(presets.Saved);
+        Assert.Empty(_asked);
+        Assert.Equal("세트가 하나뿐이면 지울 수 없습니다", presets.LimitText);
+    }
+
+    private static PresetSettings Set(string name, params SlotLinkSettings?[] links) =>
+        new() { Name = name, Slots = [.. links.Select((link, index) => new SlotSettings { No = index + 1, Link = link })] };
 
     private static SlotLinkSettings Feature(string id, string name) =>
         new() { Type = SlotLinkSettings.FeatureType, FeatureId = id, Label = name, SubtoolName = name };
 
     private SlotListViewModel Slots(params SlotSettings[] saved) => new(saved, _log);
 
-    private PresetListViewModel Create(SlotListViewModel slots) => new([], null, slots, Confirm);
+    private PresetListViewModel Create(SlotListViewModel slots, string active, params PresetSettings[] saved) => new(saved, active, slots, Confirm);
 
     private bool Confirm(string message)
     {
