@@ -9,7 +9,6 @@ namespace PaletteNudge.Tools;
 /// </param>
 /// <param name="Keys">서브툴을 고르는 키 순서나 도구·그룹으로 바꾸는 키. 만들 수 없으면 null.</param>
 /// <param name="SubToolUuid">서브툴의 고유 ID. 서브툴이 아니면 null.</param>
-/// <param name="IsExpanded">처음부터 펼쳐 보일지.</param>
 /// <param name="Switch">도구나 그룹 줄이면 바꾸기 연결의 대상(FR-052). 서브툴이면 null.</param>
 internal sealed record ToolTreeItem(
     string Name,
@@ -17,7 +16,6 @@ internal sealed record ToolTreeItem(
     IReadOnlyList<ToolTreeItem> Children,
     KeySequence? Keys = null,
     string? SubToolUuid = null,
-    bool IsExpanded = false,
     SwitchTarget? Switch = null)
 {
     /// <summary>화면 읽기 프로그램에 알릴 이름.</summary>
@@ -40,12 +38,12 @@ internal sealed record ToolTreeItem(
             .ToList();
     }
 
-    /// <summary>이름에 찾는 글자가 들어 있는 서브툴과 그 위의 도구, 그룹만 펼쳐서 남긴다(FR-027).</summary>
+    /// <summary>이름에 찾는 글자가 들어 있는 도구, 그룹, 서브툴과 그 위의 줄만 남긴다(FR-027, ui-ux FR-042).</summary>
     public static List<ToolTreeItem> Filter(IReadOnlyList<ToolTreeItem> items, string text) =>
     [
         .. items
-            .Select(item => item.SubToolUuid is null ? item with { Children = Filter(item.Children, text), IsExpanded = true } : item)
-            .Where(item => item.SubToolUuid is null ? item.Children.Count > 0 : item.Name.Contains(text, StringComparison.CurrentCultureIgnoreCase)),
+            .Select(item => item.SubToolUuid is null ? item with { Children = Filter(item.Children, text) } : item)
+            .Where(item => item.Children.Count > 0 || item.Name.Contains(text, StringComparison.CurrentCultureIgnoreCase)),
     ];
 
     private static ToolTreeItem Create(SubToolGroup group, KeySequenceBuilder builder)

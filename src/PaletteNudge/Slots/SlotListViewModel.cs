@@ -14,8 +14,9 @@ internal sealed class SlotListViewModel : INotifyPropertyChanged
     public const int SlotCount = 8;
 
     private readonly ILog _log;
-    private ToolTreeItem? _selected;
-    private FeatureRow? _selectedFeature;
+
+    /// <summary>기준 키 지정을 이미 요청한 그룹. 한 그룹의 서브툴을 이어서 연결할 때마다 다시 묻지 않는다.</summary>
+    private readonly HashSet<string> _requestedGroups = [];
     private FeatureDb _features = FeatureDb.BuiltIn;
 
     /// <summary>사용자의 CSP 단축키. 단축키 파일을 읽기 전에는 CSP 기본 단축키를 쓴다.</summary>
@@ -49,7 +50,6 @@ internal sealed class SlotListViewModel : INotifyPropertyChanged
         QuickSlotKey = new QuickSlotKeyInput(isQuickUsable ? quickSlotKey!.Vk : null, FindProblem);
         QuickSlotKey.KeyChanged += OnKeyChanged;
         CheckShortcuts();
-        UpdateEmptyHint();
         foreach (var row in rows)
         {
             row.KeyChanged += OnKeyChanged;
@@ -77,26 +77,14 @@ internal sealed class SlotListViewModel : INotifyPropertyChanged
     /// <summary>앱이 받는 키를 지정하는 칸 모두. 같은 키를 두 곳에 쓸 수 없다.</summary>
     private IEnumerable<KeyInput> KeyInputs => [.. Slots, QuickSlotKey];
 
-    /// <summary>서브툴 고르기 목록에서 고른 줄을 연결할 수 있는지.</summary>
-    public bool CanPick => FindPickLink().Link is not null;
-
-    /// <summary>서브툴 고르기 목록에서 고른 줄의 키 순서나, 연결할 수 없는 이유.</summary>
-    public string PickGuideText => FindPickLink().Guide;
-
-    /// <summary>기능 고르기 목록에서 고른 기능을 연결할 수 있는지.</summary>
-    public bool CanPickFeature => FindFeatureLink().Link is not null;
-
-    /// <summary>기능 고르기 목록에서 고른 기능의 단축키나, 연결할 수 없는 이유.</summary>
-    public string FeatureGuideText => FindFeatureLink().Guide;
+    /// <summary>슬롯이 모두 비어 있으면 연결하라는 안내(FR-044). 아니면 빈 문자열.</summary>
+    public string EmptyHintText => Slots.All(slot => slot.Link is null) ? Ui.Get("slots.emptyHint") : "";
 
     /// <summary>CSP를 찾지 못했을 때 슬롯 영역 위에 보일 안내(FR-044). 찾았거나 찾는 중이면 빈 문자열.</summary>
     public string CspNoticeText => _isCspMissing ? Ui.Get("slots.cspMissing") : "";
 
     /// <summary>도구 정보를 읽지 못해 서브툴을 고를 수 없을 때 보일 안내(FR-044). CSP를 찾지 못했으면 그 안내만 보인다.</summary>
     public string ToolsNoticeText => !_isCspMissing && _builder is null ? Ui.Get("slots.toolsNotRead") : "";
-
-    /// <summary>도구 정보를 읽어서 서브툴 고르기 목록을 열 수 있는지.</summary>
-    public bool CanOpenPicker => _builder is not null;
 
     /// <summary>CSP를 찾았는지 알린다. 찾는 중에는 찾지 못한 것으로 보지 않는다.</summary>
     public void UseCspMissing(bool isMissing)
@@ -105,29 +93,6 @@ internal sealed class SlotListViewModel : INotifyPropertyChanged
         {
             _isCspMissing = isMissing;
             NotifyAll();
-        }
-    }
-
-    /// <summary>서브툴 고르기 목록에서 고른 줄이 바뀌었다. 목록을 닫으면 null.</summary>
-    public void Select(ToolTreeItem? item)
-    {
-        _selected = item;
-        NotifyAll();
-    }
-
-    /// <summary>기능 고르기 목록에서 고른 줄이 바뀌었다. 목록을 닫으면 null.</summary>
-    public void SelectFeature(FeatureRow? row)
-    {
-        _selectedFeature = row;
-        NotifyAll();
-    }
-
-    /// <summary>기능 고르기 목록에서 고른 기능을 슬롯에 연결한다. 다음 슬롯 키 입력부터 쓴다(FR-004, D17).</summary>
-    public void LinkPickedFeature(SlotRow slot)
-    {
-        if (FindFeatureLink().Link is { } link)
-        {
-            Link(slot, link);
         }
     }
 
@@ -143,26 +108,41 @@ internal sealed class SlotListViewModel : INotifyPropertyChanged
         NotifyAll();
     }
 
-    /// <summary>서브툴 고르기 목록에서 고른 서브툴이나 도구·그룹을 슬롯에 연결한다. 다음 슬롯 키 입력부터 쓴다(FR-004, FR-042).</summary>
-    public void LinkPicked(SlotRow slot)
+    public bool CanLink(ToolTreeItem item) => FindLink(item).Link is not null;
+
+    public bool CanLink(FeatureRow row) => FindLink(row).Link is not null;
+
+    /// <summary>서브툴이나 도구·그룹을 슬롯에 연결한다. 다음 슬롯 키 입력부터 쓴다(FR-004, FR-042).</summary>
+    /// <returns>연결할 수 없는 이유. 연결했으면 빈 문자열.</returns>
+    public string Link(SlotRow slot, ToolTreeItem item) => Link(slot, FindLink(item));
+
+    /// <summary>기능을 슬롯에 연결한다. 다음 슬롯 키 입력부터 쓴다(FR-004, D17).</summary>
+    /// <returns>연결할 수 없는 이유. 연결했으면 빈 문자열.</returns>
+    public string Link(SlotRow slot, FeatureRow row) => Link(slot, FindLink(row));
+
+    private string Link(SlotRow slot, (SlotLink? Link, string Problem) found)
     {
-        if (FindPickLink().Link is { } link)
+        if (found.Link is { } link)
         {
             Link(slot, link);
         }
+
+        return found.Problem;
     }
 
     private void Link(SlotRow slot, SlotLink link)
     {
         // 이미 같은 것에 연결했으면 사용자가 정한 표시 이름을 지키도록 그대로 둔다
-        if ((link.SubToolUuid, link.Combination, link.Switch, link.FeatureId)
-            != (slot.Link?.SubToolUuid, slot.Link?.Combination, slot.Link?.Switch, slot.Link?.FeatureId))
+        var isNew = (link.SubToolUuid, link.Combination, link.Switch, link.FeatureId)
+            != (slot.Link?.SubToolUuid, slot.Link?.Combination, slot.Link?.Switch, slot.Link?.FeatureId);
+        if (isNew)
         {
             ChangeLink(slot, link);
         }
 
-        // 같은 서브툴을 다시 연결해도 묻는다. 지난번에 첫 설정 도움을 닫았을 수 있다
-        if (link.SubToolUuid is { } uuid && _builder?.PlanBaseFor(uuid) is { Base: not null } planned)
+        // 같은 칸에 같은 서브툴을 다시 연결하면 다시 묻는다. 지난번에 첫 설정 도움을 닫았을 수 있다
+        if (link.SubToolUuid is { } uuid && _builder?.PlanBaseFor(uuid) is { Base: not null } planned
+            && (_requestedGroups.Add(planned.Group.Uuid) || !isNew))
         {
             BaseKeyRequested?.Invoke(this, planned.Group.Uuid);
         }
@@ -245,7 +225,6 @@ internal sealed class SlotListViewModel : INotifyPropertyChanged
 
         if (isChanged)
         {
-            UpdateEmptyHint();
             Changed?.Invoke(this, EventArgs.Empty);
             NotifyAll();
         }
@@ -288,48 +267,22 @@ internal sealed class SlotListViewModel : INotifyPropertyChanged
         FeatureId = link.FeatureId ?? "",
     };
 
-    private (SlotLink? Link, string Guide) FindFeatureLink()
+    private (SlotLink? Link, string Problem) FindLink(FeatureRow row) =>
+        row.Keys is not { } keys ? (null, Ui.Format("link.guide.noBaseKey", row.Name, row.Detail))
+        : FindInputUsing(keys) is { } used ? (null, DescribeLoop(used))
+        : (SlotLink.CreateFeature(row.Item.Id, row.Name), "");
+
+    private (SlotLink? Link, string Problem) FindLink(ToolTreeItem item) => item switch
     {
-        if (_selectedFeature is not { } row)
-        {
-            return (null, Ui.Get("features.guide.pick"));
-        }
+        { SubToolUuid: { } uuid } when item.Keys is not null || _builder?.PlanBaseFor(uuid) is not null => (SlotLink.Create(uuid, item.Name), ""),
+        { Switch: { } target } when _builder?.BuildSwitch(target) is { } result => FindSwitchLink(result),
+        _ => (null, Ui.Format("link.guide.noBaseKey", item.Name, item.Detail)),
+    };
 
-        return row.Keys is not { } keys ? (null, Ui.Format("link.guide.noBaseKey", row.Name, row.Detail))
-            : FindInputUsing(keys) is { } used ? (null, DescribeLoop(used))
-            : (SlotLink.CreateFeature(row.Item.Id, row.Name), Ui.Format("features.guide.selected", row.Name, keys.StepsText));
-    }
-
-    private (SlotLink? Link, string Guide) FindPickLink()
-    {
-        return _selected switch
-        {
-            { SubToolUuid: { } uuid, Keys: { } keys } => (SlotLink.Create(uuid, _selected.Name), Ui.Format("link.guide.selected", _selected.Name, keys.KeysText)),
-            { SubToolUuid: { } uuid } when _builder?.PlanBaseFor(uuid) is not null =>
-                (SlotLink.Create(uuid, _selected.Name), Ui.Format("link.guide.needsBaseKey", _selected.Name)),
-            { SubToolUuid: not null } =>
-                (null, Ui.Format("link.guide.noBaseKey", _selected.Name, _selected.Detail)),
-            { Switch: { } target } when _builder?.BuildSwitch(target) is { } result => FindSwitchLink(result),
-            _ => (null, Ui.Get("link.guide.pickSubTool")),
-        };
-    }
-
-    private (SlotLink? Link, string Guide) FindSwitchLink(SwitchResult result)
-    {
-        var name = result.Target.DisplayName(result.Name);
-        if (result.Keys is not { } keys)
-        {
-            return (null, Ui.Format("link.guide.noBaseKey", name, result.Problem));
-        }
-
-        if (FindInputUsing(keys.VirtualKeys[0]) is { } used)
-        {
-            return (null, DescribeLoop(used));
-        }
-
-        var guide = Ui.Format("link.guide.switch", name, keys.KeysText, result.Target.Notice);
-        return (SlotLink.Create(result.Target, result.Name), result.SharedNotice == "" ? guide : Ui.Format("link.guide.shared", guide, result.SharedNotice));
-    }
+    private (SlotLink? Link, string Problem) FindSwitchLink(SwitchResult result) =>
+        result.Keys is not { } keys ? (null, Ui.Format("link.guide.noBaseKey", result.Target.DisplayName(result.Name), result.Problem))
+        : FindInputUsing(keys.VirtualKeys[0]) is { } used ? (null, DescribeLoop(used))
+        : (SlotLink.Create(result.Target, result.Name), "");
 
     /// <summary>이 키를 보내면 앱이 다시 받게 되는 칸. 수정키가 있으면 앱이 받지 않는다.</summary>
     private KeyInput? FindInputUsing(KeyCombination keys) => keys.HasModifier ? null : FindInputUsing(keys.VirtualKey);
@@ -363,8 +316,8 @@ internal sealed class SlotListViewModel : INotifyPropertyChanged
     {
         if (ChangeLink(slot, link, "user"))
         {
-            UpdateEmptyHint();
             Changed?.Invoke(this, EventArgs.Empty);
+            NotifyAll();
         }
     }
 
@@ -391,10 +344,6 @@ internal sealed class SlotListViewModel : INotifyPropertyChanged
         });
         return true;
     }
-
-    /// <summary>슬롯이 모두 비어 있으면 첫 줄에 연결하라는 안내를 보인다(FR-044).</summary>
-    private void UpdateEmptyHint() =>
-        Slots[0].SetHint(Slots.All(slot => slot.Link is null) ? Ui.Get("slots.emptyHint") : "");
 
     private void Resolve(SlotRow slot, SlotLink? link)
     {

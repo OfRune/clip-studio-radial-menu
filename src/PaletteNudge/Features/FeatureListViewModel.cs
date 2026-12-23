@@ -4,7 +4,7 @@ using PaletteNudge.Strings;
 
 namespace PaletteNudge.Features;
 
-/// <summary>기능 고르기 목록의 한 줄.</summary>
+/// <summary>기능 목록의 한 줄.</summary>
 /// <param name="Group">목록에서 묶어 보일 이름. 먼저 볼 기능, 매크로, 단축키 기능.</param>
 /// <param name="Keys">보낼 키 순서. 고를 수 없으면 null.</param>
 /// <param name="Detail">작업 단계와 단축키, 또는 고를 수 없는 이유.</param>
@@ -18,7 +18,7 @@ internal sealed record FeatureRow(FeatureItem Item, string Group, KeySequence? K
 }
 
 /// <summary>
-/// 기능 고르기 목록(shortcut-mapping FR-003, D13, D17). 먼저 볼 기능, 매크로, 단축키 기능 순서로 묶고, 묶음 안에서는 고를 수 있는 것을 먼저 보인다.
+/// 기능 목록(shortcut-mapping FR-003, D13, D17). 먼저 볼 기능, 매크로, 단축키 기능 순서로 묶고, 묶음 안에서는 고를 수 있는 것을 먼저 보인다.
 /// 이름, 설명, 작업 단계로 찾는다.
 /// </summary>
 internal sealed class FeatureListViewModel : INotifyPropertyChanged

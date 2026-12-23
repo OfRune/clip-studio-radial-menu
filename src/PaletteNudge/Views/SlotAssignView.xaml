@@ -1,0 +1,278 @@
+<UserControl x:Class="PaletteNudge.Views.SlotAssignView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:s="clr-namespace:PaletteNudge.Strings"
+             xmlns:views="clr-namespace:PaletteNudge.Views">
+    <UserControl.Resources>
+        <views:VisibleWhenTextConverter x:Key="VisibleWhenText" />
+        <Style x:Key="HiddenWhenEmpty" TargetType="TextBlock">
+            <Setter Property="TextWrapping" Value="Wrap" />
+            <Style.Triggers>
+                <Trigger Property="Text" Value="">
+                    <Setter Property="Visibility" Value="Collapsed" />
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+        <Style x:Key="ProblemText" BasedOn="{StaticResource HiddenWhenEmpty}" TargetType="TextBlock">
+            <Setter Property="AutomationProperties.LiveSetting" Value="Polite" />
+            <Setter Property="Foreground" Value="{DynamicResource SystemFillColorCriticalBrush}" />
+        </Style>
+        <Style x:Key="KeyInputButton" BasedOn="{StaticResource {x:Type Button}}" TargetType="Button">
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding HasProblem}" Value="True">
+                    <Setter Property="BorderBrush" Value="{DynamicResource SystemFillColorCriticalBrush}" />
+                    <Setter Property="BorderThickness" Value="2" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+    </UserControl.Resources>
+    <Grid Margin="16,8">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="300" />
+            <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+        <!-- 다음에 할 일을 알리는 안내(FR-044). 안내가 없으면 버튼과 함께 숨긴다 -->
+        <DockPanel Grid.ColumnSpan="2"
+                   Margin="0,0,0,8"
+                   Visibility="{Binding Slots.CspNoticeText, Converter={StaticResource VisibleWhenText}}">
+            <Button x:Name="GoToCspButton"
+                    Margin="12,0,0,0"
+                    Padding="10,4"
+                    VerticalAlignment="Center"
+                    Click="OnGoToCspClick"
+                    Content="{s:Ui slots.goToCsp}"
+                    DockPanel.Dock="Right" />
+            <TextBlock VerticalAlignment="Center" Style="{StaticResource ProblemText}" Text="{Binding Slots.CspNoticeText}" />
+        </DockPanel>
+        <!-- 퀵슬롯 키(ui-ux FR-036). 원형 퀵슬롯을 만들 때까지는 키만 정해 둘 수 있다고 알린다 -->
+        <DockPanel Grid.Row="1"
+                   Grid.ColumnSpan="2"
+                   Margin="0,0,0,8"
+                   DataContext="{Binding Slots.QuickSlotKey}">
+            <TextBlock VerticalAlignment="Center" Text="{Binding Title}" />
+            <Button x:Name="QuickSlotKeyButton"
+                    Width="120"
+                    Margin="12,0,0,0"
+                    Padding="10,4"
+                    VerticalAlignment="Center"
+                    AutomationProperties.Name="{Binding KeyInputName}"
+                    Click="OnSlotKeyClick"
+                    Content="{Binding KeyText}"
+                    LostKeyboardFocus="OnSlotKeyLostFocus"
+                    PreviewKeyDown="OnSlotKeyDown"
+                    Style="{StaticResource KeyInputButton}" />
+            <Button Margin="8,0,0,0"
+                    Padding="10,4"
+                    VerticalAlignment="Center"
+                    AutomationProperties.Name="{Binding ClearName}"
+                    Click="OnClearSlotKeyClick"
+                    Content="{s:Ui slot.clear}"
+                    IsEnabled="{Binding CanClear}" />
+            <StackPanel Margin="12,0,0,0" VerticalAlignment="Center">
+                <TextBlock Style="{StaticResource ProblemText}" Text="{Binding ProblemText}" />
+                <TextBlock Style="{StaticResource HiddenWhenEmpty}" Text="{Binding NoticeText}" />
+                <TextBlock Text="{s:Ui slots.quickSlotPending}" TextWrapping="Wrap" />
+            </StackPanel>
+        </DockPanel>
+        <!-- 칸 목록 -->
+        <DockPanel Grid.Row="2" Margin="0,0,12,0">
+            <TextBlock Margin="0,0,0,8"
+                       DockPanel.Dock="Top"
+                       Style="{StaticResource HiddenWhenEmpty}"
+                       Text="{Binding Slots.EmptyHintText}" />
+            <ListBox x:Name="SlotList"
+                     VerticalAlignment="Top"
+                     AutomationProperties.Name="{s:Ui assign.slotList}"
+                     IsSynchronizedWithCurrentItem="False"
+                     ItemsSource="{Binding Slots.Slots}"
+                     ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                     SelectedItem="{Binding SelectedSlot}">
+                <ListBox.ItemContainerStyle>
+                    <Style BasedOn="{StaticResource {x:Type ListBoxItem}}" TargetType="ListBoxItem">
+                        <Setter Property="AutomationProperties.Name" Value="{Binding FullText}" />
+                        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                        <Setter Property="Padding" Value="8,5" />
+                    </Style>
+                </ListBox.ItemContainerStyle>
+                <ListBox.ItemTemplate>
+                    <DataTemplate>
+                        <DockPanel>
+                            <TextBlock Width="20" Text="{Binding Number}" />
+                            <TextBlock MinWidth="40"
+                                       Margin="8,0,0,0"
+                                       DockPanel.Dock="Right"
+                                       Opacity="0.85"
+                                       Text="{Binding KeyText}"
+                                       TextAlignment="Right" />
+                            <TextBlock Margin="8,0,0,0"
+                                       DockPanel.Dock="Right"
+                                       FontWeight="SemiBold"
+                                       Text="{Binding MarkText}">
+                                <TextBlock.Style>
+                                    <Style TargetType="TextBlock">
+                                        <Style.Triggers>
+                                            <Trigger Property="Text" Value="!">
+                                                <Setter Property="Foreground" Value="{DynamicResource SystemFillColorCriticalBrush}" />
+                                            </Trigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </TextBlock.Style>
+                            </TextBlock>
+                            <TextBlock Text="{Binding ListName}" TextTrimming="CharacterEllipsis" ToolTip="{Binding ListName}" />
+                        </DockPanel>
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
+            </ListBox>
+        </DockPanel>
+        <!-- 항목 목록 -->
+        <DockPanel Grid.Row="2" Grid.Column="1">
+            <DockPanel Margin="0,0,0,8" DockPanel.Dock="Top">
+                <TextBlock VerticalAlignment="Center" Text="{s:Ui items.search}" />
+                <TextBox x:Name="SearchBox"
+                         Margin="8,0,0,0"
+                         AutomationProperties.Name="{s:Ui items.searchName}"
+                         Text="{Binding Items.SearchText, UpdateSourceTrigger=PropertyChanged}" />
+            </DockPanel>
+            <DockPanel Margin="0,0,0,8"
+                       DockPanel.Dock="Top"
+                       Visibility="{Binding Slots.ToolsNoticeText, Converter={StaticResource VisibleWhenText}}">
+                <Button x:Name="ReloadToolsButton"
+                        Margin="12,0,0,0"
+                        Padding="10,4"
+                        VerticalAlignment="Center"
+                        Click="OnReloadToolsClick"
+                        Content="{s:Ui tools.reload}"
+                        DockPanel.Dock="Right" />
+                <TextBlock VerticalAlignment="Center" Style="{StaticResource ProblemText}" Text="{Binding Slots.ToolsNoticeText}" />
+            </DockPanel>
+            <TextBlock Margin="0,0,0,8"
+                       DockPanel.Dock="Top"
+                       Style="{StaticResource HiddenWhenEmpty}"
+                       Text="{Binding Items.NoticeText}" />
+            <TextBlock AutomationProperties.LiveSetting="Polite"
+                       DockPanel.Dock="Top"
+                       Style="{StaticResource HiddenWhenEmpty}"
+                       Text="{Binding Items.NoMatchText}" />
+            <ListBox x:Name="ItemList"
+                     AutomationProperties.Name="{s:Ui items.listName}"
+                     IsSynchronizedWithCurrentItem="False"
+                     ItemsSource="{Binding Items.Rows}"
+                     KeyDown="OnItemKeyDown"
+                     MouseLeftButtonUp="OnItemMouseUp"
+                     PreviewMouseLeftButtonDown="OnItemMouseDown"
+                     ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                     SelectedItem="{Binding Items.SelectedRow}"
+                     VirtualizingPanel.VirtualizationMode="Recycling">
+                <ListBox.ItemContainerStyle>
+                    <Style BasedOn="{StaticResource {x:Type ListBoxItem}}" TargetType="ListBoxItem">
+                        <Setter Property="AutomationProperties.Name" Value="{Binding FullText}" />
+                        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                        <Setter Property="Padding" Value="8,3" />
+                    </Style>
+                </ListBox.ItemContainerStyle>
+                <ListBox.ItemTemplate>
+                    <DataTemplate>
+                        <DockPanel>
+                            <Border Width="{Binding Indent}" />
+                            <TextBlock x:Name="NameText" Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                            <!-- 색을 정하면 고른 줄의 배경에 묻히므로 글자색은 그대로 두고 옅게만 한다 -->
+                            <TextBlock x:Name="DetailText"
+                                       Margin="12,0,0,0"
+                                       Opacity="0.8"
+                                       Text="{Binding Detail}"
+                                       TextTrimming="CharacterEllipsis"
+                                       ToolTip="{Binding FullText}" />
+                        </DockPanel>
+                        <DataTemplate.Triggers>
+                            <DataTrigger Binding="{Binding IsHeader}" Value="True">
+                                <Setter TargetName="NameText" Property="FontWeight" Value="SemiBold" />
+                            </DataTrigger>
+                            <DataTrigger Binding="{Binding CanLink}" Value="False">
+                                <Setter TargetName="NameText" Property="Opacity" Value="0.6" />
+                                <Setter TargetName="DetailText" Property="Opacity" Value="0.6" />
+                            </DataTrigger>
+                        </DataTemplate.Triggers>
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
+            </ListBox>
+        </DockPanel>
+        <!-- 고른 칸의 세부 영역. 문구가 길어져도 위의 목록을 밀어내지 않게 스크롤한다 -->
+        <DockPanel Grid.Row="3" Grid.ColumnSpan="2" Margin="0,8,0,0">
+            <TextBlock DockPanel.Dock="Top" Style="{StaticResource ProblemText}" Text="{Binding ProblemText}" />
+            <TextBlock AutomationProperties.LiveSetting="Polite"
+                       DockPanel.Dock="Top"
+                       Style="{StaticResource HiddenWhenEmpty}"
+                       Text="{Binding MessageText}" />
+            <DockPanel Margin="0,4,0,0" DataContext="{Binding SelectedSlot}" DockPanel.Dock="Top">
+                <TextBlock x:Name="SlotTitle"
+                           VerticalAlignment="Center"
+                           FontWeight="SemiBold"
+                           Text="{Binding Title}" />
+                <Button x:Name="SlotKeyButton"
+                        Width="110"
+                        Margin="12,0,0,0"
+                        Padding="10,4"
+                        VerticalAlignment="Center"
+                        AutomationProperties.Name="{Binding KeyInputName}"
+                        Click="OnSlotKeyClick"
+                        Content="{Binding KeyText}"
+                        LostKeyboardFocus="OnSlotKeyLostFocus"
+                        PreviewKeyDown="OnSlotKeyDown"
+                        Style="{StaticResource KeyInputButton}" />
+                <Button Margin="8,0,0,0"
+                        Padding="10,4"
+                        VerticalAlignment="Center"
+                        AutomationProperties.Name="{Binding ClearName}"
+                        Click="OnClearSlotKeyClick"
+                        Content="{s:Ui slot.clear}"
+                        IsEnabled="{Binding CanClear}" />
+                <TextBlock Margin="16,0,0,0" VerticalAlignment="Center" Text="{s:Ui slot.label}" />
+                <TextBox x:Name="LabelBox"
+                         Width="150"
+                         Margin="8,0,0,0"
+                         VerticalAlignment="Center"
+                         AutomationProperties.Name="{Binding LabelInputName}"
+                         IsEnabled="{Binding CanUnlink}"
+                         MaxLength="20"
+                         Text="{Binding Label, UpdateSourceTrigger=LostFocus}" />
+                <Button x:Name="TestButton"
+                        Margin="16,0,0,0"
+                        Padding="10,4"
+                        VerticalAlignment="Center"
+                        AutomationProperties.Name="{Binding TestButtonName}"
+                        Click="OnTestClick"
+                        Content="{Binding TestButtonText}"
+                        IsEnabled="{Binding CanTest}" />
+                <Button x:Name="UnlinkButton"
+                        Margin="8,0,0,0"
+                        Padding="10,4"
+                        HorizontalAlignment="Left"
+                        VerticalAlignment="Center"
+                        AutomationProperties.Name="{Binding UnlinkButtonName}"
+                        Click="OnUnlinkClick"
+                        Content="{s:Ui slot.unlink}"
+                        IsEnabled="{Binding CanUnlink}" />
+            </DockPanel>
+            <ScrollViewer MaxHeight="96"
+                          Margin="0,4,0,0"
+                          Focusable="False"
+                          VerticalScrollBarVisibility="Auto">
+                <StackPanel DataContext="{Binding SelectedSlot}">
+                    <TextBlock Style="{StaticResource ProblemText}" Text="{Binding ProblemText}" />
+                    <TextBlock Style="{StaticResource HiddenWhenEmpty}" Text="{Binding NoticeText}" />
+                    <TextBlock Text="{Binding LinkText}" TextWrapping="Wrap" />
+                    <TextBlock Style="{StaticResource HiddenWhenEmpty}" Text="{Binding SwitchText}" />
+                    <TextBlock Style="{StaticResource HiddenWhenEmpty}" Text="{Binding LinkNoticeText}" />
+                    <TextBlock Style="{StaticResource ProblemText}" Text="{Binding LinkProblemText}" />
+                    <TextBlock AutomationProperties.LiveSetting="Polite" Style="{StaticResource HiddenWhenEmpty}" Text="{Binding TestText}" />
+                </StackPanel>
+            </ScrollViewer>
+        </DockPanel>
+    </Grid>
+</UserControl>
