@@ -30,8 +30,13 @@ public partial class QuickSlotWindow : Window, IQuickSlotView
         DataContext = _content;
         InactiveWindow.Attach(this);
         Closed += (_, _) => _isClosed = true;
-        MouseLeftButtonDown += (_, e) => _pressed?.Invoke(PieceAt(e));
-        MouseLeftButtonUp += (_, e) => _released?.Invoke(PieceAt(e));
+        MouseLeftButtonDown += (_, e) => Press(PieceAt(e));
+        MouseLeftButtonUp += (_, _) =>
+        {
+            Released?.Invoke();
+            ReleaseMouseCapture();
+        };
+        LostMouseCapture += (_, _) => PressLost?.Invoke();
     }
 
     /// <inheritdoc />
@@ -43,21 +48,14 @@ public partial class QuickSlotWindow : Window, IQuickSlotView
     /// <inheritdoc />
     public bool IsListOpen => _content.IsListOpen;
 
-    private event Action<int?>? _pressed;
+    /// <inheritdoc />
+    public event Action<int?>? Pressed;
 
-    private event Action<int?>? _released;
+    /// <inheritdoc />
+    public event Action? Released;
 
-    event Action<int?>? IQuickSlotView.Pressed
-    {
-        add => _pressed += value;
-        remove => _pressed -= value;
-    }
-
-    event Action<int?>? IQuickSlotView.Released
-    {
-        add => _released += value;
-        remove => _released -= value;
-    }
+    /// <inheritdoc />
+    public event Action? PressLost;
 
     private nint Handle => new WindowInteropHelper(this).EnsureHandle();
 
@@ -95,6 +93,13 @@ public partial class QuickSlotWindow : Window, IQuickSlotView
     void IQuickSlotView.Show(IReadOnlyList<QuickSlotTarget> targets, QuickSlotSets sets) => _content.Show(targets, sets);
 
     void IQuickSlotView.Highlight(int? number) => _content.Highlight(number);
+
+    void IQuickSlotView.ShowDrag(int? number, (int X, int Y) cursor)
+    {
+        var (x, y, width, _) = NativeMethods.GetWindowBounds(Handle);
+        var scale = width / QuickSlotLayout.Size;
+        _content.Drag(number, new Point((cursor.X - x) / scale, (cursor.Y - y) / scale));
+    }
 
     void IQuickSlotView.Hide() => Hide();
 
@@ -148,7 +153,17 @@ public partial class QuickSlotWindow : Window, IQuickSlotView
         SetPicked?.Invoke(((QuickSlotSetRow)((FrameworkElement)sender).DataContext).Name);
     }
 
-    /// <summary>누르거나 뗀 곳의 조각 번호. 가운데면 null.</summary>
+    private void Press(int? number)
+    {
+        Pressed?.Invoke(number);
+        if (number is not null)
+        {
+            // 원 밖으로 끌고 나가서 떼도 알 수 있게 한다
+            CaptureMouse();
+        }
+    }
+
+    /// <summary>누른 곳의 조각 번호. 가운데면 null.</summary>
     private static int? PieceAt(MouseButtonEventArgs e) => ((e.OriginalSource as FrameworkElement)?.DataContext as QuickSlotPiece)?.Number;
 
     private void Place((int X, int Y) cursor)

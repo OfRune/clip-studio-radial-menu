@@ -81,6 +81,12 @@ internal sealed class QuickSlotViewModel : INotifyPropertyChanged
     /// <summary>세트 목록을 펼쳤는지.</summary>
     public bool IsListOpen { get; private set; }
 
+    /// <summary>끌고 있는 조각. 없으면 null.</summary>
+    public QuickSlotPiece? Dragged { get; private set; }
+
+    /// <summary>끌고 있는 조각의 그림을 둘 왼쪽 위.</summary>
+    public Point DragPosition { get; private set; }
+
     /// <summary>조각과 세트를 새로 보인다. 펼친 세트 목록은 접는다.</summary>
     public void Show(IReadOnlyList<QuickSlotTarget> targets, QuickSlotSets sets)
     {
@@ -96,6 +102,15 @@ internal sealed class QuickSlotViewModel : INotifyPropertyChanged
     public void SetListOpen(bool isOpen)
     {
         IsListOpen = isOpen;
+        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(string.Empty));
+    }
+
+    /// <param name="number">끌고 있는 조각. 끌기가 끝났으면 null.</param>
+    /// <param name="cursor">창 안의 커서 위치.</param>
+    public void Drag(int? number, Point cursor)
+    {
+        Dragged = number is { } dragged ? Pieces[dragged - 1] : null;
+        DragPosition = new Point(cursor.X - QuickSlotLayout.LabelWidth / 2, cursor.Y - QuickSlotLayout.LabelHeight / 2);
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(string.Empty));
     }
 
