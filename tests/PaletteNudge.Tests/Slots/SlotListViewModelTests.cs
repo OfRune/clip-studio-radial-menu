@@ -489,15 +489,18 @@ public sealed class SlotListViewModelTests : IDisposable
         foreach (var baseKey in KeyValueTable.BaseKeys)
         {
             // 기준 서브툴에서 앞뒤로 가는 순서까지 모두 본다
-            var tools = Tools(("A", "가", baseKey.CspValue), ("B", "나", 0), ("C", "다", 0));
-            foreach (var sent in new[] { "A", "B", "C" }.SelectMany(uuid => tools.Build(uuid).Keys!.VirtualKeys).Distinct())
+            SubTool[] subTools = [new("A", "가", baseKey.CspValue), new("B", "나", 0), new("C", "다", 0)];
+            var read = ToolReadResult.Empty with { Tools = [new Tool("T", "펜", [new SubToolGroup("S", "펜", subTools)])], UsedKeys = [baseKey.CspValue] };
+            var tools = new KeySequenceBuilder(read, null);
+            var items = ToolTreeItem.CreateAll(read, null)[0].Children[0].Children;
+            Assert.All(items, item => Assert.NotNull(item.Keys));
+            foreach (var sent in items.SelectMany(item => item.Keys!.VirtualKeys).Distinct())
             {
                 var list = new SlotListViewModel([Saved(2, sent)], _log, new SlotKeySettings { Vk = sent });
                 list.UseTools(tools);
 
                 Assert.Equal((null, null), (list.Slots[1].VirtualKey, list.QuickSlotKey.VirtualKey));
-                Assert.Equal("", list.Link(list.Slots[0], new ToolTreeItem("나", "", [], tools.Build("B").Keys, "B")));
-                Assert.Equal("", list.Slots[0].LinkProblemText);
+                Assert.All(items, item => Assert.Equal(("", ""), (list.Link(list.Slots[0], item), list.Slots[0].LinkProblemText)));
             }
         }
     }
