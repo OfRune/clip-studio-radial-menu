@@ -156,17 +156,16 @@ internal sealed class SlotListViewModel : INotifyPropertyChanged
     }
 
     /// <summary>서브툴들을 순서대로 빈 칸에 1번부터 넣는다. 연결된 칸은 건너뛰고, 한 번에 되돌린다(ui-ux FR-042).</summary>
-    /// <returns>넣은 개수와, 하나도 연결할 수 없는 항목이면 그 이유.</returns>
+    /// <returns>넣은 개수. 연결할 수 없는 항목이 있으면 아무것도 넣지 않고 그 이유를 돌려준다.</returns>
     public (int Count, string Problem) LinkAll(IReadOnlyList<ToolTreeItem> subTools)
     {
         var found = subTools.Select(FindLink).ToList();
-        var links = found.Select(item => item.Link).OfType<SlotLink>().ToList();
-        if (links.Count == 0)
+        if (found.FirstOrDefault(item => item.Link is null).Problem is { } problem)
         {
-            return (0, found.Select(item => item.Problem).FirstOrDefault() ?? "");
+            return (0, problem);
         }
 
-        var changes = Slots.Where(slot => slot.Link is null).Zip(links, (slot, link) => (slot, (SlotLink?)link)).ToList();
+        var changes = Slots.Where(slot => slot.Link is null).Zip(found, (slot, item) => (slot, item.Link)).ToList();
         ChangeLinks(changes);
         foreach (var (_, link) in changes)
         {

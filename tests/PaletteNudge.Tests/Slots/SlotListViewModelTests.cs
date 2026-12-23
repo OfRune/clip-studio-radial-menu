@@ -484,6 +484,21 @@ public sealed class SlotListViewModelTests : IDisposable
     }
 
     [Fact]
+    public void 여러_서브툴을_한_번에_넣을_때_안_되는_것이_있으면_하나도_넣지_않고_이유를_알린다()
+    {
+        var list = Create();
+        list.UseTools(Tools(("G", "G펜", 49), ("R", "둥근 펜", 0)));
+
+        var result = list.LinkAll([Item("G", "G펜"), new ToolTreeItem("연필", "기준 키 없음", [], SubToolUuid: "없는 ID"), Item("R", "둥근 펜")]);
+
+        Assert.Equal((0, "연필: 연결할 수 없습니다(기준 키 없음)"), result);
+        Assert.All(list.Slots, slot => Assert.Null(slot.Link));
+        Assert.False(list.CanUndo);
+        Assert.Equal((2, ""), list.LinkAll([Item("G", "G펜"), Item("R", "둥근 펜")]));
+        Assert.Equal(["G펜", "둥근 펜"], list.Slots.Take(2).Select(slot => slot.ListName));
+    }
+
+    [Fact]
     public void 서브툴을_고를_때_보내는_키는_저장된_설정에_있어도_슬롯_키나_퀵슬롯_키로_받지_않는다()
     {
         foreach (var baseKey in KeyValueTable.BaseKeys)
