@@ -1,5 +1,6 @@
 using System.Windows.Forms;
 using PaletteNudge.Logging;
+using PaletteNudge.Overlay;
 using PaletteNudge.Presets;
 using PaletteNudge.Settings;
 using PaletteNudge.Shell;
@@ -7,7 +8,7 @@ using PaletteNudge.Slots;
 
 namespace PaletteNudge.Tests.Shell;
 
-/// <summary>트레이 메뉴의 프리셋 목록(preset FR-012).</summary>
+/// <summary>트레이 메뉴의 프리셋 목록(preset FR-012)과 오버레이 켜기/끄기(app-ui, mapping-overlay FR-009).</summary>
 public class TrayHostTests
 {
     [Fact]
@@ -43,5 +44,23 @@ public class TrayHostTests
 
         var item = Assert.Single(menu.DropDownItems.Cast<ToolStripItem>());
         Assert.Equal(("저장한 프리셋 없음", false), (item.Text, item.Enabled));
+    }
+
+    [Fact]
+    public void 오버레이_항목을_누르면_켜고_끄며_다른_곳에서_바꿔도_표시가_따라간다()
+    {
+        var overlay = new OverlaySettingsViewModel(new OverlaySettings { Enabled = true });
+        var changes = new List<bool>();
+        overlay.Changed += settings => changes.Add(settings.Enabled);
+        using var item = TrayHost.OverlayItem(overlay);
+        Assert.True(item.Checked);
+
+        item.PerformClick();
+        Assert.Equal((false, false), (overlay.IsEnabled, item.Checked));
+        item.PerformClick();
+        Assert.Equal([false, true], changes);
+
+        overlay.Use(new OverlaySettings { Enabled = false });
+        Assert.False(item.Checked);
     }
 }
