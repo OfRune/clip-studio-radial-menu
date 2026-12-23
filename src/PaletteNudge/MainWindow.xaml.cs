@@ -47,6 +47,9 @@ public partial class MainWindow : Window
 
     /// <summary>트레이 메뉴의 프리셋 목록이 쓴다.</summary>
     internal PresetListViewModel Presets => _presets;
+
+    /// <summary>트레이 메뉴의 오버레이 켜기/끄기가 같은 값을 바꾼다.</summary>
+    internal OverlaySettingsViewModel OverlayOptions => _overlaySettings;
     private readonly FeatureListViewModel _featureList;
 
     private readonly SettingsStore _settings;
