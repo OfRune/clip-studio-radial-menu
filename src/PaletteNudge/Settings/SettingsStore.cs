@@ -20,7 +20,6 @@ internal sealed class SettingsStore
         Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
     };
 
-    private readonly string _folder;
     private readonly string _path;
 
     /// <summary>읽지 못한 파일을 보관하지도 못했으면 false. 사용자의 설정을 덮어쓰지 않도록 저장하지 않는다.</summary>
@@ -28,7 +27,7 @@ internal sealed class SettingsStore
 
     public SettingsStore(string folder)
     {
-        _folder = folder;
+        Folder = folder;
         _path = Path.Combine(folder, FileName);
         try
         {
@@ -43,6 +42,9 @@ internal sealed class SettingsStore
                 : Ui.Get("settings.badFileNotKept");
         }
     }
+
+    /// <summary>설정 파일이 있는 폴더.</summary>
+    public string Folder { get; }
 
     public AppSettings Current { get; private set; } = new();
 
@@ -63,7 +65,7 @@ internal sealed class SettingsStore
 
         try
         {
-            Directory.CreateDirectory(_folder);
+            Directory.CreateDirectory(Folder);
             // 쓰는 도중 꺼져도 이전 파일이 남도록 임시 파일에 다 쓴 뒤 바꾼다
             var temporary = _path + ".tmp";
             using (var stream = File.Create(temporary))
@@ -107,7 +109,7 @@ internal sealed class SettingsStore
         var name = $"{FileName}.bad-{DateTime.Now:yyyyMMdd-HHmmss-fff}";
         try
         {
-            File.Move(_path, Path.Combine(_folder, name));
+            File.Move(_path, Path.Combine(Folder, name));
             return name;
         }
         catch (Exception e) when (IsFileFailure(e))

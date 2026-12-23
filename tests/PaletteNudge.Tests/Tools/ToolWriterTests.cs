@@ -55,9 +55,9 @@ public sealed class ToolWriterTests : IDisposable
         Assert.Equal(2, Directory.GetFiles(Path.GetDirectoryName(ToolFile)!).Length);
 
         var log = ReadLog();
-        Assert.Equal(["plan", "backup", "result"], log.Select(line => line.Split("\"step\":\"")[1].Split('"')[0]));
+        Assert.Equal(["plan", "original", "backup", "result"], log.Select(line => line.Split("\"step\":\"")[1].Split('"')[0]));
         Assert.Contains("\"subTool\":\"G펜\"", log[0]);
-        Assert.Contains("\"status\":\"Applied\"", log[2]);
+        Assert.Contains("\"status\":\"Applied\"", log[3]);
     }
 
     [Fact]
@@ -68,7 +68,7 @@ public sealed class ToolWriterTests : IDisposable
         var result = Apply(Plan());
 
         Assert.Equal(new ToolWriteResult(ToolWriteStatus.NothingToChange), result);
-        Assert.Single(Directory.GetDirectories(Backups));
+        Assert.Single(Directory.GetDirectories(Backups, "Tool-*"));
     }
 
     [Fact]

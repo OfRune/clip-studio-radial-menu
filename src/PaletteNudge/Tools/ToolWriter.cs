@@ -33,21 +33,21 @@ internal enum ToolWriteStatus
 internal sealed record ToolWriteResult(ToolWriteStatus Status, string Reason = "", string? BackupFolder = null);
 
 /// <summary>
-/// 계획한 기준 키를 CSP의 도구 파일에 적는다(FR-031). 이 앱에서 CSP 파일을 고치는 유일한 부품이다.
+/// 계획한 기준 키를 CSP의 도구 파일에 적거나(FR-031) 단축키를 처음 상태로 되돌린다(FR-015). 이 앱에서 CSP 파일을 고치는 유일한 부품이다.
 /// 도구 폴더를 백업하고 단축키 값만 고친 뒤 파일 전체를 비교해, 다른 값이 바뀌었으면 백업으로 되돌린다.
 /// </summary>
 /// <param name="backupRoot">백업을 모아 둘 폴더.</param>
 internal sealed class ToolWriter(string backupRoot, Func<bool> isCspRunning, ILog log)
 {
+    /// <summary>고치기 전 백업 폴더의 이름 앞부분. 뒤에 만든 시각이 붙는다.</summary>
+    internal const string BackupPrefix = "Tool-";
+
+    private readonly OriginalKeys _original = new(backupRoot, log);
+
     private static string CspRunning => Ui.Get("write.cspRunning");
 
     // 앱이 문구 파일을 읽은 뒤의 문구를 쓰도록 부를 때마다 만든다
     private static ToolWriteResult PlanChanged => new(ToolWriteStatus.PlanChanged, Ui.Get("write.planChanged"));
-
-    public static ToolWriter ForWindows(ILog log) => new(
-        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "paletteNudge", "backups"),
-        CspProcess.IsRunning,
-        log);
 
     /// <param name="install">찾은 CSP. 동작을 확인한 버전이 아니면 고치지 않는다.</param>
     /// <param name="settingsFolder">CSP 설정 폴더.</param>
@@ -72,15 +72,47 @@ internal sealed class ToolWriter(string backupRoot, Func<bool> isCspRunning, ILo
             }).ToList(),
         });
 
-        var result = Apply(install, settingsFolder, plan, changes);
+        return Apply(install, settingsFolder, plan.Problem, changes, () =>
+        {
+            var current = PlanAgain(settingsFolder, plan);
+            return (current.Problem, current.IsSameAs(plan));
+        });
+    }
+
+    /// <summary>단축키를 앱이 처음 보관한 값으로 되돌린다(settings-storage FR-015). 단축키가 아닌 값은 바꾸지 않는다.</summary>
+    /// <param name="install">찾은 CSP. 동작을 확인한 버전이 아니면 고치지 않는다.</param>
+    /// <param name="settingsFolder">CSP 설정 폴더.</param>
+    /// <param name="plan">사용자가 확인한 계획.</param>
+    public ToolWriteResult Restore(CspInstall? install, string settingsFolder, KeyRestorePlan plan)
+    {
+        log.Write("setup", new { step = "restorePlan", problem = plan.Problem, changes = plan.Items });
+        return Apply(
+            install,
+            settingsFolder,
+            plan.Problem,
+            plan.Items.Select(item => new Change(item.Uuid, item.OriginalKey)).ToList(),
+            () =>
+            {
+                var current = KeyRestorePlan.Create(_original.FindToolFile(settingsFolder), CspSettingsFolder.ToolFilePathIn(settingsFolder));
+                return (current.Problem, current.IsSameAs(plan));
+            });
+    }
+
+    private ToolWriteResult Apply(
+        CspInstall? install, string settingsFolder, string problem, List<Change> changes, Func<(string Problem, bool IsSame)> planAgain)
+    {
+        var result = Write(install, settingsFolder, problem, changes, planAgain);
         log.Write("setup", new { step = "result", status = result.Status.ToString(), backup = result.BackupFolder });
         return result;
     }
 
-    private ToolWriteResult Apply(CspInstall? install, string settingsFolder, BaseKeyPlan plan, List<Change> changes)
+    /// <param name="problem">계획의 문제. 없으면 빈 문자열.</param>
+    /// <param name="planAgain">지금 파일로 계획을 다시 세워, 그 문제와 확인한 계획과 같은지를 돌려준다.</param>
+    private ToolWriteResult Write(
+        CspInstall? install, string settingsFolder, string problem, List<Change> changes, Func<(string Problem, bool IsSame)> planAgain)
     {
         var toolFile = CspSettingsFolder.ToolFilePathIn(settingsFolder);
-        var refusal = FindRefusal(install, toolFile, plan);
+        var refusal = FindRefusal(install, toolFile, problem);
         if (refusal != "")
         {
             return new ToolWriteResult(ToolWriteStatus.Refused, refusal);
@@ -88,13 +120,13 @@ internal sealed class ToolWriter(string backupRoot, Func<bool> isCspRunning, ILo
 
         try
         {
-            var current = PlanAgain(settingsFolder, plan);
-            if (current.Problem != "")
+            var (currentProblem, isSame) = planAgain();
+            if (currentProblem != "")
             {
-                return new ToolWriteResult(ToolWriteStatus.Refused, current.Problem);
+                return new ToolWriteResult(ToolWriteStatus.Refused, currentProblem);
             }
 
-            if (!current.IsSameAs(plan))
+            if (!isSame)
             {
                 return PlanChanged;
             }
@@ -108,6 +140,12 @@ internal sealed class ToolWriter(string backupRoot, Func<bool> isCspRunning, ILo
         if (changes.Count == 0)
         {
             return new ToolWriteResult(ToolWriteStatus.NothingToChange);
+        }
+
+        // 처음 상태를 보관하기 전에는 고치지 않는다. 고친 뒤에는 처음 값을 알 수 없다
+        if (!_original.Keep(settingsFolder))
+        {
+            return new ToolWriteResult(ToolWriteStatus.Failed, Ui.Get("write.backupFailed"));
         }
 
         string backup;
@@ -137,7 +175,7 @@ internal sealed class ToolWriter(string backupRoot, Func<bool> isCspRunning, ILo
             using (var transaction = connection.BeginTransaction())
             {
                 // 여기서부터는 다른 프로그램이 파일에 쓸 수 없다. 백업하는 동안 바뀐 것이 없을 때만 고친다
-                if (!HasSameContent(toolFile, backupFile) || !PlanAgain(settingsFolder, plan).IsSameAs(plan))
+                if (!HasSameContent(toolFile, backupFile) || !planAgain().IsSame)
                 {
                     return PlanChanged with { BackupFolder = backup };
                 }
@@ -175,11 +213,11 @@ internal sealed class ToolWriter(string backupRoot, Func<bool> isCspRunning, ILo
                 backup);
     }
 
-    private string FindRefusal(CspInstall? install, string toolFile, BaseKeyPlan plan)
+    private string FindRefusal(CspInstall? install, string toolFile, string problem)
     {
-        if (plan.Problem != "")
+        if (problem != "")
         {
-            return plan.Problem;
+            return problem;
         }
 
         if (install is not { IsVerifiedVersion: true })
@@ -211,7 +249,7 @@ internal sealed class ToolWriter(string backupRoot, Func<bool> isCspRunning, ILo
 
     private string BackUp(string toolFolder)
     {
-        var name = $"Tool-{DateTime.Now.ToString("yyyyMMdd-HHmmss-fff", CultureInfo.InvariantCulture)}";
+        var name = $"{BackupPrefix}{DateTime.Now.ToString("yyyyMMdd-HHmmss-fff", CultureInfo.InvariantCulture)}";
         var backup = Path.Combine(backupRoot, name);
         Directory.CreateDirectory(backup);
         foreach (var file in Directory.EnumerateFiles(toolFolder, "*", SearchOption.AllDirectories))
@@ -259,10 +297,11 @@ internal sealed class ToolWriter(string backupRoot, Func<bool> isCspRunning, ILo
 
             using var update = connection.CreateCommand();
             update.CommandText = "UPDATE Node SET NodeShortCutKey = $key WHERE rowid = $rowId";
-            update.Parameters.AddWithValue("$key", change.NewKey);
+            object value = change.NewKey is { } key ? (long)key : DBNull.Value;
+            update.Parameters.AddWithValue("$key", value);
             update.Parameters.AddWithValue("$rowId", rowId);
             update.ExecuteNonQuery();
-            expected[new ToolFileCell("Node", rowId, "NodeShortCutKey")] = ToolFileSnapshot.ToText((long)change.NewKey);
+            expected[new ToolFileCell("Node", rowId, "NodeShortCutKey")] = ToolFileSnapshot.ToText(value);
         }
 
         return expected;
@@ -304,9 +343,9 @@ internal sealed class ToolWriter(string backupRoot, Func<bool> isCspRunning, ILo
         }
     }
 
-    private static string JournalOf(string toolFile) => toolFile + "-journal";
+    internal static string JournalOf(string toolFile) => toolFile + "-journal";
 
-    private static bool HasSameContent(string first, string second) =>
+    internal static bool HasSameContent(string first, string second) =>
         ReadAll(first).AsSpan().SequenceEqual(ReadAll(second));
 
     /// <summary>고치려고 열어 둔 파일도 읽을 수 있게 공유를 허용한다.</summary>
@@ -318,5 +357,5 @@ internal sealed class ToolWriter(string backupRoot, Func<bool> isCspRunning, ILo
         return content;
     }
 
-    private sealed record Change(string Uuid, int NewKey);
+    private sealed record Change(string Uuid, int? NewKey);
 }

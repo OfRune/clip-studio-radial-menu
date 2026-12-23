@@ -38,6 +38,8 @@ public partial class MainWindow : Window
     private readonly CspStatusViewModel _cspStatus = new();
     private readonly RelayService _relay;
     private readonly ToolCatalog _tools;
+    private readonly string _backupRoot;
+    private readonly OriginalKeys _originalKeys;
     private readonly HotkeyService _hotkeys;
     private readonly SlotListViewModel _slots;
     private readonly SlotAssignViewModel _assign;
@@ -72,7 +74,9 @@ public partial class MainWindow : Window
         _notices = notices ?? NoticeService.ForWindows();
         _relay = RelayService.ForWindows(log);
         _relay.GapMs = settings.Current.InterKeyDelayMs;
-        _tools = new ToolCatalog(log);
+        _backupRoot = Path.Combine(settings.Folder, "backups");
+        _originalKeys = new OriginalKeys(_backupRoot, log);
+        _tools = new ToolCatalog(log, _originalKeys.Keep);
         InitializeComponent();
         DataContext = _cspStatus;
         InfoArea.ShowsLogButtons = logFiles is not null;
@@ -110,6 +114,7 @@ public partial class MainWindow : Window
             ActivePreset = _presets.ActiveName,
         });
         InfoArea.ExportPresetsRequested += (_, _) => ExportPresets();
+        InfoArea.RestoreKeysRequested += (_, _) => OpenRestore();
         InfoArea.ImportPresetsRequested += (_, _) => ImportPresets();
         _assign = new SlotAssignViewModel(_slots, new ItemListViewModel(_slots, toolList, _featureList), _presets);
         SlotArea.DataContext = _assign;
@@ -422,6 +427,8 @@ public partial class MainWindow : Window
         var problem = FindSetupProblem();
         CspArea.SetupButton.IsEnabled = problem == "";
         CspArea.SetupButton.ToolTip = problem == "" ? Ui.Get("csp.setupTip") : problem;
+        InfoArea.RestoreKeysButton.IsEnabled = problem == "";
+        InfoArea.RestoreKeysButton.ToolTip = problem == "" ? null : problem;
     }
 
     private void ExportPresets()
@@ -518,7 +525,7 @@ public partial class MainWindow : Window
             return;
         }
 
-        var writer = ToolWriter.ForWindows(_log);
+        var writer = CreateWriter();
         var setup = new BaseKeySetupViewModel(
             _tools.Result,
             _tools.MenuKeys,
@@ -529,6 +536,29 @@ public partial class MainWindow : Window
             CspProcess.IsRunning,
             plan => writer.Apply(install, folder, plan),
             _log);
+        ShowKeyEdit(setup, RecordFirstRunSetup);
+    }
+
+    /// <summary>CSP의 단축키를 앱을 처음 실행했을 때의 값으로 되돌리는 창을 연다(settings-storage FR-015).</summary>
+    private void OpenRestore()
+    {
+        if (_isSetupOpen || FindSetupProblem() != "" || _cspStatus is not { Install: { } install, SelectedFolder.FolderPath: { } folder })
+        {
+            return;
+        }
+
+        var writer = CreateWriter();
+        ShowKeyEdit(new KeyRestoreViewModel(
+            () => KeyRestorePlan.Create(_originalKeys.FindToolFile(folder), CspSettingsFolder.ToolFilePathIn(folder)),
+            CspProcess.IsRunning,
+            plan => writer.Restore(install, folder, plan),
+            _log));
+    }
+
+    private ToolWriter CreateWriter() => new(_backupRoot, CspProcess.IsRunning, _log);
+
+    private void ShowKeyEdit(KeyEditViewModel setup, Action? shown = null)
+    {
         // 트레이에만 있는 동안에는 첫 설정 도움 화면의 주인 창부터 보인다
         if (!IsVisible)
         {
@@ -536,7 +566,7 @@ public partial class MainWindow : Window
         }
 
         var window = new BaseKeySetupWindow(setup, _notices) { Owner = this };
-        window.Loaded += (_, _) => RecordFirstRunSetup();
+        window.Loaded += (_, _) => shown?.Invoke();
         _isSetupOpen = true;
         try
         {
