@@ -264,7 +264,9 @@ internal sealed class QuickSlotService
             wasButtonDown = isButtonDown;
             if (_click is { } click && (!isButtonDown || _now() - click.At >= ButtonReleaseWait))
             {
-                return Check(targets[click.Number - 1], ToMs(_now() - click.At), allowsEmpty: true);
+                var target = Check(targets[click.Number - 1], ToMs(_now() - click.At), allowsEmpty: true);
+                LogClose(target?.Keys is null ? "cancel" : "run");
+                return target;
             }
 
             _view.Highlight(isInside ? circle.PieceAt(cursor) : null);

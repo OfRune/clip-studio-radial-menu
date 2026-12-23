@@ -304,6 +304,26 @@ public sealed class QuickSlotServiceTests : IDisposable
     }
 
     [Theory]
+    [InlineData(1, false, "\"state\":\"pick\",\"slot\":1", "run")]
+    [InlineData(3, false, "\"state\":\"empty\",\"slot\":3", "cancel")]
+    [InlineData(1, true, "\"reason\":\"수정키가 눌려 있음\"", "cancel")]
+    public async Task 열어_둔_원의_조각을_눌러_닫으면_고른_것과_닫힌_이유를_로그에_남긴다(int number, bool isModifierDown, string picked, string reason)
+    {
+        var press = Stay();
+        if (isModifierDown)
+        {
+            _down.Add(0x12);
+        }
+
+        Click(number, number, 100);
+        await press;
+
+        var log = ReadLog();
+        Assert.Contains(picked, log);
+        Assert.Contains($"\"state\":\"close\",\"reason\":\"{reason}\"", log);
+    }
+
+    [Theory]
     [InlineData(1, 1, 500)] // 길게 누름
     [InlineData(1, 5, 100)] // 다른 조각에서 뗌
     [InlineData(null, null, 100)] // 가운데
