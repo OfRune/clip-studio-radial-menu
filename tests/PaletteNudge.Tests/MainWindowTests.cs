@@ -1,5 +1,6 @@
 using System.IO;
 using System.Windows;
+using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Interop;
@@ -449,6 +450,24 @@ public sealed class MainWindowTests : IDisposable
                 window.SlotArea.GoToCspButton.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
 
                 Assert.Same(window.CspPage, window.Pages.SelectedItem);
+            }
+            finally
+            {
+                window.Close();
+            }
+        });
+    }
+
+    [Fact]
+    public void 영역은_슬롯_오버레이_CSP_연결_정보_네_개이고_세트는_슬롯_영역에서_바꾼다()
+    {
+        RunOnStaThread(() =>
+        {
+            var window = CreateWindow();
+            try
+            {
+                Assert.Equal(["슬롯", "오버레이", "CSP 연결", "정보"], window.Pages.Items.Cast<TabItem>().Select(page => page.Header));
+                Assert.Same(window.Presets, ((SlotAssignViewModel)window.SlotArea.DataContext).Presets);
             }
             finally
             {

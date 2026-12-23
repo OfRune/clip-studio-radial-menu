@@ -98,8 +98,17 @@ internal sealed class PresetListViewModel : INotifyPropertyChanged
         }
     }
 
+    /// <summary>이름 입력칸을 열어 두었는지. 세트를 바꾸면 닫힌다.</summary>
+    public bool IsRenaming { get; private set; }
+
     /// <summary>마지막 동작의 결과나 할 수 없는 이유.</summary>
     public string MessageText => _messageText;
+
+    /// <summary>세트 줄 아래에 보일 문구. 마지막 결과와, 누를 수 없는 버튼이 있으면 그 이유다.</summary>
+    public string StatusText => string.Join(". ", new[] { _messageText, LimitText }.Where(text => text != ""));
+
+    /// <summary>다른 세트가 있어 이전·다음으로 넘길 수 있는지.</summary>
+    public bool CanMove => _presets.Count > 1;
 
     public string CountText => Ui.Format("preset.count", _presets.Count, MaxCount);
 
@@ -144,6 +153,23 @@ internal sealed class PresetListViewModel : INotifyPropertyChanged
         return true;
     }
 
+    /// <summary>만든 순서대로 앞뒤 세트로 바꾼다. 끝에서는 반대쪽 끝으로 간다(FR-012).</summary>
+    /// <param name="step">다음은 1, 이전은 -1.</param>
+    public void Move(int step) => Apply(_presets[(_active + step + _presets.Count) % _presets.Count].Name);
+
+    /// <summary>지금 이름을 담은 이름 입력칸을 연다(FR-013).</summary>
+    public void StartRename()
+    {
+        (IsRenaming, _nameText) = (true, ActiveName);
+        Show("");
+    }
+
+    public void CancelRename()
+    {
+        (IsRenaming, _nameText) = (false, ActiveName);
+        Show("");
+    }
+
     /// <summary>지금 세트의 이름을 이름 칸의 이름으로 바꾼다. 다른 세트와 같은 이름이면 바꾸지 않는다(FR-013).</summary>
     public void Rename()
     {
@@ -157,6 +183,7 @@ internal sealed class PresetListViewModel : INotifyPropertyChanged
 
         if (name == before)
         {
+            CancelRename();
             return;
         }
 
@@ -227,7 +254,7 @@ internal sealed class PresetListViewModel : INotifyPropertyChanged
 
     private void Commit(string message)
     {
-        _nameText = ActiveName;
+        (IsRenaming, _nameText) = (false, ActiveName);
         Changed?.Invoke(this, EventArgs.Empty);
         Show(message);
     }

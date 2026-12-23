@@ -99,8 +99,6 @@ public partial class MainWindow : Window
         _featureList = new FeatureListViewModel(_featureDb, featureKeys);
         _slots.UseFeatures(_featureDb, featureKeys);
         _slots.UseTester(new SlotTester(TestSender.ForWindows(_relay), CspProcess.IsRunning, CspProcess.BringForward));
-        _assign = new SlotAssignViewModel(_slots, new ItemListViewModel(_slots, toolList, _featureList));
-        SlotArea.DataContext = _assign;
         _presets = new PresetListViewModel(withDefaults.Presets, withDefaults.ActivePreset, _slots, message => _notices.Confirm(this, message));
         // 슬롯과 지금 세트를 한 번에 저장해야 도중에 꺼져도 둘이 달라지지 않는다
         _presets.Changed += (_, _) => SaveSettings(_settings.Current with
@@ -110,7 +108,8 @@ public partial class MainWindow : Window
             Presets = _presets.Saved,
             ActivePreset = _presets.ActiveName,
         });
-        PresetArea.DataContext = _presets;
+        _assign = new SlotAssignViewModel(_slots, new ItemListViewModel(_slots, toolList, _featureList), _presets);
+        SlotArea.DataContext = _assign;
         SlotArea.GoToCspRequested += (_, _) => Pages.SelectedItem = CspPage;
         SlotArea.ReloadToolsRequested += async (_, _) => await _tools.ReloadAsync();
         _slots.BaseKeyRequested += (_, groupUuid) => OpenSetup([groupUuid]);
