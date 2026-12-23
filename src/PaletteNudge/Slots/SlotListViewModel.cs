@@ -17,6 +17,7 @@ internal sealed class SlotListViewModel : INotifyPropertyChanged
 
     /// <summary>기준 키 지정을 이미 요청한 그룹. 한 그룹의 서브툴을 이어서 연결할 때마다 다시 묻지 않는다.</summary>
     private readonly HashSet<string> _requestedGroups = [];
+    private readonly SlotHistory _history = new();
     private FeatureDb _features = FeatureDb.BuiltIn;
 
     /// <summary>사용자의 CSP 단축키. 단축키 파일을 읽기 전에는 CSP 기본 단축키를 쓴다.</summary>
@@ -137,18 +138,53 @@ internal sealed class SlotListViewModel : INotifyPropertyChanged
             != (slot.Link?.SubToolUuid, slot.Link?.Combination, slot.Link?.Switch, slot.Link?.FeatureId);
         if (isNew)
         {
-            ChangeLink(slot, link);
+            ChangeLinks([(slot, link)]);
         }
 
         // 같은 칸에 같은 서브툴을 다시 연결하면 다시 묻는다. 지난번에 첫 설정 도움을 닫았을 수 있다
+        RequestBaseKey(link, asksAgain: !isNew);
+    }
+
+    /// <param name="asksAgain">이 그룹을 이미 물었어도 다시 묻는지.</param>
+    private void RequestBaseKey(SlotLink link, bool asksAgain)
+    {
         if (link.SubToolUuid is { } uuid && _builder?.PlanBaseFor(uuid) is { Base: not null } planned
-            && (_requestedGroups.Add(planned.Group.Uuid) || !isNew))
+            && (_requestedGroups.Add(planned.Group.Uuid) || asksAgain))
         {
             BaseKeyRequested?.Invoke(this, planned.Group.Uuid);
         }
     }
 
-    public void Unlink(SlotRow slot) => ChangeLink(slot, null);
+    /// <summary>서브툴들을 순서대로 빈 칸에 1번부터 넣는다. 연결된 칸은 건너뛰고, 한 번에 되돌린다(ui-ux FR-042).</summary>
+    /// <returns>넣은 개수와, 하나도 연결할 수 없는 항목이면 그 이유.</returns>
+    public (int Count, string Problem) LinkAll(IReadOnlyList<ToolTreeItem> subTools)
+    {
+        var found = subTools.Select(FindLink).ToList();
+        var links = found.Select(item => item.Link).OfType<SlotLink>().ToList();
+        if (links.Count == 0)
+        {
+            return (0, found.Select(item => item.Problem).FirstOrDefault() ?? "");
+        }
+
+        var changes = Slots.Where(slot => slot.Link is null).Zip(links, (slot, link) => (slot, (SlotLink?)link)).ToList();
+        ChangeLinks(changes);
+        foreach (var (_, link) in changes)
+        {
+            RequestBaseKey(link!, asksAgain: false);
+        }
+
+        return (changes.Count, "");
+    }
+
+    /// <summary>두 칸의 연결을 표시 이름, 설명과 함께 맞바꾼다. 슬롯 키는 그대로다(ui-ux FR-042).</summary>
+    public void Swap(SlotRow first, SlotRow second) => ChangeLinks([(first, second.Link), (second, first.Link)]);
+
+    public void Unlink(SlotRow slot) => ChangeLinks([(slot, null)]);
+
+    public bool CanUndo => !_history.IsEmpty;
+
+    /// <summary>마지막 연결 변경을 되돌린다. 세트를 바꾸면 기록이 비워진다(ui-ux FR-042).</summary>
+    public void Undo() => ChangeLinks(_history.Pop(), isUndo: true);
 
     /// <summary>슬롯 줄의 시험 전송에 쓸 부품을 정한다.</summary>
     public void UseTester(SlotTester tester)
@@ -223,11 +259,13 @@ internal sealed class SlotListViewModel : INotifyPropertyChanged
             isChanged |= ChangeLink(slot, link, "preset");
         }
 
+        _history.Clear();
         if (isChanged)
         {
             Changed?.Invoke(this, EventArgs.Empty);
-            NotifyAll();
         }
+
+        NotifyAll();
     }
 
     private static SlotLink? FromSettings(SlotLinkSettings saved)
@@ -312,13 +350,31 @@ internal sealed class SlotListViewModel : INotifyPropertyChanged
         NotifyAll();
     }
 
-    private void ChangeLink(SlotRow slot, SlotLink? link)
+    /// <summary>사용자의 조작 하나로 칸들의 연결을 바꾸고 한 단계로 기록한다. 저장은 모두 바꾼 뒤에 한 번 알린다.</summary>
+    private void ChangeLinks(IReadOnlyList<(SlotRow Slot, SlotLink? Link)> changes, bool isUndo = false)
     {
-        if (ChangeLink(slot, link, "user"))
+        var before = new List<(SlotRow Slot, SlotLink? Link)>();
+        foreach (var (slot, link) in changes)
+        {
+            var old = slot.Link;
+            if (ChangeLink(slot, link, "user"))
+            {
+                before.Add((slot, old));
+            }
+        }
+
+        if (before.Count > 0 && !isUndo)
+        {
+            _history.Push(before);
+        }
+
+        if (before.Count > 0)
         {
             Changed?.Invoke(this, EventArgs.Empty);
-            NotifyAll();
         }
+
+        // 되돌린 결과가 지금과 같아도 되돌릴 수 있는지는 바뀐다
+        NotifyAll();
     }
 
     /// <param name="by">로그에 남길 바꾼 주체. user, preset.</param>

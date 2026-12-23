@@ -17,6 +17,14 @@ internal sealed record ItemRow(string Key, int Level, string Name, string Detail
 
     public FeatureRow? Feature { get; init; }
 
+    /// <summary>"그룹째 넣기"를 보일 줄인지.</summary>
+    public bool IsGroup => Tool?.Switch?.Kind == SwitchKind.Group;
+
+    public string FillName => Ui.Format("items.fillName", Name);
+
+    /// <summary>칸에 연결할 수 있는 종류의 줄인지. 기능 묶음 줄만 아니다.</summary>
+    public bool IsItem => Tool is not null || Feature is not null;
+
     public double Indent => Level * 16;
 
     /// <summary>화면 읽기 프로그램에 알릴 이름.</summary>
@@ -85,6 +93,9 @@ internal sealed class ItemListViewModel : INotifyPropertyChanged
 
     /// <summary>앞서 읽은 도구 목록이나 CSP 기본 단축키를 쓰고 있다는 안내. 없으면 빈 문자열.</summary>
     public string NoticeText => string.Join(" ", new[] { _slots.ToolsNoticeText == "" ? _tools.ErrorText : "", _features.NoticeText }.Where(text => text != ""));
+
+    /// <summary>그룹 줄의 서브툴 모두. 검색 중이어도 거르지 않는다.</summary>
+    public IReadOnlyList<ToolTreeItem> SubToolsOf(ItemRow row) => row is { IsGroup: true, Tool.Switch: { } group } ? _tools.SubToolsOf(group) : [];
 
     private void Update()
     {

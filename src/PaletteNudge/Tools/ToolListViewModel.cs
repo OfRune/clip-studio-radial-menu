@@ -46,6 +46,10 @@ internal sealed class ToolListViewModel : INotifyPropertyChanged
 
     public string LastReadText => _catalog.LastReadAt is { } time ? Ui.Format("tools.lastRead", time) : Ui.Get("tools.neverRead");
 
+    /// <summary>그룹에 보이는 서브툴 모두. 검색으로 거른 것도 넣는다. 그런 그룹이 없으면 빈 목록.</summary>
+    public IReadOnlyList<ToolTreeItem> SubToolsOf(SwitchTarget group) =>
+        _all.SelectMany(tool => tool.Children).FirstOrDefault(item => item.Switch == group)?.Children ?? [];
+
     private void Update()
     {
         // 목록을 새로 만들면 펼친 항목이 접히므로, 읽는 중이거나 실패했을 때는 그대로 둔다

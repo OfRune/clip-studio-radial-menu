@@ -34,6 +34,7 @@ internal sealed class AssignFixture : IDisposable
         var tools = new ToolListViewModel(_catalog);
         Items = new ItemListViewModel(Slots, tools, new FeatureListViewModel(Db, Keys));
         Assign = new SlotAssignViewModel(Slots, Items, new PresetListViewModel([new PresetSettings { Name = "세트 1" }], "세트 1", Slots, _ => true));
+        Presets = Assign.Presets;
     }
 
     public SlotListViewModel Slots { get; }
@@ -41,6 +42,10 @@ internal sealed class AssignFixture : IDisposable
     public ItemListViewModel Items { get; }
 
     public SlotAssignViewModel Assign { get; }
+
+    public PresetListViewModel Presets { get; }
+
+    public IEnumerable<string> Names => Slots.Slots.Select(slot => slot.ListName);
 
     public void Dispose() => Directory.Delete(_root, recursive: true);
 

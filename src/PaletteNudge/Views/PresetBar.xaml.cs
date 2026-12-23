@@ -5,7 +5,7 @@ using PaletteNudge.Presets;
 
 namespace PaletteNudge.Views;
 
-/// <summary>슬롯 영역 위쪽의 세트 줄: 이전·다음, 목록에서 골라 전환, 새 세트, 이름 변경, 삭제(preset FR-011~013).</summary>
+/// <summary>슬롯 영역 위쪽의 세트 줄: 이전·다음, 목록에서 골라 전환, 새 세트, 이름 변경, 삭제, 되돌리기(preset FR-011~013, ui-ux FR-042).</summary>
 public partial class PresetBar : UserControl
 {
     public PresetBar() => InitializeComponent();
@@ -19,6 +19,8 @@ public partial class PresetBar : UserControl
     private void OnAddClick(object sender, RoutedEventArgs e) => Presets.Add();
 
     private void OnDeleteClick(object sender, RoutedEventArgs e) => Presets.Delete();
+
+    private void OnUndoClick(object sender, RoutedEventArgs e) => Presets.Undo();
 
     private void OnRenameClick(object sender, RoutedEventArgs e)
     {

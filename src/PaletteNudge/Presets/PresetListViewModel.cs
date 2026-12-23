@@ -54,6 +54,7 @@ internal sealed class PresetListViewModel : INotifyPropertyChanged
             {
                 StoreLinks();
                 Changed?.Invoke(this, EventArgs.Empty);
+                Show("");
             }
         };
     }
@@ -118,6 +119,19 @@ internal sealed class PresetListViewModel : INotifyPropertyChanged
 
     /// <summary>새 세트나 삭제 버튼을 누를 수 없는 이유. 둘 다 누를 수 있으면 빈 문자열.</summary>
     public string LimitText => !CanAdd ? Ui.Format("preset.problem.full", MaxCount) : !CanDelete ? Ui.Get("preset.problem.last") : "";
+
+    /// <summary>지금 세트에서 되돌릴 연결 변경이 있는지.</summary>
+    public bool CanUndo => _slots.CanUndo;
+
+    /// <summary>지금 세트의 마지막 연결 변경을 되돌린다(ui-ux FR-042).</summary>
+    public void Undo()
+    {
+        if (CanUndo)
+        {
+            _slots.Undo();
+            Show(Ui.Get("preset.undone"));
+        }
+    }
 
     /// <summary>빈 세트를 만들어 지금 세트로 삼는다(FR-011).</summary>
     public void Add()

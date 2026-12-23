@@ -65,8 +65,9 @@
                             IsEnabled="{Binding CanDelete}"
                             Style="{StaticResource BarButton}" />
                     <Button x:Name="UndoButton"
+                            Click="OnUndoClick"
                             Content="{s:Ui preset.undo}"
-                            IsEnabled="False"
+                            IsEnabled="{Binding CanUndo}"
                             Style="{StaticResource BarButton}" />
                 </StackPanel>
                 <StackPanel Orientation="Horizontal" Visibility="{Binding IsRenaming, Converter={StaticResource VisibleWhenTrue}}">
