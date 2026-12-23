@@ -15,8 +15,14 @@ public partial class QuickSlotWindow : Window, IQuickSlotView
     // Windows가 최소화한 창을 두는 좌표. 어느 모니터에도 걸리지 않는다
     private const int OffScreen = -32000;
 
+    /// <summary>세트 목록 한 줄의 높이.</summary>
+    public const double SetRowHeight = 28;
+
     private readonly QuickSlotViewModel _content = new();
     private bool _isClosed;
+
+    /// <summary>아직 세트를 넘기지 않은 휠의 양. 한 눈금보다 잘게 보내는 마우스가 있다.</summary>
+    private int _wheel;
 
     public QuickSlotWindow()
     {
@@ -27,6 +33,15 @@ public partial class QuickSlotWindow : Window, IQuickSlotView
         MouseLeftButtonDown += (_, e) => _pressed?.Invoke(PieceAt(e));
         MouseLeftButtonUp += (_, e) => _released?.Invoke(PieceAt(e));
     }
+
+    /// <inheritdoc />
+    public event Action<int>? SetMoved;
+
+    /// <inheritdoc />
+    public event Action<string>? SetPicked;
+
+    /// <inheritdoc />
+    public bool IsListOpen => _content.IsListOpen;
 
     private event Action<int?>? _pressed;
 
@@ -62,9 +77,10 @@ public partial class QuickSlotWindow : Window, IQuickSlotView
         Hide();
     }
 
-    QuickSlotCircle IQuickSlotView.Open(IReadOnlyList<QuickSlotTarget> targets, (int X, int Y) cursor)
+    QuickSlotCircle IQuickSlotView.Open(IReadOnlyList<QuickSlotTarget> targets, QuickSlotSets sets, (int X, int Y) cursor)
     {
-        _content.Show(targets);
+        _wheel = 0;
+        _content.Show(targets, sets);
         // 늘 위에 있는 다른 창(오버레이)보다 위로 올린다
         (Topmost, Topmost) = (false, true);
         Place(cursor);
@@ -76,9 +92,61 @@ public partial class QuickSlotWindow : Window, IQuickSlotView
         return new QuickSlotCircle(x + width / 2.0, y + height / 2.0, QuickSlotLayout.InnerRadius * scale, QuickSlotLayout.OuterRadius * scale);
     }
 
+    void IQuickSlotView.Show(IReadOnlyList<QuickSlotTarget> targets, QuickSlotSets sets) => _content.Show(targets, sets);
+
     void IQuickSlotView.Highlight(int? number) => _content.Highlight(number);
 
     void IQuickSlotView.Hide() => Hide();
+
+    /// <summary>원 위의 휠을 받는다. 위로 굴리면 이전 세트, 아래로 굴리면 다음 세트이고, 목록을 펼쳤으면 목록을 움직인다(FR-054).</summary>
+    protected override void OnPreviewMouseWheel(MouseWheelEventArgs e)
+    {
+        base.OnPreviewMouseWheel(e);
+        e.Handled = true;
+        if (IsListOpen)
+        {
+            SetList.ScrollToVerticalOffset(SetList.VerticalOffset - SetRowHeight * e.Delta / Mouse.MouseWheelDeltaForOneLine);
+            return;
+        }
+
+        // 방향을 바꾸면 반대쪽으로 남은 양은 버린다
+        _wheel = Math.Sign(_wheel) == -Math.Sign(e.Delta) ? e.Delta : _wheel + e.Delta;
+        while (Math.Abs(_wheel) >= Mouse.MouseWheelDeltaForOneLine)
+        {
+            var direction = Math.Sign(_wheel);
+            _wheel -= direction * Mouse.MouseWheelDeltaForOneLine;
+            SetMoved?.Invoke(-direction);
+        }
+    }
+
+    /// <summary>펼친 목록 밖을 누르면 목록만 접고, 누른 곳의 조각이나 버튼은 동작하지 않게 한다.</summary>
+    protected override void OnPreviewMouseLeftButtonDown(MouseButtonEventArgs e)
+    {
+        base.OnPreviewMouseLeftButtonDown(e);
+        if (IsListOpen && !SetList.IsAncestorOf((DependencyObject)e.OriginalSource))
+        {
+            _content.SetListOpen(false);
+            e.Handled = true;
+        }
+    }
+
+    private void OnPreviousSetClick(object sender, RoutedEventArgs e) => SetMoved?.Invoke(-1);
+
+    private void OnNextSetClick(object sender, RoutedEventArgs e) => SetMoved?.Invoke(1);
+
+    private void OnSetNameClick(object sender, RoutedEventArgs e)
+    {
+        _content.SetListOpen(true);
+        // 목록이 길어도 지금 세트가 보이게 한다
+        SetList.UpdateLayout();
+        SetList.ScrollToVerticalOffset(SetRowHeight * _content.Sets.TakeWhile(row => !row.IsActive).Count());
+    }
+
+    private void OnSetClick(object sender, RoutedEventArgs e)
+    {
+        _content.SetListOpen(false);
+        SetPicked?.Invoke(((QuickSlotSetRow)((FrameworkElement)sender).DataContext).Name);
+    }
 
     /// <summary>누르거나 뗀 곳의 조각 번호. 가운데면 null.</summary>
     private static int? PieceAt(MouseButtonEventArgs e) => ((e.OriginalSource as FrameworkElement)?.DataContext as QuickSlotPiece)?.Number;

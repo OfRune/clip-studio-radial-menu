@@ -141,6 +141,7 @@ public partial class MainWindow : Window
         var quickSlotWindow = new QuickSlotWindow();
         var quickSlot = new QuickSlotService(
             _slots,
+            _presets,
             _hotkeys,
             quickSlotWindow,
             new QuickSlotProbes(ActiveWindow.IsCsp, NativeMethods.IsKeyDown, NativeMethods.IsMouseButtonDown, NativeMethods.GetCursorPosition),
