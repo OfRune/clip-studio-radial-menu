@@ -6,15 +6,15 @@ using PaletteNudge.Notify;
 
 namespace PaletteNudge.Setup;
 
-/// <summary>첫 설정 도움 창: 기준 키를 지정한다(FR-046).</summary>
+/// <summary>CSP의 단축키를 고치는 창. 첫 설정 도움(FR-046)과 처음 상태로 복원(FR-015)이 함께 쓴다.</summary>
 public partial class BaseKeySetupWindow : Window
 {
     private static readonly TimeSpan CspCheckInterval = TimeSpan.FromSeconds(1);
 
-    private readonly BaseKeySetupViewModel _setup;
+    private readonly KeyEditViewModel _setup;
     private readonly NoticeService _notices;
 
-    internal BaseKeySetupWindow(BaseKeySetupViewModel setup, NoticeService notices)
+    internal BaseKeySetupWindow(KeyEditViewModel setup, NoticeService notices)
     {
         (_setup, _notices) = (setup, notices);
         InitializeComponent();
@@ -45,9 +45,9 @@ public partial class BaseKeySetupWindow : Window
 
     private void OnExcludeClick(object sender, RoutedEventArgs e)
     {
-        if (sender is FrameworkElement { DataContext: PlanRow row })
+        if (sender is FrameworkElement { DataContext: PlanRow row } && _setup is BaseKeySetupViewModel setup)
         {
-            _setup.Exclude(row.GroupUuid);
+            setup.Exclude(row.GroupUuid);
         }
     }
 

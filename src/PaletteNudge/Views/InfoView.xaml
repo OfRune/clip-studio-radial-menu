@@ -24,6 +24,16 @@
                        AutomationProperties.LiveSetting="Polite"
                        TextWrapping="Wrap" />
         </StackPanel>
+        <StackPanel Margin="0,12,0,0">
+            <TextBlock Text="{s:Ui info.restoreKeys}" TextWrapping="Wrap" />
+            <Button x:Name="RestoreKeysButton"
+                    Margin="0,4,0,0"
+                    Padding="10,2"
+                    HorizontalAlignment="Left"
+                    Click="OnRestoreKeysClick"
+                    Content="{s:Ui restore.title}"
+                    ToolTipService.ShowOnDisabled="True" />
+        </StackPanel>
         <StackPanel x:Name="LogButtons" Margin="0,12,0,0">
             <StackPanel Orientation="Horizontal">
                 <Button Padding="10,2" Click="OnOpenLogFolderClick" Content="{s:Ui app.openLogFolder}" />

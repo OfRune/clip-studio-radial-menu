@@ -6,8 +6,12 @@ using PaletteNudge.Logging;
 namespace PaletteNudge.Tools;
 
 /// <summary>읽은 도구 목록을 들고 있다가 파일이 바뀌거나 요청을 받으면 다시 읽는다(FR-030). 한 스레드에서만 부른다.</summary>
-internal sealed class ToolCatalog(ILog log)
+/// <param name="keepOriginal">
+/// 처음 상태의 단축키 파일을 보관하고, 보관되어 있으면 true를 돌려준다(settings-storage FR-015). 폴더를 읽은 뒤 목록이 바뀌었다고 알리기 전에 부른다.
+/// </param>
+internal sealed class ToolCatalog(ILog log, Func<string, bool>? keepOriginal = null)
 {
+    private string? _keptFolder;
     private string? _folder;
     private (DateTime?, DateTime?) _fileTimes;
     private int _lastRequest;
@@ -101,6 +105,11 @@ internal sealed class ToolCatalog(ILog log)
         {
             // 도구 정보를 읽지 못해도 다른 기능은 계속 쓸 수 있어야 한다
             error = e;
+        }
+
+        if (result is not null && keepOriginal is not null && folder != _keptFolder && await Task.Run(() => keepOriginal(folder)))
+        {
+            _keptFolder = folder;
         }
 
         try
