@@ -50,9 +50,6 @@ internal sealed class SlotRow(int number, int? virtualKey, SlotLink? link, Func<
     /// <summary>연결이 있는데 쓸 수 없는 이유.</summary>
     public string LinkProblemText { get; private set; } = "";
 
-    /// <summary>다음에 할 일을 알리는 안내. 슬롯이 모두 비어 있으면 첫 줄에만 보인다(FR-044).</summary>
-    public string HintText { get; private set; } = "";
-
     /// <summary>연결은 쓸 수 있지만 알아 둘 내용. 예: 다른 그룹과 같은 키라서 번갈아 선택된다.</summary>
     public string LinkNoticeText { get; private set; } = "";
 
@@ -64,15 +61,20 @@ internal sealed class SlotRow(int number, int? virtualKey, SlotLink? link, Func<
         : (Link.Switch?.DisplayName(Link.Name) ?? Link.Name) is var name && Keys is null ? name
         : $"{name}  ({Keys.KeysText})";
 
-    public string FeatureButtonName => Ui.Format("slot.featureName", number);
+    /// <summary>칸 목록에 보일 연결 이름. 사용자가 정한 표시 이름이고 도구·그룹이면 그렇다고 붙인다.</summary>
+    public string ListName => Link is null ? Ui.Get("slot.noLink") : Link.Switch?.DisplayName(Link.Label) ?? Link.Label;
 
-    /// <summary>기능 고르기 목록 창의 제목.</summary>
-    public string FeatureTitle => Ui.Format("features.title", number);
+    /// <summary>도구나 그룹으로 바꾸는 연결이면 어떤 서브툴이 선택되는지(tool-group FR-052).</summary>
+    public string SwitchText => Link?.Switch?.Notice ?? "";
 
-    public string PickButtonName => Ui.Format("slot.pickName", number);
+    /// <summary>칸 목록에 붙일 표시. 문구는 세부 영역에 보인다.</summary>
+    public string MarkText =>
+        ProblemText != "" || LinkProblemText != "" ? "!"
+        : NoticeText != "" || LinkNoticeText != "" ? "i"
+        : "";
 
-    /// <summary>서브툴 고르기 목록 창의 제목.</summary>
-    public string PickTitle => Ui.Format("picker.title", number);
+    /// <summary>화면 읽기 프로그램이 읽을 칸의 이름과 상태.</summary>
+    public string FullText => string.Join(", ", new[] { Title, ListName, KeyName, ProblemText, LinkProblemText }.Where(text => text != ""));
 
     /// <summary>시험 전송의 진행이나 결과. 시험하지 않았으면 빈 문자열.</summary>
     public string TestText { get; private set; } = "";
@@ -96,12 +98,6 @@ internal sealed class SlotRow(int number, int? virtualKey, SlotLink? link, Func<
     public void SetLink(SlotLink? link, KeySequence? keys, string problem, string notice = "")
     {
         (Link, Keys, LinkProblemText, LinkNoticeText) = (link, keys, problem, notice);
-        NotifyAll();
-    }
-
-    public void SetHint(string text)
-    {
-        HintText = text;
         NotifyAll();
     }
 

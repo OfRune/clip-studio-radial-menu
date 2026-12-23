@@ -21,7 +21,7 @@ internal sealed class ToolListViewModel : INotifyPropertyChanged
 
     public IReadOnlyList<ToolTreeItem> Tools { get; private set; } = [];
 
-    /// <summary>찾을 서브툴 이름. 비우면 모두 보인다.</summary>
+    /// <summary>찾을 도구, 그룹, 서브툴 이름. 비우면 모두 보인다.</summary>
     public string SearchText
     {
         get => _searchText;
@@ -32,8 +32,6 @@ internal sealed class ToolListViewModel : INotifyPropertyChanged
             NotifyAll();
         }
     }
-
-    public string SearchResultText => _all.Count > 0 && Tools.Count == 0 ? Ui.Get("tools.noMatch") : "";
 
     public bool CanReload => !_catalog.IsReading;
 

@@ -6,6 +6,7 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Threading;
+using PaletteNudge.Assign;
 using PaletteNudge.Csp;
 using PaletteNudge.Features;
 using PaletteNudge.Logging;
@@ -38,6 +39,7 @@ public partial class MainWindow : Window
     private readonly ToolCatalog _tools;
     private readonly HotkeyService _hotkeys;
     private readonly SlotListViewModel _slots;
+    private readonly SlotAssignViewModel _assign;
     private readonly FeatureDb _featureDb;
     private readonly OverlayViewModel _overlay;
     private readonly OverlayWindow _overlayWindow;
@@ -60,9 +62,6 @@ public partial class MainWindow : Window
     private bool _isSetupOpen;
     private bool _isWatching;
     private bool _isExiting;
-
-    /// <summary>열려 있는 서브툴 고르기나 기능 고르기 목록. 없으면 null.</summary>
-    private Window? _picker;
 
     /// <param name="notices">팝업을 띄우는 곳. 없으면 Windows 팝업을 쓴다.</param>
     internal MainWindow(SettingsStore settings, ILog log, LogService? logFiles, NoticeService? notices = null)
@@ -100,7 +99,8 @@ public partial class MainWindow : Window
         _featureList = new FeatureListViewModel(_featureDb, featureKeys);
         _slots.UseFeatures(_featureDb, featureKeys);
         _slots.UseTester(new SlotTester(TestSender.ForWindows(_relay), CspProcess.IsRunning, CspProcess.BringForward));
-        SlotArea.DataContext = _slots;
+        _assign = new SlotAssignViewModel(_slots, new ItemListViewModel(_slots, toolList, _featureList));
+        SlotArea.DataContext = _assign;
         _presets = new PresetListViewModel(withDefaults.Presets, withDefaults.ActivePreset, _slots, message => _notices.Confirm(this, message));
         // 슬롯과 지금 세트를 한 번에 저장해야 도중에 꺼져도 둘이 달라지지 않는다
         _presets.Changed += (_, _) => SaveSettings(_settings.Current with
@@ -111,8 +111,6 @@ public partial class MainWindow : Window
             ActivePreset = _presets.ActiveName,
         });
         PresetArea.DataContext = _presets;
-        SlotArea.PickRequested += slot => OpenPicker(new ToolPickerWindow(_slots, slot, toolList));
-        SlotArea.FeatureRequested += slot => OpenPicker(new FeaturePickerWindow(_slots, slot, _featureList));
         SlotArea.GoToCspRequested += (_, _) => Pages.SelectedItem = CspPage;
         SlotArea.ReloadToolsRequested += async (_, _) => await _tools.ReloadAsync();
         _slots.BaseKeyRequested += (_, groupUuid) => OpenSetup([groupUuid]);
@@ -244,6 +242,15 @@ public partial class MainWindow : Window
 
         Show();
         Activate();
+    }
+
+    /// <summary>설정 창을 앞으로 가져와 슬롯 영역에서 그 칸을 고른 상태로 보인다(ui-ux FR-042).</summary>
+    /// <param name="number">슬롯 번호(1~8).</param>
+    internal void ShowSlot(int number)
+    {
+        Pages.SelectedItem = SlotPage;
+        _assign.SelectedSlot = _slots.Slots[number - 1];
+        BringToFront();
     }
 
     /// <summary>표시 이름은 칸을 벗어날 때 저장하므로, 입력하던 채로 창을 닫아도 남긴다.</summary>
@@ -439,22 +446,6 @@ public partial class MainWindow : Window
     }
 
     /// <param name="groupUuids">기준 키를 지정할 그룹. 첫 설정 도움은 자동 등록 그룹, 남은 기준 키는 연결한 서브툴의 그룹 하나다.</param>
-    /// <summary>서브툴 고르기나 기능 고르기 목록을 연다. 다른 목록이 열려 있으면 먼저 닫는다. 고른 줄은 모든 슬롯이 함께 쓰기 때문이다.</summary>
-    private void OpenPicker(Window picker)
-    {
-        _picker?.Close();
-        picker.Owner = this;
-        picker.Closed += (_, _) =>
-        {
-            if (_picker == picker)
-            {
-                _picker = null;
-            }
-        };
-        _picker = picker;
-        picker.Show();
-    }
-
     private void OpenSetup(IReadOnlyList<string> groupUuids)
     {
         if (_isSetupOpen || FindSetupProblem() != "" || _cspStatus is not { Install: { } install, SelectedFolder.FolderPath: { } folder })

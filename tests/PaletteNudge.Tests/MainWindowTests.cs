@@ -5,6 +5,7 @@ using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Threading;
 using PaletteNudge.Csp;
+using PaletteNudge.Assign;
 using PaletteNudge.Logging;
 using PaletteNudge.Notify;
 using PaletteNudge.Settings;
@@ -229,7 +230,7 @@ public sealed class MainWindowTests : IDisposable
             var saved = new SettingsStore(_root).Current;
             Assert.True(saved.PresetDefaultsApplied);
             Assert.Equal((4, "세트 1"), (saved.Presets.Count, saved.ActivePreset));
-            Assert.All(((SlotListViewModel)window.SlotArea.DataContext).Slots, slot => Assert.Null(slot.Link));
+            Assert.All(((SlotAssignViewModel)window.SlotArea.DataContext).Slots.Slots, slot => Assert.Null(slot.Link));
 
             window.Presets.Apply("스케치");
             window.Presets.Delete();
@@ -253,7 +254,7 @@ public sealed class MainWindowTests : IDisposable
         {
             var window = new MainWindow(new SettingsStore(_root), _log, _log);
             window.Presets.Apply("마무리");
-            var slots = (SlotListViewModel)window.SlotArea.DataContext;
+            var slots = ((SlotAssignViewModel)window.SlotArea.DataContext).Slots;
             slots.Slots[0].Label = "내 이름";
             slots.Unlink(slots.Slots[1]);
             window.Exit();
@@ -297,7 +298,7 @@ public sealed class MainWindowTests : IDisposable
         RunOnStaThread(() =>
         {
             var window = new MainWindow(new SettingsStore(_root), _log, _log);
-            Assert.Equal(F6, ((SlotListViewModel)window.SlotArea.DataContext).QuickSlotKey.VirtualKey);
+            Assert.Equal(F6, ((SlotAssignViewModel)window.SlotArea.DataContext).Slots.QuickSlotKey.VirtualKey);
             window.Exit();
         });
     }
@@ -456,7 +457,29 @@ public sealed class MainWindowTests : IDisposable
         });
     }
 
-    private static IReadOnlyList<SlotRow> SlotsOf(MainWindow window) => ((SlotListViewModel)window.SlotArea.DataContext).Slots;
+    [Fact]
+    public void 슬롯_번호로_열면_슬롯_영역에서_그_칸이_골라져_있다()
+    {
+        RunOnStaThread(() =>
+        {
+            var window = CreateWindow();
+            try
+            {
+                window.Pages.SelectedItem = window.CspPage;
+
+                window.ShowSlot(6);
+
+                Assert.Same(window.SlotPage, window.Pages.SelectedItem);
+                Assert.Equal(6, ((SlotAssignViewModel)window.SlotArea.DataContext).SelectedSlot.Number);
+            }
+            finally
+            {
+                window.Close();
+            }
+        });
+    }
+
+    private static IReadOnlyList<SlotRow> SlotsOf(MainWindow window) => ((SlotAssignViewModel)window.SlotArea.DataContext).Slots.Slots;
 
     private MainWindow CreateWindow() => new(new SettingsStore(_root), _log, _log);
 
