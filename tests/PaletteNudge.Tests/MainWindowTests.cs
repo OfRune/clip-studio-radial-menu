@@ -1,8 +1,9 @@
+using System.IO;
 using System.Windows;
 using System.Windows.Controls.Primitives;
+using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Threading;
-using System.IO;
 using PaletteNudge.Csp;
 using PaletteNudge.Logging;
 using PaletteNudge.Notify;
@@ -238,6 +239,37 @@ public sealed class MainWindowTests : IDisposable
         {
             var window = new MainWindow(new SettingsStore(_root), _log, _log);
             Assert.Equal(["선화·채색", "마무리"], window.Presets.Names);
+            window.Exit();
+        });
+    }
+
+    [Fact]
+    public void 슬롯_영역에서_퀵슬롯_키를_지정하면_저장하고_다시_실행해도_남는다()
+    {
+        const int F6 = 0x75;
+        // 기본 슬롯 키(F1~F8)를 실제로 등록하지 않도록 슬롯 키 판단은 끝난 설정으로 시작한다
+        new SettingsStore(_root).Save(new AppSettings { SlotKeyDefaultsApplied = true });
+        RunOnStaThread(() =>
+        {
+            var window = new MainWindow(new SettingsStore(_root), _log, _log);
+            var button = window.SlotArea.QuickSlotKeyButton;
+            Dispatcher.CurrentDispatcher.Invoke(() => { }, DispatcherPriority.ApplicationIdle);
+
+            button.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
+            var input = Assert.IsType<QuickSlotKeyInput>(button.DataContext);
+            Assert.True(input.IsCapturing);
+            input.HandleKey(Key.F6, hasModifier: false, isRepeat: false);
+            Dispatcher.CurrentDispatcher.Invoke(() => { }, DispatcherPriority.ApplicationIdle);
+
+            Assert.Equal("F6", button.Content);
+            Assert.Equal(new SlotKeySettings { Vk = F6, Name = "F6" }, new SettingsStore(_root).Current.QuickSlotKey);
+            window.Exit();
+        });
+
+        RunOnStaThread(() =>
+        {
+            var window = new MainWindow(new SettingsStore(_root), _log, _log);
+            Assert.Equal(F6, ((SlotListViewModel)window.SlotArea.DataContext).QuickSlotKey.VirtualKey);
             window.Exit();
         });
     }
