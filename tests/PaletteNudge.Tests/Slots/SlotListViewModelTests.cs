@@ -484,6 +484,25 @@ public sealed class SlotListViewModelTests : IDisposable
     }
 
     [Fact]
+    public void 서브툴을_고를_때_보내는_키는_저장된_설정에_있어도_슬롯_키나_퀵슬롯_키로_받지_않는다()
+    {
+        foreach (var baseKey in KeyValueTable.BaseKeys)
+        {
+            // 기준 서브툴에서 앞뒤로 가는 순서까지 모두 본다
+            var tools = Tools(("A", "가", baseKey.CspValue), ("B", "나", 0), ("C", "다", 0));
+            foreach (var sent in new[] { "A", "B", "C" }.SelectMany(uuid => tools.Build(uuid).Keys!.VirtualKeys).Distinct())
+            {
+                var list = new SlotListViewModel([Saved(2, sent)], _log, new SlotKeySettings { Vk = sent });
+                list.UseTools(tools);
+
+                Assert.Equal((null, null), (list.Slots[1].VirtualKey, list.QuickSlotKey.VirtualKey));
+                Assert.Equal("", list.Link(list.Slots[0], new ToolTreeItem("나", "", [], tools.Build("B").Keys, "B")));
+                Assert.Equal("", list.Slots[0].LinkProblemText);
+            }
+        }
+    }
+
+    [Fact]
     public void 단축키가_없는_기능은_고를_수_없고_이미_연결했으면_이유를_보이고_다시_읽으면_쓴다()
     {
         var list = Create(Feature(1, "F1"));
