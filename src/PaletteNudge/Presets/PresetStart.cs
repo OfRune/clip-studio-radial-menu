@@ -6,7 +6,7 @@ namespace PaletteNudge.Presets;
 
 /// <summary>
 /// 시작할 때 세트(프리셋) 목록과 지금 슬롯 연결을 맞춘다(preset FR-011, main-app 설계 4.7절).
-/// 어느 세트와도 다른 연결은 새 세트로 옮겨 잃지 않게 한다. 끝나면 세트가 하나 이상이고 지금 세트의 연결이 슬롯 연결과 같다.
+/// 어느 세트와도 다른 연결은 새 세트로 옮긴다. 끝나면 세트가 하나 이상이고 지금 세트의 연결이 슬롯 연결과 같다.
 /// </summary>
 internal static class PresetStart
 {
@@ -34,11 +34,19 @@ internal static class PresetStart
         }
         else if (!Matches(active, slots))
         {
-            active = presets.Find(preset => Matches(preset, slots));
-            if (active is null)
+            if (presets.Find(preset => Matches(preset, slots)) is { } same)
+            {
+                active = same;
+            }
+            else if (presets.Count < MaxReadCount)
             {
                 active = new PresetSettings { Name = PreviousName(presets), Slots = WithLinks([], slots) };
                 presets.Add(active);
+            }
+            else
+            {
+                // 더 옮길 자리가 없다. 이름을 붙여 저장한 세트를 지키고 슬롯을 지금 세트에 맞춘다
+                slots = WithLinks(slots, active.Slots);
             }
         }
 

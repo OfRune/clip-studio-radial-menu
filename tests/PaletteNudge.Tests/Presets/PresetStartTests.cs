@@ -105,6 +105,18 @@ public class PresetStartTests
     }
 
     [Fact]
+    public void 이미_21개면_더_만들지_않고_슬롯을_지금_세트에_맞춘다()
+    {
+        List<PresetSettings> full = [Preset("P1", Slot(1, "F1")), .. Enumerable.Range(2, 20).Select(number => Preset($"P{number}"))];
+
+        var settings = PresetStart.Apply(new AppSettings { Slots = [Slot(1, "F2", F5)], Presets = full, ActivePreset = "P1" });
+
+        Assert.Equal(full, settings.Presets);
+        Assert.Equal(("P1", "F1", F5), (settings.ActivePreset, settings.Slots[0].Link?.FeatureId, settings.Slots[0].Key?.Vk));
+        Assert.Same(settings, PresetStart.Apply(settings));
+    }
+
+    [Fact]
     public void 설정_파일의_빈_이름과_겹치는_이름과_너무_많은_세트는_앞의_것만_쓴다()
     {
         List<PresetSettings> saved = [Preset(""), Preset("A"), Preset("A"), .. Enumerable.Range(1, 25).Select(number => Preset($"P{number}"))];
