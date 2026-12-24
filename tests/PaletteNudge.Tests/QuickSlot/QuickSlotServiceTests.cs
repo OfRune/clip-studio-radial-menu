@@ -93,7 +93,7 @@ public sealed class QuickSlotServiceTests : IDisposable
 
     public void Dispose()
     {
-        _log.Close(TimeSpan.FromSeconds(30));
+        Assert.True(_log.Close(TimeSpan.FromSeconds(30)));
         Directory.Delete(_root, recursive: true);
     }
 
