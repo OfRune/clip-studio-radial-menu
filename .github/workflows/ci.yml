@@ -47,6 +47,25 @@ jobs:
       - name: Test
         run: dotnet test --no-build -c Release
 
+  publish:
+    name: 배포용 빌드
+    needs: detect
+    if: needs.detect.outputs.dotnet == 'true'
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+      - run: dotnet publish src/PaletteNudge -p:PublishProfile=release -o publish
+      - name: 들어간 파일 확인
+        shell: bash
+        run: |
+          for f in PaletteNudge.exe strings.csv features.csv LICENSE.txt THIRD-PARTY-NOTICES.txt DOTNET-THIRD-PARTY-NOTICES.txt; do
+            [ -s "publish/$f" ] || { echo "::error::배포용 폴더에 $f 이(가) 없습니다"; exit 1; }
+          done
+          git diff --exit-code
+
   scripts:
     name: Scripts (bats)
     runs-on: ubuntu-latest
@@ -63,13 +82,14 @@ jobs:
   # 병합 전에는 이 job 하나만 확인하면 됩니다.
   ci:
     name: CI 결과
-    needs: [detect, dotnet, scripts]
+    needs: [detect, dotnet, publish, scripts]
     if: always()
     runs-on: ubuntu-latest
     steps:
       - name: 결과 확인
         run: |
-          echo "detect=${{ needs.detect.result }} dotnet=${{ needs.dotnet.result }} scripts=${{ needs.scripts.result }}"
+          echo "detect=${{ needs.detect.result }} dotnet=${{ needs.dotnet.result }} publish=${{ needs.publish.result }} scripts=${{ needs.scripts.result }}"
           [ "${{ needs.detect.result }}" = "success" ] || exit 1
           [ "${{ needs.scripts.result }}" = "success" ] || exit 1
           [ "${{ needs.dotnet.result }}" = "success" ] || [ "${{ needs.dotnet.result }}" = "skipped" ] || exit 1
+          [ "${{ needs.publish.result }}" = "success" ] || [ "${{ needs.publish.result }}" = "skipped" ] || exit 1
