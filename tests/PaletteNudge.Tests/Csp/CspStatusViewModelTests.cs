@@ -41,6 +41,26 @@ public sealed class CspStatusViewModelTests : IDisposable
     }
 
     [Fact]
+    public void CSP는_있는데_설정_폴더가_없으면_한_번_실행하라고_알리고_폴더가_생기기를_기다린다()
+    {
+        var status = new CspStatusViewModel();
+        Assert.False(status.IsWaitingForFolder);
+        status.Show(null, []);
+        Assert.False(status.IsWaitingForFolder);
+
+        status.Show(V1, []);
+
+        Assert.Contains("CSP를 한 번 실행했다가 종료해 주세요", status.FolderText);
+        Assert.True(status.IsWaitingForFolder);
+        status.StartDetecting();
+        Assert.False(status.IsWaitingForFolder);
+        status.Show(V1, [new CspSettingsFolder(@"C:\S", ToolFileState.Unreadable)]);
+        Assert.True(status.IsWaitingForFolder);
+        status.Show(V1, [new CspSettingsFolder(@"C:\S", ToolFileState.Supported)]);
+        Assert.False(status.IsWaitingForFolder);
+    }
+
+    [Fact]
     public void 버전이_1이_아니면_경고한다()
     {
         var status = new CspStatusViewModel();
@@ -203,7 +223,7 @@ public sealed class CspStatusViewModelTests : IDisposable
     {
         var status = new CspStatusViewModel();
 
-        status.Show(V1, []);
+        status.Show(null, []);
 
         Assert.StartsWith("CSP 설정 폴더를 찾지 못했습니다", status.FolderText);
         Assert.False(status.CanReadTools);

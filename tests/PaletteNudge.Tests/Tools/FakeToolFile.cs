@@ -31,6 +31,10 @@ internal static class FakeToolFile
         }
     }
 
+    /// <summary>새로 설치한 CSP의 단축키 파일. 단축키 설정 창을 확인하기 전이라 단축키 표가 없다.</summary>
+    public static void CreateCleanMenu(string path) => Execute(
+        path, "CREATE TABLE shortcutinfo(UseMultilingualSupportingCommandShortcut INTEGER); INSERT INTO shortcutinfo VALUES (0)");
+
     public static void Create(string path) => Execute(
         path,
         $"""

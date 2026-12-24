@@ -144,6 +144,21 @@ public sealed class KeyRestoreTests : IDisposable
     }
 
     [Fact]
+    public void 새로_설치해_메뉴_단축키_표가_없는_CSP에서도_보관하고_기준_키를_지정한다()
+    {
+        File.Delete(MenuFile);
+        FakeToolFile.CreateCleanMenu(MenuFile);
+        var read = ToolReader.Read(ToolFile);
+        var plan = BaseKeyPlanner.Plan(read, MenuShortcutReader.Read(MenuFile), [read.Tools[0].Groups[1].Uuid]);
+
+        Assert.Equal("", plan.Problem);
+        Assert.True(_original.Keep(Settings));
+        Assert.Equal(ToolWriteStatus.Applied, Writer().Apply(Verified, Settings, plan).Status);
+        Assert.Equal(F14, KeyOf("사인펜"));
+        Assert.Equal(ToolWriteStatus.Applied, Restore(Plan()).Status);
+    }
+
+    [Fact]
     public void 처음_상태를_보관하지_못하면_기준_키도_지정하지_않는다()
     {
         var read = ToolReader.Read(ToolFile);

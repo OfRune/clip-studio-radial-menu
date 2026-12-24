@@ -372,7 +372,7 @@ F0370,shortcut,창,팔레트 이동 잠금,팔레트가 실수로 움직이지 �
 F0371,shortcut,창,팔레트 접기·펼치기 메뉴,팔레트를 한꺼번에 숨기거나 보인다. 넓게 그릴 때 쓴다.,applicationtilingmenu,,,
 F0372,shortcut,창,사용법 보기,도움말을 연다.,helponlinehowto,F1,,
 F0373,shortcut,창,튜토리얼,튜토리얼을 연다.,helptutorial,,,
-F0374,shortcut,창,오토 액션 팔레트 띄우기,자동 동작 팔레트를 커서 옆에 띄운다.,windowbubbleactionpalette,9,,
+F0374,shortcut,창,오토 액션 팔레트 띄우기,자동 동작 팔레트를 커서 옆에 띄운다.,windowbubbleactionpalette,,,
 F0375,shortcut,창,레이어 팔레트 띄우기,레이어 팔레트를 커서 옆에 띄운다.,windowbubblelayerorderpalette,,,
 F0376,shortcut,창,보조 도구 팔레트 띄우기,보조 도구를 커서 옆에 띄운다.,windowbubblesubtoolpalette,,,
 F0377,shortcut,창,컬러 서클 띄우기,컬러 서클을 커서 옆에 띄운다.,windowbubblecolorcirclepalette,,,

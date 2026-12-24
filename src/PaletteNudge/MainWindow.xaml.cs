@@ -193,7 +193,11 @@ public partial class MainWindow : Window
         UpdateSetupButton();
 
         var toolFileTimer = new DispatcherTimer { Interval = ToolFileCheckInterval };
-        toolFileTimer.Tick += async (_, _) => await _tools.ReloadIfChangedAsync();
+        toolFileTimer.Tick += async (_, _) =>
+        {
+            await DetectNewFolderAsync();
+            await _tools.ReloadIfChangedAsync();
+        };
         Closed += (_, _) => toolFileTimer.Stop();
 
         var permissionTimer = new DispatcherTimer { Interval = PermissionCheckInterval };
@@ -385,6 +389,23 @@ public partial class MainWindow : Window
         _log.Write("error", new { call = "SettingsStore.Save" });
     }
 
+    /// <summary>CSP를 처음 실행해 설정 폴더가 생기면, 사용자가 "다시 찾기"를 누르지 않아도 이어서 찾는다(FR-018).</summary>
+    private async Task DetectNewFolderAsync()
+    {
+        if (!_cspStatus.IsWaitingForFolder)
+        {
+            return;
+        }
+
+        var manualFolder = _cspStatus.ManualFolder;
+        var folders = await Task.Run(() => _settingsLocator.FindFolders(manualFolder));
+        // 기다리는 사이 사용자가 직접 찾았을 수 있다
+        if (folders is [{ ToolFile: ToolFileState.Supported }, ..] && _cspStatus.IsWaitingForFolder)
+        {
+            await DetectCspAsync();
+        }
+    }
+
     private async Task DetectCspAsync()
     {
         _cspStatus.StartDetecting();
@@ -501,7 +522,8 @@ public partial class MainWindow : Window
     /// <summary>첫 실행에서 CSP를 찾고 도구를 읽으면 첫 설정 도움 화면을 한 번만 연다(FR-031).</summary>
     private void OpenSetupOnFirstRun()
     {
-        if (!IsLoaded || _settings.Current.FirstRunSetupDone || FindSetupProblem() != "")
+        // CSP를 처음 실행하는 중에는 메뉴 단축키 파일이 아직 없을 수 있다. 생기면 다시 읽고 연다
+        if (!IsLoaded || _settings.Current.FirstRunSetupDone || FindSetupProblem() != "" || _tools.MenuKeys is null)
         {
             return;
         }
