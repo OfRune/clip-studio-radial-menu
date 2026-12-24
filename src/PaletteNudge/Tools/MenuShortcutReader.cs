@@ -8,7 +8,15 @@ namespace PaletteNudge.Tools;
 /// <param name="Command">메뉴 명령 이름(예: filenew). 자동 동작은 고유 ID다.</param>
 /// <param name="KeyName">CSP가 적은 키 이름(예: N, F7, NUM+).</param>
 /// <param name="Modifier">수정키 비트. Alt 1, Shift 2, Ctrl 4(csp-findings 5절).</param>
-internal sealed record MenuShortcut(string Command, string KeyName, int Modifier);
+internal sealed record MenuShortcut(string Command, string KeyName, int Modifier)
+{
+    /// <summary>화면에 보일 글자(예: Ctrl+Alt+Shift+F24).</summary>
+    public string DisplayName =>
+        $"{((Modifier & 4) != 0 ? "Ctrl+" : "")}{((Modifier & 1) != 0 ? "Alt+" : "")}{((Modifier & 2) != 0 ? "Shift+" : "")}{KeyName}";
+
+    public bool HasSameKeyAs(MenuShortcut other) =>
+        Modifier == other.Modifier && KeyName.Equals(other.KeyName, StringComparison.OrdinalIgnoreCase);
+}
 
 /// <summary>CSP의 메뉴 명령과 자동 동작에 지정된 단축키를 읽는다.</summary>
 internal static class MenuShortcutReader

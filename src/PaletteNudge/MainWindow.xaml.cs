@@ -87,7 +87,7 @@ public partial class MainWindow : Window
             InfoArea.ClearLogsRequested += (_, _) => ClearLogs(logFiles);
         }
         CspArea.DetectRequested += async (_, _) => await DetectCspAsync();
-        CspArea.SetupRequested += (_, _) => OpenSetup(AutoGroupTable.GroupUuids);
+        CspArea.SetupRequested += (_, _) => OpenSetup(AutoGroupTable.GroupUuids, withColorKey: true);
         var toolList = new ToolListViewModel(_tools);
         CspArea.ToolInfoArea.DataContext = toolList;
         CspArea.BaseKeyArea.DataContext = new BaseKeyStatusViewModel(_tools);
@@ -122,7 +122,7 @@ public partial class MainWindow : Window
         SlotArea.DataContext = _assign;
         SlotArea.GoToCspRequested += (_, _) => Pages.SelectedItem = CspPage;
         SlotArea.ReloadToolsRequested += async (_, _) => await _tools.ReloadAsync();
-        _slots.BaseKeyRequested += (_, groupUuid) => OpenSetup([groupUuid]);
+        _slots.BaseKeyRequested += (_, groupUuid) => OpenSetup([groupUuid], withColorKey: false);
         _hotkeys = new HotkeyService(
             (id, key) => NativeMethods.RegisterKey(new WindowInteropHelper(this).Handle, id, key),
             id => NativeMethods.UnregisterKey(new WindowInteropHelper(this).Handle, id));
@@ -593,13 +593,14 @@ public partial class MainWindow : Window
             // 기다리는 사이 다시 읽어 두 번 예약되었을 수 있다
             if (!_settings.Current.FirstRunSetupDone)
             {
-                OpenSetup(AutoGroupTable.GroupUuids);
+                OpenSetup(AutoGroupTable.GroupUuids, withColorKey: true);
             }
         });
     }
 
     /// <param name="groupUuids">기준 키를 지정할 그룹. 첫 설정 도움은 자동 등록 그룹, 남은 기준 키는 연결한 서브툴의 그룹 하나다.</param>
-    private void OpenSetup(IReadOnlyList<string> groupUuids)
+    /// <param name="withColorKey">화면색 추출 단축키도 지정하는지. 그룹 하나만 지정할 때는 지정하지 않는다.</param>
+    private void OpenSetup(IReadOnlyList<string> groupUuids, bool withColorKey)
     {
         if (_isSetupOpen || FindSetupProblem() != "" || _cspStatus is not { Install: { } install, SelectedFolder.FolderPath: { } folder })
         {
@@ -608,12 +609,12 @@ public partial class MainWindow : Window
 
         var writer = CreateWriter();
         var setup = new BaseKeySetupViewModel(
-            _tools.Result,
-            _tools.MenuKeys,
+            new SetupSource(_tools.Result, _tools.MenuKeys, withColorKey ? _tools.ColorKey : null),
             groupUuids,
-            () => (
+            () => new SetupSource(
                 ToolReader.Read(CspSettingsFolder.ToolFilePathIn(folder)),
-                MenuShortcutReader.Read(CspSettingsFolder.MenuShortcutPathIn(folder))),
+                MenuShortcutReader.Read(CspSettingsFolder.MenuShortcutPathIn(folder)),
+                withColorKey ? ColorPickKey.Read(CspSettingsFolder.MenuShortcutPathIn(folder)) : null),
             CspProcess.IsRunning,
             plan => writer.Apply(install, folder, plan),
             _log);
@@ -630,7 +631,7 @@ public partial class MainWindow : Window
 
         var writer = CreateWriter();
         var restore = new KeyRestoreViewModel(
-            () => KeyRestorePlan.Create(_originalKeys.FindToolFile(folder), CspSettingsFolder.ToolFilePathIn(folder)),
+            () => KeyRestorePlan.Create(_originalKeys, folder),
             CspProcess.IsRunning,
             plan => writer.Restore(install, folder, plan),
             _log);

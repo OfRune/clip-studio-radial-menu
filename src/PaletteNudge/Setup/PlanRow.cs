@@ -21,6 +21,21 @@ internal sealed record PlanRow(
 
     public string SequencesName => Ui.Format("setup.sequencesName", Title);
 
+    /// <summary>화면색 추출 단축키의 줄. 이미 단축키가 있으면 바꿀 것이 없어 null이다.</summary>
+    public static PlanRow? Create(ColorPickKey key) => key switch
+    {
+        { State: ColorPickKeyState.Assigned } => null,
+        { State: ColorPickKeyState.NoTable } => new PlanRow("", Ui.Get("colorKey.title"), key.Problem, "", []),
+        { IsChange: true, Shortcut: { } shortcut } => new PlanRow(
+            "",
+            Ui.Get("colorKey.title"),
+            Ui.Format("colorKey.assign", shortcut.DisplayName),
+            "",
+            [],
+            key.IsAlternative ? Ui.Format("colorKey.alternative", ColorPickKey.FirstChoiceName, shortcut.KeyName) : ""),
+        _ => new PlanRow("", Ui.Get("colorKey.title"), Ui.Format("setup.skipped", key.Problem), "", []),
+    };
+
     public static PlanRow Create(BaseKeyPlanItem item)
     {
         var title = $"{item.ToolName} › {item.Group.Name}";
