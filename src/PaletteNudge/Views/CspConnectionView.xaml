@@ -1,0 +1,195 @@
+<UserControl x:Class="PaletteNudge.Views.CspConnectionView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:s="clr-namespace:PaletteNudge.Strings">
+    <UserControl.Resources>
+        <BooleanToVisibilityConverter x:Key="BoolToVisibility" />
+        <Style x:Key="HiddenWhenEmpty" TargetType="TextBlock">
+            <Setter Property="TextWrapping" Value="Wrap" />
+            <Style.Triggers>
+                <Trigger Property="Text" Value="">
+                    <Setter Property="Visibility" Value="Collapsed" />
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+        <Style x:Key="ProblemText" BasedOn="{StaticResource HiddenWhenEmpty}" TargetType="TextBlock">
+            <Setter Property="Margin" Value="0,4,0,0" />
+            <Setter Property="Foreground" Value="{DynamicResource SystemFillColorCriticalBrush}" />
+        </Style>
+        <Style x:Key="MutedText" BasedOn="{StaticResource HiddenWhenEmpty}" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="{DynamicResource Theme.MutedText}" />
+        </Style>
+        <!-- 키 이름이나 상태를 보이는 작은 칸 -->
+        <Style x:Key="Chip" TargetType="Border">
+            <Setter Property="Margin" Value="8,0,0,0" />
+            <Setter Property="Padding" Value="8,3" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="CornerRadius" Value="6" />
+            <Setter Property="Background" Value="{DynamicResource Theme.Control}" />
+        </Style>
+    </UserControl.Resources>
+    <StackPanel Margin="16,8">
+        <!-- 연결 상태 -->
+        <Border Padding="18,14" Background="{DynamicResource Theme.Card}" CornerRadius="14">
+            <DockPanel>
+                <StackPanel VerticalAlignment="Top" DockPanel.Dock="Right" Orientation="Horizontal">
+                    <Button Margin="12,0,0,0"
+                            Padding="12,5"
+                            Click="OnDetectAgainClick"
+                            Content="{s:Ui csp.detectAgain}"
+                            IsEnabled="{Binding CanDetect}" />
+                    <Button Margin="8,0,0,0"
+                            Padding="12,5"
+                            Click="OnDetectAutomaticallyClick"
+                            Content="{s:Ui csp.detectAutomatically}"
+                            IsEnabled="{Binding CanClearManual}"
+                            ToolTip="{s:Ui csp.detectAutomaticallyTip}"
+                            ToolTipService.ShowOnDisabled="True" />
+                </StackPanel>
+                <StackPanel>
+                    <DockPanel>
+                        <Ellipse Width="10" Height="10" Margin="0,2,10,0">
+                            <Ellipse.Style>
+                                <Style TargetType="Ellipse">
+                                    <Setter Property="Fill" Value="{DynamicResource SystemFillColorCautionBrush}" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding IsConnected}" Value="True">
+                                            <Setter Property="Fill" Value="{DynamicResource SystemFillColorSuccessBrush}" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Ellipse.Style>
+                        </Ellipse>
+                        <TextBlock x:Name="StatusTitle"
+                                   AutomationProperties.LiveSetting="Polite"
+                                   FontSize="20"
+                                   FontWeight="Bold"
+                                   Text="{Binding TitleText}"
+                                   TextWrapping="Wrap" />
+                    </DockPanel>
+                    <StackPanel Margin="20,4,0,0" Orientation="Horizontal">
+                        <TextBlock Foreground="{DynamicResource Theme.MutedText}" Text="{s:Ui csp.version}" />
+                        <TextBlock Margin="6,0,0,0" Foreground="{DynamicResource Theme.MutedText}" Text="{Binding VersionText}" />
+                    </StackPanel>
+                    <TextBlock Margin="20,4,0,0" Style="{StaticResource ProblemText}" Text="{Binding WarningText}" />
+                </StackPanel>
+            </DockPanel>
+        </Border>
+        <Grid Margin="0,8,0,0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="3*" />
+                <ColumnDefinition Width="2*" />
+            </Grid.ColumnDefinitions>
+            <GroupBox x:Name="BaseKeyArea" VerticalAlignment="Top" Header="{s:Ui baseKeys.header}">
+                <StackPanel>
+                    <TextBlock Style="{StaticResource MutedText}" Text="{s:Ui baseKeys.intro}" />
+                    <TextBlock Margin="0,8,0,0" Style="{StaticResource HiddenWhenEmpty}" Text="{Binding EmptyText}" />
+                    <TextBlock Margin="0,8,0,0"
+                               FontWeight="SemiBold"
+                               Style="{StaticResource HiddenWhenEmpty}"
+                               Text="{Binding SummaryText}" />
+                    <Button x:Name="SetupButton"
+                            Margin="0,10,0,0"
+                            Padding="12,7"
+                            HorizontalAlignment="Stretch"
+                            Click="OnSetupClick"
+                            Content="{s:Ui csp.setup}"
+                            Style="{DynamicResource AccentButtonStyle}"
+                            ToolTipService.ShowOnDisabled="True" />
+                    <ItemsControl x:Name="BaseKeyList"
+                                  Margin="0,4,0,0"
+                                  AutomationProperties.Name="{s:Ui baseKeys.tableName}"
+                                  Focusable="False"
+                                  ItemsSource="{Binding Rows}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <DockPanel Margin="0,8,0,0">
+                                    <Border x:Name="StateChip" DockPanel.Dock="Right" Style="{StaticResource Chip}">
+                                        <TextBlock x:Name="StateText"
+                                                   FontSize="12"
+                                                   FontWeight="SemiBold"
+                                                   Foreground="{DynamicResource SystemFillColorSuccessBrush}"
+                                                   Text="{Binding State}" />
+                                    </Border>
+                                    <Border x:Name="KeyChip" DockPanel.Dock="Right" Style="{StaticResource Chip}">
+                                        <TextBlock FontSize="12" FontWeight="SemiBold" Text="{Binding Key}" />
+                                    </Border>
+                                    <StackPanel VerticalAlignment="Center">
+                                        <TextBlock FontWeight="SemiBold" Text="{Binding Group}" TextWrapping="Wrap" />
+                                        <TextBlock FontSize="12" Style="{StaticResource MutedText}" Text="{Binding BaseSubToolText}" />
+                                        <TextBlock FontSize="12" Style="{StaticResource ProblemText}" Text="{Binding ProblemText}" />
+                                    </StackPanel>
+                                </DockPanel>
+                                <DataTemplate.Triggers>
+                                    <DataTrigger Binding="{Binding IsReady}" Value="False">
+                                        <Setter TargetName="StateChip" Property="Visibility" Value="Collapsed" />
+                                        <Setter TargetName="KeyChip" Property="Visibility" Value="Collapsed" />
+                                    </DataTrigger>
+                                    <!-- 키 대신 "지정 필요" 하나만 보인다 -->
+                                    <DataTrigger Binding="{Binding NeedsKey}" Value="True">
+                                        <Setter TargetName="StateChip" Property="Visibility" Value="Visible" />
+                                        <Setter TargetName="StateText" Property="Text" Value="{Binding Key}" />
+                                        <Setter TargetName="StateText" Property="Foreground" Value="{DynamicResource SystemFillColorCautionBrush}" />
+                                        <Setter TargetName="StateChip" Property="ToolTip" Value="{Binding State}" />
+                                    </DataTrigger>
+                                </DataTemplate.Triggers>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+            </GroupBox>
+            <StackPanel Grid.Column="1" Margin="8,0,0,0">
+                <GroupBox x:Name="ToolInfoArea" Header="{s:Ui csp.toolsHeader}">
+                    <StackPanel>
+                        <TextBlock Style="{StaticResource HiddenWhenEmpty}" Text="{Binding LastReadText}" />
+                        <TextBlock Margin="0,4,0,0" Style="{StaticResource MutedText}" Text="{s:Ui tools.saveDelay}" />
+                        <TextBlock AutomationProperties.LiveSetting="Polite" Style="{StaticResource ProblemText}" Text="{Binding ErrorText}" />
+                        <Button Margin="0,10,0,0"
+                                Padding="12,5"
+                                HorizontalAlignment="Stretch"
+                                Click="OnReloadToolsClick"
+                                Content="{s:Ui tools.reload}"
+                                IsEnabled="{Binding CanReload}" />
+                    </StackPanel>
+                </GroupBox>
+                <GroupBox Margin="0,8,0,0" Header="{s:Ui csp.locationHeader}">
+                    <StackPanel>
+                        <DockPanel>
+                            <Button Padding="8,3"
+                                    AutomationProperties.Name="{s:Ui csp.chooseExeName}"
+                                    Click="OnChooseExeClick"
+                                    Content="{s:Ui csp.choose}"
+                                    DockPanel.Dock="Right"
+                                    IsEnabled="{Binding CanDetect}" />
+                            <TextBlock VerticalAlignment="Center" FontWeight="SemiBold" Text="{s:Ui csp.installPath}" />
+                        </DockPanel>
+                        <TextBlock Margin="0,4,0,0" FontSize="12" Style="{StaticResource MutedText}" Text="{Binding PathText}" />
+                        <TextBlock Style="{StaticResource ProblemText}" Text="{Binding ExeErrorText}" />
+                        <DockPanel Margin="0,12,0,0">
+                            <Button Padding="8,3"
+                                    AutomationProperties.Name="{s:Ui csp.chooseFolderName}"
+                                    Click="OnChooseFolderClick"
+                                    Content="{s:Ui csp.choose}"
+                                    DockPanel.Dock="Right"
+                                    IsEnabled="{Binding CanDetect}" />
+                            <TextBlock VerticalAlignment="Center" FontWeight="SemiBold" Text="{s:Ui csp.settingsFolder}" />
+                        </DockPanel>
+                        <TextBlock Margin="0,4,0,0" FontSize="12" Style="{StaticResource MutedText}" Text="{Binding FolderText}" />
+                        <TextBlock Style="{StaticResource ProblemText}" Text="{Binding FolderErrorText}" />
+                        <TextBlock Style="{StaticResource ProblemText}" Text="{Binding FolderWarningText}" />
+                        <StackPanel Margin="0,8,0,0" Visibility="{Binding HasFolderChoice, Converter={StaticResource BoolToVisibility}}">
+                            <TextBlock Text="{s:Ui csp.manyFolders}" TextWrapping="Wrap" />
+                            <ComboBox x:Name="FolderList"
+                                      Margin="0,4,0,0"
+                                      AutomationProperties.Name="{s:Ui csp.folderListName}"
+                                      DisplayMemberPath="FolderPath"
+                                      IsEnabled="{Binding CanDetect}"
+                                      ItemsSource="{Binding Folders}"
+                                      SelectedItem="{Binding SelectedFolder}" />
+                        </StackPanel>
+                    </StackPanel>
+                </GroupBox>
+            </StackPanel>
+        </Grid>
+    </StackPanel>
+</UserControl>
