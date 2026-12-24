@@ -1,7 +1,7 @@
 <Application x:Class="PaletteNudge.App"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
-    <!-- 설정 창은 PureRef 같은 어두운 분위기만 따른다(main-app 설계 6.4절, D23). 밝은 모양은 고르지 않는다 -->
+    <!-- 어두운 분위기만 따르고(main-app 설계 6.4절, D23), 색은 시작할 때 고른 테마의 것을 이 뒤에 더한다(6.6절) -->
     <Application.Resources>
         <ResourceDictionary>
             <ResourceDictionary.MergedDictionaries>
@@ -11,6 +11,57 @@
             <Style x:Key="AppWindow" TargetType="Window">
                 <Setter Property="Background" Value="{DynamicResource ApplicationBackgroundBrush}" />
                 <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
+            </Style>
+            <!-- 제목이 있는 묶음은 모서리가 둥근 카드로 보인다(main-app 설계 6.6절) -->
+            <Style BasedOn="{StaticResource {x:Type GroupBox}}" TargetType="GroupBox">
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="GroupBox">
+                            <Border Padding="18,14" Background="{DynamicResource Theme.Card}" CornerRadius="14">
+                                <DockPanel>
+                                    <ContentPresenter Margin="0,0,0,8"
+                                                      ContentSource="Header"
+                                                      DockPanel.Dock="Top"
+                                                      TextElement.FontSize="16"
+                                                      TextElement.FontWeight="SemiBold" />
+                                    <ContentPresenter />
+                                </DockPanel>
+                            </Border>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+            </Style>
+            <!-- 왼쪽 영역 메뉴 -->
+            <Style x:Key="AreaTab" TargetType="TabItem">
+                <Setter Property="Foreground" Value="{DynamicResource Theme.Text}" />
+                <Setter Property="FocusVisualStyle" Value="{DynamicResource DefaultControlFocusVisualStyle}" />
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="TabItem">
+                            <Border x:Name="Face"
+                                    Width="132"
+                                    Height="42"
+                                    Margin="0,0,12,4"
+                                    Padding="14,0"
+                                    Background="Transparent"
+                                    CornerRadius="11">
+                                <ContentPresenter VerticalAlignment="Center"
+                                                  ContentSource="Header"
+                                                  TextElement.FontSize="15"
+                                                  TextElement.FontWeight="SemiBold"
+                                                  TextElement.Foreground="{DynamicResource Theme.Text}" />
+                            </Border>
+                            <ControlTemplate.Triggers>
+                                <Trigger Property="IsMouseOver" Value="True">
+                                    <Setter TargetName="Face" Property="Background" Value="{DynamicResource Theme.EmptyPiece}" />
+                                </Trigger>
+                                <Trigger Property="IsSelected" Value="True">
+                                    <Setter TargetName="Face" Property="Background" Value="{DynamicResource Theme.Control}" />
+                                </Trigger>
+                            </ControlTemplate.Triggers>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
             </Style>
         </ResourceDictionary>
     </Application.Resources>

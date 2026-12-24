@@ -3,6 +3,20 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:s="clr-namespace:PaletteNudge.Strings">
     <StackPanel Margin="16">
+        <StackPanel x:Name="ThemeArea" Margin="0,0,0,20" Orientation="Horizontal">
+            <TextBlock Width="80" VerticalAlignment="Center" Text="{s:Ui theme.title}" />
+            <RadioButton x:Name="GrayButton"
+                         VerticalAlignment="Center"
+                         Content="{s:Ui theme.gray}"
+                         GroupName="Theme"
+                         IsChecked="{Binding IsGray}" />
+            <RadioButton x:Name="DarkGrayButton"
+                         Margin="12,0,0,0"
+                         VerticalAlignment="Center"
+                         Content="{s:Ui theme.darkGray}"
+                         GroupName="Theme"
+                         IsChecked="{Binding IsDarkGray}" />
+        </StackPanel>
         <CheckBox x:Name="EnabledBox" Content="{s:Ui overlay.settings.enabled}" IsChecked="{Binding IsEnabled}" />
         <TextBlock Margin="20,4,0,0" Text="{s:Ui overlay.settings.enabledHint}" TextWrapping="Wrap" />
         <StackPanel Margin="0,16,0,0" Orientation="Horizontal">

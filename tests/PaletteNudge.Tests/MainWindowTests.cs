@@ -490,6 +490,26 @@ public sealed class MainWindowTests : IDisposable
     }
 
     [Fact]
+    public void 색_테마를_고르면_저장하고_다시_열_때_그_테마가_골라져_있다()
+    {
+        RunOnStaThread(() =>
+        {
+            var window = CreateWindow();
+            UpdateBindings();
+            Assert.True(window.OverlayArea.GrayButton.IsChecked);
+
+            window.OverlayArea.DarkGrayButton.IsChecked = true;
+            window.Exit();
+            Assert.Equal("darkGray", new SettingsStore(_root).Current.Theme);
+
+            window = CreateWindow();
+            UpdateBindings();
+            Assert.True(window.OverlayArea.DarkGrayButton.IsChecked);
+            window.Exit();
+        });
+    }
+
+    [Fact]
     public void 슬롯_영역의_CSP_연결로_가기를_누르면_CSP_연결_영역을_연다()
     {
         RunOnStaThread(() =>
