@@ -1059,7 +1059,8 @@ public sealed class QuickSlotServiceTests : IDisposable
             (IsOpen, OpenedAt, Highlighted) = (true, cursor, null);
             Show(targets, sets);
             OpenCount++;
-            return Circle;
+            // 실제 창처럼 열 때마다 다른 원이다
+            return Circle with { };
         }
 
         public void Show(IReadOnlyList<QuickSlotTarget> targets, QuickSlotSets sets) => (Targets, Sets) = (targets, sets);
