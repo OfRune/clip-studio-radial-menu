@@ -3,6 +3,7 @@ using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
+using System.Windows.Shapes;
 using System.Windows.Threading;
 using PaletteNudge.Assign;
 using PaletteNudge.QuickSlot;
@@ -95,6 +96,27 @@ public class SlotAssignViewTests
         }
 
         Assert.Null(view.SlotList.InputHitTest(new Point(center, center)));
+    });
+
+    [Fact]
+    public void 화면에_그린_조각끼리_겹치는_넓이가_없고_모두_원_안에_있다() => Run((_, view) =>
+    {
+        var shapes = Enumerable.Range(0, 8).Select(index =>
+        {
+            var path = Find<Path>(view.SlotList.ItemContainerGenerator.ContainerFromIndex(index), "Shape")!;
+            return new CombinedGeometry(path.RenderedGeometry, null) { Transform = (Transform)path.TransformToAncestor(view.SlotList) };
+        }).ToList();
+        var circle = new Rect(0, 0, QuickSlotLayout.Size, QuickSlotLayout.Size);
+
+        Assert.All(shapes, shape => Assert.True(shape.GetArea() > 1000 && circle.Contains(shape.Bounds), $"{shape.GetArea()} {shape.Bounds}"));
+        foreach (var first in Enumerable.Range(0, 8))
+        {
+            foreach (var second in Enumerable.Range(first + 1, 7 - first))
+            {
+                var overlap = Geometry.Combine(shapes[first], shapes[second], GeometryCombineMode.Intersect, null).GetArea();
+                Assert.True(overlap < 1, $"{first + 1}번과 {second + 1}번이 {overlap}만큼 겹침");
+            }
+        }
     });
 
     [Fact]
