@@ -5,7 +5,7 @@
 **클립스튜디오 페인트(Clip Studio Paint, 클튜, CSP)에서 브러시와 기능을 원형 메뉴나 키 하나로 바로 고르는 Windows 앱입니다.**
 팔레트까지 커서를 옮기지 않고, 그리던 자리에서 서브툴을 바꾸고 색을 고를 수 있습니다. 무료이며 오픈 소스입니다.
 
-[**최신 버전 내려받기**](https://github.com/OfRune/paletteNudge/releases/latest) · Windows 10 이상 64비트 · Clip Studio Paint 1.x
+[**최신 버전 내려받기**](https://github.com/OfRune/clip-studio-radial-menu/releases/latest) · Windows 10 이상 64비트 · Clip Studio Paint 1.x
 
 <!-- 이미지 1: assets/radial-menu.gif — 캔버스에서 원형 퀵슬롯을 열어 브러시를 바꾸고 선을 긋는 장면 -->
 
@@ -32,7 +32,7 @@
 
 ## 설치
 
-1. [최신 릴리즈](https://github.com/OfRune/paletteNudge/releases/latest)에서 `PaletteNudge-<버전>-win-x64.zip`을 내려받아 **모두 풉니다**. .NET은 따로 설치하지 않아도 됩니다.
+1. [최신 릴리즈](https://github.com/OfRune/clip-studio-radial-menu/releases/latest)에서 `PaletteNudge-<버전>-win-x64.zip`을 내려받아 **모두 풉니다**. .NET은 따로 설치하지 않아도 됩니다.
 2. `PaletteNudge.exe`를 실행합니다. "Windows의 PC 보호" 창이 뜨면 "추가 정보"를 누르고 "실행"을 누릅니다. 아직 서명하지 않은 앱이라 뜨는 창입니다.
 3. 첫 설정 도움을 따라 CSP에 단축키를 지정합니다. 바뀔 내용을 먼저 보여 주고, 확인한 뒤 CSP가 종료되면 지정합니다.
 4. "슬롯" 화면에서 **퀵슬롯 키**를 정하고 슬롯에 원하는 서브툴이나 기능을 넣습니다.
@@ -51,7 +51,7 @@ CSP는 설치한 뒤 한 번 이상 실행한 상태여야 앱이 찾을 수 있
 서브툴로 이동할 때 쓸 기준 키(F13~F24 등)와 화면색 추출 단축키를 CSP의 단축키 설정 파일에 적습니다. 고치기 전에 확인을 받고 `%APPDATA%\paletteNudge\backups`에 백업합니다. 정보 화면의 "CSP 단축키를 처음 상태로 복원"으로 되돌릴 수 있습니다.
 
 ### 펜 태블릿에서 쓸 수 있나요?
-펜 드라이버에서 펜 버튼에 퀵슬롯 키를 지정하면 펜으로 열 수 있게 만들었습니다. 다만 지금까지의 시험은 주로 마우스로 했습니다. 태블릿에서 문제가 있으면 [이슈](https://github.com/OfRune/paletteNudge/issues)로 알려 주세요.
+펜 드라이버에서 펜 버튼에 퀵슬롯 키를 지정하면 펜으로 열 수 있게 만들었습니다. 다만 지금까지의 시험은 주로 마우스로 했습니다. 태블릿에서 문제가 있으면 [이슈](https://github.com/OfRune/clip-studio-radial-menu/issues)로 알려 주세요.
 
 ### 슬롯 키로 쓰는 F1~F8은 CSP에서 어떻게 되나요?
 앱이 켜져 있고 CSP가 활성 창인 동안에는 앱이 그 키를 받으므로 CSP의 같은 단축키는 동작하지 않습니다. 겹치지 않는 키로 바꾸거나 지울 수 있습니다.
@@ -67,7 +67,7 @@ CSP는 설치한 뒤 한 번 이상 실행한 상태여야 앱이 찾을 수 있
 
 ## 문제 신고와 제안
 
-[이슈](https://github.com/OfRune/paletteNudge/issues)에 CSP 버전, 앱 버전(정보 화면), 어떤 동작에서 문제가 생겼는지 적어 주세요.
+[이슈](https://github.com/OfRune/clip-studio-radial-menu/issues)에 CSP 버전, 앱 버전(정보 화면), 어떤 동작에서 문제가 생겼는지 적어 주세요.
 
 ## 직접 빌드
 
