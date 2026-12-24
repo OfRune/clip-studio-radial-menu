@@ -36,7 +36,9 @@ internal sealed class ColorPickService(
         if (keys is null)
         {
             LogSkip(problem);
-            return Ui.Format("quickSlot.colorProblem", problem);
+            return problem == Ui.Get("feature.problem.noKey")
+                ? Ui.Get("quickSlot.colorNoKey")
+                : Ui.Format("quickSlot.colorProblem", problem);
         }
 
         if (probes.IsModifierDown)

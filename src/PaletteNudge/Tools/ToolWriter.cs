@@ -70,9 +70,12 @@ internal sealed class ToolWriter(string backupRoot, Func<bool> isCspRunning, ILo
                 key = item.Base.Key.Name,
                 replaced = item.ReplacedKey,
             }).ToList(),
+            colorKey = plan.ColorKey?.State.ToString(),
+            colorShortcut = plan.ColorKey?.Shortcut?.DisplayName,
         });
 
-        return Apply(install, settingsFolder, plan.Problem, changes, () =>
+        var menuChange = plan.ColorKey is { IsChange: true, Shortcut: { } shortcut } ? shortcut : null;
+        return Apply(install, settingsFolder, plan.Problem, changes, menuChange, () =>
         {
             var current = PlanAgain(settingsFolder, plan);
             return (current.Problem, current.IsSameAs(plan));
@@ -85,34 +88,47 @@ internal sealed class ToolWriter(string backupRoot, Func<bool> isCspRunning, ILo
     /// <param name="plan">사용자가 확인한 계획.</param>
     public ToolWriteResult Restore(CspInstall? install, string settingsFolder, KeyRestorePlan plan)
     {
-        log.Write("setup", new { step = "restorePlan", problem = plan.Problem, changes = plan.Items });
+        log.Write("setup", new { step = "restorePlan", problem = plan.Problem, changes = plan.Items, colorKey = plan.ColorKey?.DisplayName });
         return Apply(
             install,
             settingsFolder,
             plan.Problem,
             plan.Items.Select(item => new Change(item.Uuid, item.OriginalKey)).ToList(),
+            plan.ColorKey is null ? null : ColorPickKey.Unassigned,
             () =>
             {
-                var current = KeyRestorePlan.Create(_original.FindToolFile(settingsFolder), CspSettingsFolder.ToolFilePathIn(settingsFolder));
+                var current = KeyRestorePlan.Create(_original, settingsFolder);
                 return (current.Problem, current.IsSameAs(plan));
             });
     }
 
     private ToolWriteResult Apply(
-        CspInstall? install, string settingsFolder, string problem, List<Change> changes, Func<(string Problem, bool IsSame)> planAgain)
+        CspInstall? install,
+        string settingsFolder,
+        string problem,
+        List<Change> changes,
+        MenuShortcut? menuChange,
+        Func<(string Problem, bool IsSame)> planAgain)
     {
-        var result = Write(install, settingsFolder, problem, changes, planAgain);
+        var result = Write(install, settingsFolder, problem, changes, menuChange, planAgain);
         log.Write("setup", new { step = "result", status = result.Status.ToString(), backup = result.BackupFolder });
         return result;
     }
 
     /// <param name="problem">계획의 문제. 없으면 빈 문자열.</param>
+    /// <param name="menuChange">메뉴 명령 하나에 적을 단축키. 메뉴 단축키를 바꾸지 않으면 null.</param>
     /// <param name="planAgain">지금 파일로 계획을 다시 세워, 그 문제와 확인한 계획과 같은지를 돌려준다.</param>
     private ToolWriteResult Write(
-        CspInstall? install, string settingsFolder, string problem, List<Change> changes, Func<(string Problem, bool IsSame)> planAgain)
+        CspInstall? install,
+        string settingsFolder,
+        string problem,
+        List<Change> changes,
+        MenuShortcut? menuChange,
+        Func<(string Problem, bool IsSame)> planAgain)
     {
         var toolFile = CspSettingsFolder.ToolFilePathIn(settingsFolder);
-        var refusal = FindRefusal(install, toolFile, problem);
+        var menuFile = menuChange is null ? null : CspSettingsFolder.MenuShortcutPathIn(settingsFolder);
+        var refusal = FindRefusal(install, toolFile, menuFile, problem);
         if (refusal != "")
         {
             return new ToolWriteResult(ToolWriteStatus.Refused, refusal);
@@ -137,7 +153,7 @@ internal sealed class ToolWriter(string backupRoot, Func<bool> isCspRunning, ILo
             return new ToolWriteResult(ToolWriteStatus.Refused, Ui.Get("setup.readFailed"));
         }
 
-        if (changes.Count == 0)
+        if (changes.Count == 0 && menuChange is null)
         {
             return new ToolWriteResult(ToolWriteStatus.NothingToChange);
         }
@@ -151,7 +167,7 @@ internal sealed class ToolWriter(string backupRoot, Func<bool> isCspRunning, ILo
         string backup;
         try
         {
-            backup = BackUp(Path.GetDirectoryName(toolFile)!);
+            backup = BackUp(Path.GetDirectoryName(toolFile)!, menuFile);
         }
         catch (Exception e)
         {
@@ -159,33 +175,42 @@ internal sealed class ToolWriter(string backupRoot, Func<bool> isCspRunning, ILo
             return new ToolWriteResult(ToolWriteStatus.Failed, Ui.Get("write.backupFailed"));
         }
 
-        var backupFile = Path.Combine(backup, Path.GetFileName(toolFile));
+        var edits = new List<FileEdit>();
+        if (changes.Count > 0)
+        {
+            edits.Add(new FileEdit(toolFile, Path.Combine(backup, Path.GetFileName(toolFile)), connection => Write(connection, changes)));
+        }
+
+        if (menuChange is not null)
+        {
+            edits.Add(new FileEdit(menuFile!, MenuBackupIn(backup, menuFile!), connection => Write(connection, menuChange)));
+        }
+
         string reason;
         var hasStartedWriting = false;
         try
         {
-            var before = ToolFileSnapshot.Read(backupFile);
+            var before = edits.Select(edit => ToolFileSnapshot.Read(edit.BackupPath)).ToList();
             if (isCspRunning())
             {
                 return new ToolWriteResult(ToolWriteStatus.Failed, CspRunning, backup);
             }
 
-            Dictionary<ToolFileCell, string?> expected;
-            using (var connection = OpenForWriting(toolFile))
-            using (var transaction = connection.BeginTransaction())
+            List<Dictionary<ToolFileCell, string?>> expected;
+            using (var files = new OpenFiles(edits))
             {
                 // 여기서부터는 다른 프로그램이 파일에 쓸 수 없다. 백업하는 동안 바뀐 것이 없을 때만 고친다
-                if (!HasSameContent(toolFile, backupFile) || !planAgain().IsSame)
+                if (!edits.All(edit => HasSameContent(edit.Path, edit.BackupPath)) || !planAgain().IsSame)
                 {
                     return PlanChanged with { BackupFolder = backup };
                 }
 
                 hasStartedWriting = true;
-                expected = Write(connection, changes);
-                transaction.Commit();
+                expected = files.Write();
             }
 
-            if (IsAsExpected(ToolFileSnapshot.Read(toolFile).DifferencesFrom(before), expected))
+            if (edits.Select((edit, index) =>
+                IsAsExpected(ToolFileSnapshot.Read(edit.Path).DifferencesFrom(before[index]), expected[index])).All(isExpected => isExpected))
             {
                 return new ToolWriteResult(ToolWriteStatus.Applied, BackupFolder: backup);
             }
@@ -205,7 +230,8 @@ internal sealed class ToolWriter(string backupRoot, Func<bool> isCspRunning, ILo
             }
         }
 
-        return RestoreIfChanged(toolFile, backupFile)
+        // 한 파일을 되돌리지 못해도 나머지는 되돌린다
+        return edits.Select(edit => RestoreIfChanged(edit.Path, edit.BackupPath)).ToList().TrueForAll(isRestored => isRestored)
             ? new ToolWriteResult(ToolWriteStatus.Failed, reason, backup)
             : new ToolWriteResult(
                 ToolWriteStatus.RestoreFailed,
@@ -213,7 +239,8 @@ internal sealed class ToolWriter(string backupRoot, Func<bool> isCspRunning, ILo
                 backup);
     }
 
-    private string FindRefusal(CspInstall? install, string toolFile, string problem)
+    /// <param name="menuFile">메뉴 단축키도 고치면 그 파일. 아니면 null.</param>
+    private string FindRefusal(CspInstall? install, string toolFile, string? menuFile, string problem)
     {
         if (problem != "")
         {
@@ -236,7 +263,7 @@ internal sealed class ToolWriter(string backupRoot, Func<bool> isCspRunning, ILo
         }
 
         // CSP가 저장을 마치지 못하고 꺼지면 남는 파일이다. 그대로 열면 SQLite가 다른 값까지 되돌린다
-        return File.Exists(JournalOf(toolFile))
+        return File.Exists(JournalOf(toolFile)) || (menuFile is not null && File.Exists(JournalOf(menuFile)))
             ? Ui.Get("write.pendingSave")
             : "";
     }
@@ -245,26 +272,43 @@ internal sealed class ToolWriter(string backupRoot, Func<bool> isCspRunning, ILo
     private static BaseKeyPlan PlanAgain(string settingsFolder, BaseKeyPlan plan) => BaseKeyPlanner.Plan(
         ToolReader.Read(CspSettingsFolder.ToolFilePathIn(settingsFolder)),
         MenuShortcutReader.Read(CspSettingsFolder.MenuShortcutPathIn(settingsFolder)),
-        plan.Items.Select(item => item.Group.Uuid).ToList());
+        plan.Items.Select(item => item.Group.Uuid).ToList()) with
+    {
+        ColorKey = plan.ColorKey is null ? null : ColorPickKey.Read(CspSettingsFolder.MenuShortcutPathIn(settingsFolder)),
+    };
 
-    private string BackUp(string toolFolder)
+    /// <summary>백업 폴더에서 메뉴 단축키 파일을 두는 곳. 도구 폴더의 파일과 섞이지 않게 CSP와 같은 이름의 폴더에 둔다.</summary>
+    private static string MenuBackupIn(string backup, string menuFile) =>
+        Path.Combine(backup, Path.GetFileName(Path.GetDirectoryName(menuFile)!), Path.GetFileName(menuFile));
+
+    /// <param name="menuFile">함께 백업할 메뉴 단축키 파일. 고치지 않으면 null.</param>
+    private string BackUp(string toolFolder, string? menuFile)
     {
         var name = $"{BackupPrefix}{DateTime.Now.ToString("yyyyMMdd-HHmmss-fff", CultureInfo.InvariantCulture)}";
         var backup = Path.Combine(backupRoot, name);
         Directory.CreateDirectory(backup);
         foreach (var file in Directory.EnumerateFiles(toolFolder, "*", SearchOption.AllDirectories))
         {
-            var copy = Path.Combine(backup, Path.GetRelativePath(toolFolder, file));
-            Directory.CreateDirectory(Path.GetDirectoryName(copy)!);
-            File.Copy(file, copy);
-            if (!HasSameContent(file, copy))
-            {
-                throw new IOException("백업한 파일이 원본과 다릅니다");
-            }
+            CopyChecked(file, Path.Combine(backup, Path.GetRelativePath(toolFolder, file)));
+        }
+
+        if (menuFile is not null)
+        {
+            CopyChecked(menuFile, MenuBackupIn(backup, menuFile));
         }
 
         log.Write("setup", new { step = "backup", folder = backup });
         return backup;
+    }
+
+    private static void CopyChecked(string file, string copy)
+    {
+        Directory.CreateDirectory(Path.GetDirectoryName(copy)!);
+        File.Copy(file, copy);
+        if (!HasSameContent(file, copy))
+        {
+            throw new IOException("백업한 파일이 원본과 다릅니다");
+        }
     }
 
     private static SqliteConnection OpenForWriting(string toolFile)
@@ -302,6 +346,43 @@ internal sealed class ToolWriter(string backupRoot, Func<bool> isCspRunning, ILo
             update.Parameters.AddWithValue("$rowId", rowId);
             update.ExecuteNonQuery();
             expected[new ToolFileCell("Node", rowId, "NodeShortCutKey")] = ToolFileSnapshot.ToText(value);
+        }
+
+        return expected;
+    }
+
+    /// <summary>메뉴 명령의 행 하나에서 단축키와 수정키 두 칸만 고치고, 바뀌어야 하는 칸과 값을 돌려준다. 행은 새로 넣지 않는다.</summary>
+    private static Dictionary<ToolFileCell, string?> Write(SqliteConnection connection, MenuShortcut change)
+    {
+        using var find = connection.CreateCommand();
+        find.CommandText = "SELECT MIN(rowid), shortcut, modifier FROM shortcutmenu WHERE menucommand = $command HAVING COUNT(*) = 1";
+        find.Parameters.AddWithValue("$command", change.Command);
+        using var reader = find.ExecuteReader();
+        if (!reader.Read())
+        {
+            throw new InvalidDataException("고칠 메뉴 명령을 하나로 정할 수 없습니다");
+        }
+
+        var rowId = reader.GetInt64(0);
+        var before = (Key: ToolFileSnapshot.ToText(reader.GetValue(1)), Modifier: ToolFileSnapshot.ToText(reader.GetValue(2)));
+        var after = (Key: ToolFileSnapshot.ToText(change.KeyName), Modifier: ToolFileSnapshot.ToText((long)change.Modifier));
+        reader.Close();
+
+        using var update = connection.CreateCommand();
+        update.CommandText = "UPDATE shortcutmenu SET shortcut = $key, modifier = $modifier WHERE rowid = $rowId";
+        update.Parameters.AddWithValue("$key", change.KeyName);
+        update.Parameters.AddWithValue("$modifier", (long)change.Modifier);
+        update.Parameters.AddWithValue("$rowId", rowId);
+        update.ExecuteNonQuery();
+        var expected = new Dictionary<ToolFileCell, string?>();
+        if (after.Key != before.Key)
+        {
+            expected[new ToolFileCell("shortcutmenu", rowId, "shortcut")] = after.Key;
+        }
+
+        if (after.Modifier != before.Modifier)
+        {
+            expected[new ToolFileCell("shortcutmenu", rowId, "modifier")] = after.Modifier;
         }
 
         return expected;
@@ -358,4 +439,60 @@ internal sealed class ToolWriter(string backupRoot, Func<bool> isCspRunning, ILo
     }
 
     private sealed record Change(string Uuid, int? NewKey);
+
+    /// <summary>고칠 파일 하나.</summary>
+    /// <param name="Write">값을 고치고, 바뀌어야 하는 칸과 값을 돌려준다.</param>
+    private sealed record FileEdit(string Path, string BackupPath, Func<SqliteConnection, Dictionary<ToolFileCell, string?>> Write);
+
+    /// <summary>고칠 파일을 모두 열어 다른 프로그램이 쓰지 못하게 잡아 둔다. 적지 않고 닫으면 아무것도 바뀌지 않는다.</summary>
+    private sealed class OpenFiles : IDisposable
+    {
+        private readonly List<(FileEdit Edit, SqliteConnection Connection, SqliteTransaction Transaction)> _files = [];
+
+        public OpenFiles(IEnumerable<FileEdit> edits)
+        {
+            try
+            {
+                foreach (var edit in edits)
+                {
+                    var connection = OpenForWriting(edit.Path);
+                    try
+                    {
+                        _files.Add((edit, connection, connection.BeginTransaction()));
+                    }
+                    catch
+                    {
+                        connection.Dispose();
+                        throw;
+                    }
+                }
+            }
+            catch
+            {
+                Dispose();
+                throw;
+            }
+        }
+
+        /// <summary>모든 파일에 적은 뒤에 저장한다. 파일마다 바뀌어야 하는 칸과 값을 돌려준다.</summary>
+        public List<Dictionary<ToolFileCell, string?>> Write()
+        {
+            var expected = _files.Select(file => file.Edit.Write(file.Connection)).ToList();
+            foreach (var file in _files)
+            {
+                file.Transaction.Commit();
+            }
+
+            return expected;
+        }
+
+        public void Dispose()
+        {
+            foreach (var (_, connection, transaction) in _files)
+            {
+                transaction.Dispose();
+                connection.Dispose();
+            }
+        }
+    }
 }
