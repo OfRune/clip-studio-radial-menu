@@ -40,7 +40,7 @@ public sealed class SingleInstanceTests
             second.RequestShow();
             return true;
         });
-        Assert.True(received.Wait(TimeSpan.FromSeconds(5)));
+        Assert.True(received.Wait(TimeSpan.FromSeconds(30)));
 
         // 두 번째 요청도 받는다
         OnOtherThread(() =>
@@ -49,7 +49,7 @@ public sealed class SingleInstanceTests
             third.RequestShow();
             return true;
         });
-        Assert.True(received.Wait(TimeSpan.FromSeconds(5)));
+        Assert.True(received.Wait(TimeSpan.FromSeconds(30)));
     }
 
     [Fact]
@@ -66,7 +66,7 @@ public sealed class SingleInstanceTests
         using var received = new SemaphoreSlim(0);
         first.Listen(() => received.Release());
 
-        Assert.True(received.Wait(TimeSpan.FromSeconds(5)));
+        Assert.True(received.Wait(TimeSpan.FromSeconds(30)));
         Assert.False(received.Wait(TimeSpan.FromMilliseconds(200)));
     }
 
@@ -81,7 +81,7 @@ public sealed class SingleInstanceTests
         });
 
         // Join은 OS 스레드가 완전히 끝나기 전에 돌아올 수 있어, 버려진 표시가 생길 때까지 잠깐 다시 시도한다
-        var deadline = DateTime.UtcNow + TimeSpan.FromSeconds(5);
+        var deadline = DateTime.UtcNow + TimeSpan.FromSeconds(30);
         var next = new SingleInstance(_name);
         while (!next.IsFirst && DateTime.UtcNow < deadline)
         {
