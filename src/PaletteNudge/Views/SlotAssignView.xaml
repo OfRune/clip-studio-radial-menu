@@ -49,25 +49,27 @@
                                         TextElement.Foreground="{DynamicResource Theme.Text}">
                                 <StackPanel HorizontalAlignment="Center" Orientation="Horizontal">
                                     <TextBlock FontSize="16" Text="{Binding Number}" />
+                                    <TextBlock Margin="5,0,0,0"
+                                               VerticalAlignment="Center"
+                                               FontSize="11"
+                                               Opacity="0.8"
+                                               Text="{Binding KeyText}" />
                                     <TextBlock x:Name="Mark"
                                                Margin="5,0,0,0"
                                                FontSize="16"
                                                FontWeight="Bold"
                                                Text="{Binding MarkText}" />
                                 </StackPanel>
-                                <TextBlock MaxHeight="34"
-                                           HorizontalAlignment="Center"
-                                           FontSize="12.5"
-                                           FontWeight="SemiBold"
-                                           Text="{Binding ListName}"
-                                           TextAlignment="Center"
-                                           TextTrimming="CharacterEllipsis"
-                                           TextWrapping="Wrap"
-                                           ToolTip="{Binding ListName}" />
-                                <TextBlock HorizontalAlignment="Center"
-                                           FontSize="11"
-                                           Opacity="0.8"
-                                           Text="{Binding KeyText}" />
+                                <views:FitText MaxHeight="38" Largest="13">
+                                    <TextBlock x:Name="NameText"
+                                               HorizontalAlignment="Center"
+                                               FontWeight="SemiBold"
+                                               Text="{Binding ListName}"
+                                               TextAlignment="Center"
+                                               TextTrimming="CharacterEllipsis"
+                                               TextWrapping="Wrap"
+                                               ToolTip="{Binding ListName}" />
+                                </views:FitText>
                             </StackPanel>
                         </Canvas>
                         <ControlTemplate.Triggers>
@@ -227,11 +229,20 @@
                                    FontWeight="SemiBold"
                                    Text="{Binding Title}" />
                         <TextBlock Margin="16,0,0,0" VerticalAlignment="Center" Text="{s:Ui slot.label}" />
+                        <Button x:Name="SaveLabelButton"
+                                Margin="6,0,0,0"
+                                Padding="8,4"
+                                AutomationProperties.Name="{s:Ui slot.saveLabelName}"
+                                Click="OnSaveLabelClick"
+                                Content="{s:Ui slot.saveLabel}"
+                                DockPanel.Dock="Right"
+                                IsEnabled="{Binding CanUnlink}" />
                         <TextBox x:Name="LabelBox"
                                  Margin="8,0,0,0"
                                  VerticalAlignment="Center"
                                  AutomationProperties.Name="{Binding LabelInputName}"
                                  IsEnabled="{Binding CanUnlink}"
+                                 KeyDown="OnLabelKeyDown"
                                  MaxLength="20"
                                  Text="{Binding Label, UpdateSourceTrigger=LostFocus}" />
                     </DockPanel>

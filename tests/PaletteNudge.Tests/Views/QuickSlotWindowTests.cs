@@ -194,14 +194,14 @@ public class QuickSlotWindowTests
             Assert.Equal(["1", "펜"], FindAll<TextBlock>(window.DragLabel).Select(text => text.Text));
             var dragged = FindAll<TextBlock>(window.DragLabel).Last();
             Assert.True((dragged.TranslatePoint(default, root) - before).Length < 0.5);
-            Assert.Equal(0.3, ((StackPanel)name.Parent).Opacity);
+            Assert.Equal(0.3, ((StackPanel)((FitText)name.Parent).Parent).Opacity);
 
             view.ShowDrag(1, (40, 30));
             window.UpdateLayout();
             Assert.True((dragged.TranslatePoint(default, root) - before - new Vector(40, 30) / scale).Length < 0.5);
 
             view.ShowDrag(null, default);
-            Assert.Equal((Visibility.Collapsed, 1.0), (window.DragLabel.Visibility, ((StackPanel)name.Parent).Opacity));
+            Assert.Equal((Visibility.Collapsed, 1.0), (window.DragLabel.Visibility, ((StackPanel)((FitText)name.Parent).Parent).Opacity));
             window.Close();
         });
     }

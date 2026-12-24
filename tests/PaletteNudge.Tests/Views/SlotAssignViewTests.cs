@@ -129,6 +129,50 @@ public class SlotAssignViewTests
         Assert.StartsWith("슬롯 8, 비어 있음", AutomationProperties.GetName(view.SlotList.ItemContainerGenerator.ContainerFromIndex(7)));
     });
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void 표시_이름을_적고_저장이나_Enter를_누르면_저장하고_알린다(bool useButton) => Run((screen, view) =>
+    {
+        screen.Assign.Assign(screen.Row("G펜"));
+        screen.Assign.SelectedSlot = screen.Slots.Slots[0];
+        Idle();
+        var saved = 0;
+        screen.Slots.Changed += (_, _) => saved++;
+
+        view.LabelBox.Text = "선 따기";
+        if (useButton)
+        {
+            view.SaveLabelButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        }
+        else
+        {
+            view.LabelBox.RaiseEvent(new KeyEventArgs(Keyboard.PrimaryDevice, PresentationSource.FromVisual(view), 0, Key.Enter) { RoutedEvent = Keyboard.KeyDownEvent });
+        }
+
+        Idle();
+
+        Assert.Equal(("선 따기", 1), (screen.Slots.Slots[0].ListName, saved));
+        Assert.Equal("슬롯 1의 표시 이름을 \"선 따기\"(으)로 저장했습니다", screen.Assign.MessageText);
+    });
+
+    [Theory]
+    [InlineData("진한 부드러운 수채 붓 연습용 1")]
+    [InlineData("가나다라마바사아자차카타파하가나다라마바")]
+    [InlineData("Watercolor brush no2")]
+    public void 가장_긴_이름도_조각에서_잘리지_않는다(string name) => Run((screen, view) =>
+    {
+        screen.Assign.Assign(screen.Row("G펜"));
+        screen.Slots.Slots[0].Label = name;
+        Idle();
+        var text = Find<TextBlock>(view.SlotList.ItemContainerGenerator.ContainerFromIndex(0), "NameText")!;
+        var shown = text.ActualHeight;
+
+        text.Measure(new Size(QuickSlotLayout.LabelWidth, double.PositiveInfinity));
+
+        Assert.True(name.Length <= 20 && text.DesiredSize.Height <= shown + 0.5 && shown <= 38, $"{text.FontSize}: {text.DesiredSize.Height}, 보이는 높이 {shown}");
+    });
+
     [Fact]
     public void 방향키로_옆_조각을_고르고_끝에서는_이어진다() => Run((screen, view) =>
     {

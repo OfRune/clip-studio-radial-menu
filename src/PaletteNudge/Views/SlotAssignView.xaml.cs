@@ -69,6 +69,17 @@ public partial class SlotAssignView : UserControl
 
     private void OnReloadToolsClick(object sender, RoutedEventArgs e) => ReloadToolsRequested?.Invoke(this, EventArgs.Empty);
 
+    private void OnSaveLabelClick(object sender, RoutedEventArgs e) => Assign.SaveLabel(LabelBox.Text);
+
+    private void OnLabelKeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key == Key.Enter)
+        {
+            Assign.SaveLabel(LabelBox.Text);
+            e.Handled = true;
+        }
+    }
+
     private void OnUnlinkClick(object sender, RoutedEventArgs e) => Assign.Slots.Unlink(SlotOf(sender));
 
     private async void OnTestClick(object sender, RoutedEventArgs e) => await Assign.Slots.TestAsync(SlotOf(sender));
