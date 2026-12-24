@@ -71,6 +71,17 @@ public sealed class ThemeTests
         }
     }
 
+    [Theory]
+    [InlineData("gray", "#FF3F4042")]
+    [InlineData("darkGray", "#FF313131")]
+    public void 원의_가운데는_창_바탕과_같은_색이다(string id, string expected)
+    {
+        var resources = new ThemeResources(Theme.Find(id));
+
+        Assert.Equal(expected, ColorOf(resources, "Theme.Center").ToString());
+        Assert.Equal(expected, ColorOf(resources, "ApplicationBackgroundBrush").ToString());
+    }
+
     private static Color ColorOf(ResourceDictionary resources, string key) => ((SolidColorBrush)resources[key]).Color;
 
     private static double Contrast(Color a, Color b)
