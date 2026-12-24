@@ -1,15 +1,19 @@
 using System.Windows;
+using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Threading;
 using PaletteNudge.Assign;
+using PaletteNudge.QuickSlot;
+using PaletteNudge.Slots;
 using PaletteNudge.Tests.Assign;
+using PaletteNudge.Theming;
 using PaletteNudge.Views;
 
 namespace PaletteNudge.Tests.Views;
 
-/// <summary>슬롯 할당 화면의 누르기와 키보드(ui-ux FR-042, FR-047).</summary>
+/// <summary>슬롯 할당 화면의 누르기와 키보드(ui-ux FR-042, FR-047, FR-058).</summary>
 public class SlotAssignViewTests
 {
     [Fact]
@@ -67,6 +71,54 @@ public class SlotAssignViewTests
         Assert.True(bottom <= view.SlotList.ActualHeight + 1, $"8번 칸 {bottom}, 목록 {view.SlotList.ActualHeight}");
         Assert.True(view.UnlinkButton.TranslatePoint(new Point(view.UnlinkButton.ActualWidth, 0), view).X <= view.ActualWidth);
         Assert.True(view.ItemList.ActualHeight > 200, $"항목 목록 {view.ItemList.ActualHeight}");
+    });
+
+    [Fact]
+    public void 조각은_1번이_위이고_시계_방향이며_읽는_이름이_있고_누른_자리의_조각을_찾는다() => Run((screen, view) =>
+    {
+        screen.Assign.Assign(screen.Row("G펜"));
+        Idle();
+        var size = QuickSlotLayout.Size;
+
+        // 위, 오른쪽, 아래, 왼쪽의 조각
+        Assert.Equal([1, 3, 5, 7], new[] { new Point(size / 2, 30), new Point(size - 30, size / 2), new Point(size / 2, size - 30), new Point(30, size / 2) }.Select(PieceAt));
+        Assert.Null(PieceAt(new Point(size / 2, size / 2)));
+        Assert.StartsWith("슬롯 1, G펜", AutomationProperties.GetName(view.SlotList.ItemContainerGenerator.ContainerFromIndex(0)));
+
+        int? PieceAt(Point point)
+        {
+            var node = view.SlotList.InputHitTest(point) as DependencyObject;
+            while (node is not null and not ListBoxItem)
+            {
+                node = VisualTreeHelper.GetParent(node);
+            }
+
+            return ((node as ListBoxItem)?.DataContext as SlotRow)?.Number;
+        }
+    });
+
+    [Fact]
+    public void 방향키로_옆_조각을_고르고_끝에서는_이어진다() => Run((screen, view) =>
+    {
+        int[] picked = [.. new[] { Key.Left, Key.Right, Key.Down, Key.Up, Key.End, Key.Home }.Select(key =>
+        {
+            view.SlotList.RaiseEvent(new KeyEventArgs(Keyboard.PrimaryDevice, PresentationSource.FromVisual(view), 0, key) { RoutedEvent = Keyboard.PreviewKeyDownEvent });
+            return screen.Assign.SelectedSlot.Number;
+        })];
+
+        Assert.Equal([8, 1, 2, 1, 8, 1], picked);
+    });
+
+    [Fact]
+    public void 연결해도_항목_목록의_자리가_움직이지_않는다() => Run((screen, view) =>
+    {
+        var before = view.ItemList.TranslatePoint(default, view).Y;
+
+        screen.Assign.Assign(screen.Row("G펜"));
+        Idle();
+
+        Assert.NotEqual("", screen.Assign.MessageText);
+        Assert.Equal(before, view.ItemList.TranslatePoint(default, view).Y);
     });
 
     [Fact]
@@ -171,6 +223,8 @@ public class SlotAssignViewTests
             screen.ReadTools();
             var view = new SlotAssignView { DataContext = screen.Assign };
             var window = new Window { Content = view, Width = 850, Height = 590, ShowActivated = false };
+            // 조각의 색은 앱 자원에 있다. 색이 없으면 조각이 눌리지 않는다
+            ThemeResources.Apply(window.Resources, Theme.Gray);
             window.Show();
             Idle();
             action(screen, view);

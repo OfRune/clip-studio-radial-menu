@@ -77,6 +77,7 @@ public sealed class ThemeTests
     [InlineData("Theme.Card", "#FF4B4C4F", "#FF3F4042")]
     [InlineData("Theme.Control", "#FF5C5D5F", "#FF4F4F52")]
     [InlineData("Theme.EmptyPiece", "#FF47484A", "#FF38393B")]
+    [InlineData("Theme.CirclePanel", "#FF37383A", "#FF29292A")]
     [InlineData("Theme.Accent", "#FF4A76BC", "#FF4C658D")]
     [InlineData("Theme.AccentLight", "#FFA9C8FA", "#FFA6B8D3")]
     public void 화면이_읽는_색은_설계의_색_표와_같다(string key, string gray, string darkGray)

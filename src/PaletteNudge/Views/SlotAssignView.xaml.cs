@@ -8,7 +8,7 @@ using PaletteNudge.Slots;
 
 namespace PaletteNudge.Views;
 
-/// <summary>"슬롯" 탭: 왼쪽에서 칸을 고르고 오른쪽 항목을 눌러 연결한다(ui-ux FR-042). 화면에 묶인 <see cref="SlotAssignViewModel"/>만 다룬다.</summary>
+/// <summary>"슬롯" 탭: 왼쪽 원에서 칸을 고르고 오른쪽 항목을 눌러 연결한다(ui-ux FR-042, FR-058). 화면에 묶인 <see cref="SlotAssignViewModel"/>만 다룬다.</summary>
 public partial class SlotAssignView : UserControl
 {
     /// <summary>항목 목록에서 누른 줄. 같은 줄에서 떼야 연결한다.</summary>
@@ -96,6 +96,28 @@ public partial class SlotAssignView : UserControl
     {
         _pressedSlot = RowAt<SlotRow>(e.OriginalSource);
         _pressedAt = e.GetPosition(this);
+    }
+
+    /// <summary>방향키로 옆 조각을 고른다. 오른쪽·아래는 시계 방향, 왼쪽·위는 반대 방향이고 8번 다음은 1번이다(FR-058).</summary>
+    private void OnSlotListKeyDown(object sender, KeyEventArgs e)
+    {
+        var count = SlotList.Items.Count;
+        int? index = e.Key switch
+        {
+            Key.Right or Key.Down => (SlotList.SelectedIndex + 1) % count,
+            Key.Left or Key.Up => (SlotList.SelectedIndex + count - 1) % count,
+            Key.Home => 0,
+            Key.End => count - 1,
+            _ => null,
+        };
+        if (index is not { } next)
+        {
+            return;
+        }
+
+        SlotList.SelectedIndex = next;
+        (SlotList.ItemContainerGenerator.ContainerFromIndex(next) as ListBoxItem)?.Focus();
+        e.Handled = true;
     }
 
     private void OnSlotMouseMove(object sender, MouseEventArgs e)
