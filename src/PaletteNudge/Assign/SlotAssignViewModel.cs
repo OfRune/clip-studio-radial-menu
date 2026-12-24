@@ -55,6 +55,18 @@ internal sealed class SlotAssignViewModel : INotifyPropertyChanged
         Assign(row, slot, next: Slots.Slots[Math.Min(slot.Number, SlotListViewModel.SlotCount - 1)]);
     }
 
+    /// <summary>고른 칸의 표시 이름을 저장하고 저장했다고 알린다. 비우면 원래 이름으로 돌아간다.</summary>
+    public void SaveLabel(string label)
+    {
+        if (_selectedSlot.Link is null)
+        {
+            return;
+        }
+
+        _selectedSlot.Label = label;
+        Show(Ui.Format("assign.labelSaved", _selectedSlot.Number, _selectedSlot.Label), "");
+    }
+
     /// <summary>끌어 온 항목을 놓은 칸에 연결하고 그 칸을 고른다.</summary>
     public void Drop(ItemRow row, SlotRow slot) => Assign(row, slot, next: slot);
 

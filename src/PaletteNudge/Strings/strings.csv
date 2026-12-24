@@ -8,6 +8,7 @@ app.restartFailed,설정은 초기화했지만 앱을 다시 시작하지 못했
 app.saveFailed,설정을 저장하지 못했습니다. 바꾼 설정은 앱을 끄면 사라집니다
 assign.filled,빈 칸에 {0}개를 넣었습니다
 assign.filledPart,빈 칸이 모자라 {0}개 중 {1}개를 넣었습니다
+assign.labelSaved,"슬롯 {0}의 표시 이름을 ""{1}""(으)로 저장했습니다"
 assign.linked,슬롯 {0}에 연결했습니다: {1}
 assign.slotList,슬롯 목록
 assign.swapped,슬롯 {0}과(와) 슬롯 {1}의 연결을 맞바꿨습니다
@@ -249,6 +250,8 @@ slot.linkedKeys,키 {0}
 slot.noKey,없음
 slot.noLink,비어 있음
 slot.pressKey,키를 누르세요
+slot.saveLabel,저장
+slot.saveLabelName,표시 이름 저장
 slot.test,시험 전송
 slot.testCancel,취소
 slot.testCancelName,슬롯 {0} 시험 전송 취소

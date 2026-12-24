@@ -180,13 +180,13 @@
                 <Border Margin="-4" Background="{DynamicResource Theme.Control}" Opacity="0.9" CornerRadius="6" />
                 <StackPanel TextElement.Foreground="{DynamicResource Theme.Text}">
                     <TextBlock HorizontalAlignment="Center" FontSize="16" Text="{Binding Dragged.Number}" />
-                    <TextBlock MaxHeight="36"
-                               HorizontalAlignment="Center"
-                               FontSize="12"
-                               Text="{Binding Dragged.Label}"
-                               TextAlignment="Center"
-                               TextTrimming="CharacterEllipsis"
-                               TextWrapping="Wrap" />
+                    <v:FitText MaxHeight="38">
+                        <TextBlock HorizontalAlignment="Center"
+                                   Text="{Binding Dragged.Label}"
+                                   TextAlignment="Center"
+                                   TextTrimming="CharacterEllipsis"
+                                   TextWrapping="Wrap" />
+                    </v:FitText>
                 </StackPanel>
             </Grid>
         </Canvas>

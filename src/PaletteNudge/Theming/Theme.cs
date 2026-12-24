@@ -11,7 +11,7 @@ namespace PaletteNudge.Theming;
 /// <param name="Accent">고른 것과 켜진 것. 위에 흰 글자를 올린다.</param>
 /// <param name="AccentLight">얇은 선처럼 <paramref name="Accent"/>로는 잘 보이지 않는 곳의 강조.</param>
 /// <param name="EmptyPiece">연결이 없는 조각과 아이콘.</param>
-/// <param name="CirclePanel">설정 창에서 원 뒤에 까는 판.</param>
+/// <param name="CirclePanel">설정 창에서 원과 미리 보기 뒤에 까는 판.</param>
 internal sealed record Theme(
     string Id, Color Window, Color Card, Color Control, Color ControlHover, Color Accent, Color AccentLight, Color EmptyPiece, Color CirclePanel)
 {

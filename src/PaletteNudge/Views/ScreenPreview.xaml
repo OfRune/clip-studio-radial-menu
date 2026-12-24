@@ -21,7 +21,7 @@
         </ResourceDictionary>
     </UserControl.Resources>
     <!-- CSP의 캔버스처럼 흰 바탕이다 -->
-    <Border Background="White" CornerRadius="14">
+    <Border Background="{DynamicResource Theme.CirclePanel}" CornerRadius="14">
         <Grid>
             <Border Margin="12"
                     Padding="8,4"
