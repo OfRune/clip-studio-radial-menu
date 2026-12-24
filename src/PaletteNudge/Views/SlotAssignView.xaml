@@ -30,6 +30,7 @@
         <views:SlotPieceConverter x:Key="Piece" />
         <!-- 원의 조각. 칸 목록의 줄이라 고르기, 끌기, 화면 읽기가 목록과 같다(FR-058) -->
         <Style x:Key="SlotPiece" TargetType="ListBoxItem">
+            <Setter Property="AutomationProperties.HelpText" Value="{Binding MarkTip}" />
             <Setter Property="AutomationProperties.Name" Value="{Binding FullText}" />
             <Setter Property="FocusVisualStyle" Value="{x:Null}" />
             <Setter Property="Template">
@@ -54,11 +55,6 @@
                                                FontSize="11"
                                                Opacity="0.8"
                                                Text="{Binding KeyText}" />
-                                    <TextBlock x:Name="Mark"
-                                               Margin="5,0,0,0"
-                                               FontSize="16"
-                                               FontWeight="Bold"
-                                               Text="{Binding MarkText}" />
                                 </StackPanel>
                                 <views:FitText MaxHeight="38" Largest="13">
                                     <TextBlock x:Name="NameText"
@@ -71,6 +67,22 @@
                                                ToolTip="{Binding ListName}" />
                                 </views:FitText>
                             </StackPanel>
+                            <Border x:Name="Mark"
+                                    Canvas.Left="{Binding Number, Converter={StaticResource Piece}, ConverterParameter=MarkLeft}"
+                                    Canvas.Top="{Binding Number, Converter={StaticResource Piece}, ConverterParameter=MarkTop}"
+                                    Width="{x:Static q:QuickSlotLayout.MarkSize}"
+                                    Height="{x:Static q:QuickSlotLayout.MarkSize}"
+                                    Background="{DynamicResource Theme.AccentLight}"
+                                    CornerRadius="8"
+                                    ToolTip="{Binding MarkTip}"
+                                    ToolTipService.InitialShowDelay="200">
+                                <TextBlock HorizontalAlignment="Center"
+                                           VerticalAlignment="Center"
+                                           FontSize="11"
+                                           FontWeight="Bold"
+                                           Foreground="{DynamicResource Theme.CirclePanel}"
+                                           Text="{Binding MarkText}" />
+                            </Border>
                         </Canvas>
                         <ControlTemplate.Triggers>
                             <DataTrigger Binding="{Binding Link}" Value="{x:Null}">
@@ -78,7 +90,10 @@
                                 <Setter TargetName="Texts" Property="TextElement.Foreground" Value="{DynamicResource Theme.MutedText}" />
                             </DataTrigger>
                             <DataTrigger Binding="{Binding MarkText}" Value="!">
-                                <Setter TargetName="Mark" Property="Foreground" Value="{DynamicResource SystemFillColorCriticalBrush}" />
+                                <Setter TargetName="Mark" Property="Background" Value="{DynamicResource SystemFillColorCriticalBrush}" />
+                            </DataTrigger>
+                            <DataTrigger Binding="{Binding MarkText}" Value="">
+                                <Setter TargetName="Mark" Property="Visibility" Value="Collapsed" />
                             </DataTrigger>
                             <Trigger Property="IsMouseOver" Value="True">
                                 <Setter TargetName="Shape" Property="Fill" Value="{DynamicResource Theme.ControlHover}" />

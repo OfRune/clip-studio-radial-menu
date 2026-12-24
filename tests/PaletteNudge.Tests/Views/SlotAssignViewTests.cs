@@ -7,6 +7,7 @@ using System.Windows.Shapes;
 using System.Windows.Threading;
 using PaletteNudge.Assign;
 using PaletteNudge.QuickSlot;
+using PaletteNudge.Slots;
 using PaletteNudge.Tests.Assign;
 using PaletteNudge.Theming;
 using PaletteNudge.Views;
@@ -171,6 +172,31 @@ public class SlotAssignViewTests
         text.Measure(new Size(QuickSlotLayout.LabelWidth, double.PositiveInfinity));
 
         Assert.True(name.Length <= 20 && text.DesiredSize.Height <= shown + 0.5 && shown <= 38, $"{text.FontSize}: {text.DesiredSize.Height}, 보이는 높이 {shown}");
+    });
+
+    [Fact]
+    public void 쓸_수_없는_조각만_구석에_표시가_있고_올리면_이유가_보이며_이름과_겹치지_않는다() => Run((screen, view) =>
+    {
+        foreach (var slot in screen.Slots.Slots)
+        {
+            slot.SetLink(SlotLink.Create("G", "진한 부드러운 수채 붓 연습용 1"), null, "쓸 수 없는 이유", notice: "알아 둘 내용");
+        }
+
+        screen.Slots.Slots[1].SetLink(SlotLink.Create("G", "G펜"), null, "", notice: "알아 둘 내용");
+        Idle();
+
+        Assert.Equal(["!", "", "!"], screen.Slots.Slots.Take(3).Select(slot => slot.MarkText));
+        Assert.Equal("쓸 수 없는 이유\n알아 둘 내용", MarkOf(2).ToolTip);
+        Assert.False(MarkOf(1).IsVisible);
+        foreach (var index in Enumerable.Range(0, 8).Where(index => index != 1))
+        {
+            var name = Find<TextBlock>(view.SlotList.ItemContainerGenerator.ContainerFromIndex(index), "NameText")!;
+            Assert.True(MarkOf(index).IsVisible);
+            Assert.False(BoundsOf(MarkOf(index)).IntersectsWith(BoundsOf(name)), $"{index + 1}번: {BoundsOf(MarkOf(index))}, {BoundsOf(name)}");
+        }
+
+        Border MarkOf(int index) => Find<Border>(view.SlotList.ItemContainerGenerator.ContainerFromIndex(index), "Mark")!;
+        Rect BoundsOf(FrameworkElement element) => element.TransformToAncestor(view.SlotList).TransformBounds(new Rect(element.RenderSize));
     });
 
     [Fact]

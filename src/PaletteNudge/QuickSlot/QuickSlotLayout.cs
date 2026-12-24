@@ -57,6 +57,9 @@ internal static class QuickSlotLayout
     public const double LabelWidth = 88;
     public const double LabelHeight = 60;
 
+    /// <summary>설정 창의 조각 구석에 두는 안내 표시의 지름(FR-058).</summary>
+    public const double MarkSize = 16;
+
     /// <summary>조각 하나의 모양. 창 왼쪽 위가 원점이다.</summary>
     public static Geometry ShapeOf(int number)
     {
@@ -80,6 +83,13 @@ internal static class QuickSlotLayout
     {
         var center = PointAt((number - 1) * PieceDegrees, (OuterRadius + InnerRadius) / 2);
         return new Point(center.X - LabelWidth / 2, center.Y - LabelHeight / 2);
+    }
+
+    /// <summary>조각의 바깥쪽 구석에 두는 안내 표시의 왼쪽 위. 글자 칸과 겹치지 않게 시계 방향 쪽으로 치우친다.</summary>
+    public static Point MarkPositionOf(int number)
+    {
+        var center = PointAt((number - 1) * PieceDegrees + 18.5, OuterRadius - 15);
+        return new Point(center.X - MarkSize / 2, center.Y - MarkSize / 2);
     }
 
     /// <summary>커서가 있는 모니터. 작업 표시줄 위처럼 어느 작업 영역에도 없으면 가장 가까운 모니터.</summary>

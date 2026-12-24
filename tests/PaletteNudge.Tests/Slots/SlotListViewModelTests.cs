@@ -448,7 +448,7 @@ public sealed class SlotListViewModelTests : IDisposable
     }
 
     [Fact]
-    public void 칸_목록에는_표시_이름을_보이고_오류와_안내는_표시만_붙인다()
+    public void 칸_목록에는_표시_이름을_보이고_오류에만_표시를_붙인다()
     {
         var list = Create(Linked(1, "G", "G펜"), Saved(2, 0x71));
         list.UseTools(Tools(("G", "G펜", 49)));
@@ -456,7 +456,8 @@ public sealed class SlotListViewModelTests : IDisposable
         list.Slots[0].Label = "선 따기";
 
         Assert.Equal(["선 따기", "비어 있음"], list.Slots.Take(2).Select(slot => slot.ListName));
-        Assert.Equal(["", "i", ""], list.Slots.Take(3).Select(slot => slot.MarkText));
+        Assert.NotEqual("", list.Slots[1].NoticeText);
+        Assert.Equal(["", "", ""], list.Slots.Take(3).Select(slot => slot.MarkText));
         list.UseTools(new KeySequenceBuilder(ToolReadResult.Empty, null));
         Assert.Equal("!", list.Slots[0].MarkText);
         Assert.Contains("연결 대상을 찾을 수 없습니다", list.Slots[0].FullText);

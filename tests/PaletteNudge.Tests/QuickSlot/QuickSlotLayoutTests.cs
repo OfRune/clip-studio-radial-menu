@@ -1,3 +1,5 @@
+using System.Windows;
+using System.Windows.Media;
 using PaletteNudge.Overlay;
 using PaletteNudge.QuickSlot;
 
@@ -73,5 +75,18 @@ public class QuickSlotLayoutTests
         Assert.True(bounds[0].Bottom < QuickSlotLayout.Center && bounds[4].Top > QuickSlotLayout.Center);
         Assert.True(bounds[2].Left > QuickSlotLayout.Center && bounds[6].Right < QuickSlotLayout.Center);
         Assert.All(bounds, bound => Assert.True(bound.Left >= 0 && bound.Top >= 0 && bound.Right <= QuickSlotLayout.Size && bound.Bottom <= QuickSlotLayout.Size));
+    }
+
+    [Fact]
+    public void 안내_표시는_조각_안에_있고_글자_칸과_겹치지_않는다()
+    {
+        foreach (var number in Enumerable.Range(1, 8))
+        {
+            var bounds = new Rect(QuickSlotLayout.MarkPositionOf(number), new Size(QuickSlotLayout.MarkSize, QuickSlotLayout.MarkSize));
+            var label = new Rect(QuickSlotLayout.LabelPositionOf(number), new Size(QuickSlotLayout.LabelWidth, QuickSlotLayout.LabelHeight));
+
+            Assert.True(QuickSlotLayout.ShapeOf(number).FillContains(new EllipseGeometry(bounds)), $"{number}번: {bounds}");
+            Assert.False(bounds.IntersectsWith(label), $"{number}번: {bounds}, {label}");
+        }
     }
 }
