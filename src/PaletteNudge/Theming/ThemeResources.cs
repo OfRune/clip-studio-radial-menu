@@ -71,9 +71,11 @@ internal sealed class ThemeResources : ResourceDictionary
         Put(theme.Card, CardKeys);
         Put(theme.Control, ControlKeys);
         Put(theme.ControlHover, ControlHoverKeys);
+        Put(theme.ControlHover, "Theme.ControlHover");
         Put(theme.Accent, AccentKeys);
         Put(theme.AccentLight, AccentLightKeys);
         Put(theme.EmptyPiece, "Theme.EmptyPiece");
+        Put(theme.CirclePanel, "Theme.CirclePanel");
         Put(Text, OnAccentKeys);
         Put(MutedText, "Theme.MutedText");
         Put(Critical, "SystemFillColorCriticalBrush");

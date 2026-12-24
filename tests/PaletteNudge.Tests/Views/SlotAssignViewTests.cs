@@ -1,15 +1,19 @@
 using System.Windows;
+using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
+using System.Windows.Shapes;
 using System.Windows.Threading;
 using PaletteNudge.Assign;
+using PaletteNudge.QuickSlot;
 using PaletteNudge.Tests.Assign;
+using PaletteNudge.Theming;
 using PaletteNudge.Views;
 
 namespace PaletteNudge.Tests.Views;
 
-/// <summary>슬롯 할당 화면의 누르기와 키보드(ui-ux FR-042, FR-047).</summary>
+/// <summary>슬롯 할당 화면의 누르기와 키보드(ui-ux FR-042, FR-047, FR-058).</summary>
 public class SlotAssignViewTests
 {
     [Fact]
@@ -67,6 +71,86 @@ public class SlotAssignViewTests
         Assert.True(bottom <= view.SlotList.ActualHeight + 1, $"8번 칸 {bottom}, 목록 {view.SlotList.ActualHeight}");
         Assert.True(view.UnlinkButton.TranslatePoint(new Point(view.UnlinkButton.ActualWidth, 0), view).X <= view.ActualWidth);
         Assert.True(view.ItemList.ActualHeight > 200, $"항목 목록 {view.ItemList.ActualHeight}");
+    });
+
+    [Fact]
+    public void 조각_8개는_1번이_위이고_시계_방향으로_겹치지_않으며_누른_자리의_조각이_골라진다() => Run((screen, view) =>
+    {
+        var center = QuickSlotLayout.Size / 2;
+        // 조각마다 가운데와 양쪽 끝 가까이를 누른다
+        foreach (var number in Enumerable.Range(1, 8))
+        {
+            foreach (var offset in new[] { -18, 0, 18 })
+            {
+                screen.Assign.SelectedSlot = screen.Slots.Slots[number % 8];
+                Idle();
+                var angle = (((number - 1) * 45) + offset) * Math.PI / 180;
+                var radius = QuickSlotLayout.Size * 0.36;
+                var hit = (UIElement)view.SlotList.InputHitTest(new Point(center + (radius * Math.Sin(angle)), center - (radius * Math.Cos(angle))));
+
+                hit.RaiseEvent(new MouseButtonEventArgs(Mouse.PrimaryDevice, 0, MouseButton.Left) { RoutedEvent = Mouse.MouseDownEvent });
+                Idle();
+
+                Assert.Equal((number, offset, number), (number, offset, screen.Assign.SelectedSlot.Number));
+            }
+        }
+
+        Assert.Null(view.SlotList.InputHitTest(new Point(center, center)));
+    });
+
+    [Fact]
+    public void 화면에_그린_조각끼리_겹치는_넓이가_없고_모두_원_안에_있다() => Run((_, view) =>
+    {
+        var shapes = Enumerable.Range(0, 8).Select(index =>
+        {
+            var path = Find<Path>(view.SlotList.ItemContainerGenerator.ContainerFromIndex(index), "Shape")!;
+            return new CombinedGeometry(path.RenderedGeometry, null) { Transform = (Transform)path.TransformToAncestor(view.SlotList) };
+        }).ToList();
+        var circle = new Rect(0, 0, QuickSlotLayout.Size, QuickSlotLayout.Size);
+
+        Assert.All(shapes, shape => Assert.True(shape.GetArea() > 1000 && circle.Contains(shape.Bounds), $"{shape.GetArea()} {shape.Bounds}"));
+        foreach (var first in Enumerable.Range(0, 8))
+        {
+            foreach (var second in Enumerable.Range(first + 1, 7 - first))
+            {
+                var overlap = Geometry.Combine(shapes[first], shapes[second], GeometryCombineMode.Intersect, null).GetArea();
+                Assert.True(overlap < 1, $"{first + 1}번과 {second + 1}번이 {overlap}만큼 겹침");
+            }
+        }
+    });
+
+    [Fact]
+    public void 조각마다_번호와_연결_이름을_읽는_이름이_있다() => Run((screen, view) =>
+    {
+        screen.Assign.Assign(screen.Row("G펜"));
+        Idle();
+
+        Assert.StartsWith("슬롯 1, G펜", AutomationProperties.GetName(view.SlotList.ItemContainerGenerator.ContainerFromIndex(0)));
+        Assert.StartsWith("슬롯 8, 비어 있음", AutomationProperties.GetName(view.SlotList.ItemContainerGenerator.ContainerFromIndex(7)));
+    });
+
+    [Fact]
+    public void 방향키로_옆_조각을_고르고_끝에서는_이어진다() => Run((screen, view) =>
+    {
+        int[] picked = [.. new[] { Key.Left, Key.Right, Key.Down, Key.Up, Key.End, Key.Home }.Select(key =>
+        {
+            view.SlotList.RaiseEvent(new KeyEventArgs(Keyboard.PrimaryDevice, PresentationSource.FromVisual(view), 0, key) { RoutedEvent = Keyboard.PreviewKeyDownEvent });
+            return screen.Assign.SelectedSlot.Number;
+        })];
+
+        Assert.Equal([8, 1, 2, 1, 8, 1], picked);
+    });
+
+    [Fact]
+    public void 연결해도_항목_목록의_자리가_움직이지_않는다() => Run((screen, view) =>
+    {
+        var before = view.ItemList.TranslatePoint(default, view).Y;
+
+        screen.Assign.Assign(screen.Row("G펜"));
+        Idle();
+
+        Assert.NotEqual("", screen.Assign.MessageText);
+        Assert.Equal(before, view.ItemList.TranslatePoint(default, view).Y);
     });
 
     [Fact]
@@ -171,6 +255,8 @@ public class SlotAssignViewTests
             screen.ReadTools();
             var view = new SlotAssignView { DataContext = screen.Assign };
             var window = new Window { Content = view, Width = 850, Height = 590, ShowActivated = false };
+            // 조각의 색은 앱 자원에 있다. 색이 없으면 조각이 눌리지 않는다
+            ThemeResources.Apply(window.Resources, Theme.Gray);
             window.Show();
             Idle();
             action(screen, view);
