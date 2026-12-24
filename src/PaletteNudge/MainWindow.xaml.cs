@@ -628,18 +628,17 @@ public partial class MainWindow : Window
             return;
         }
 
-        InfoArea.RestoreStatusText.Text = KeyRestoreViewModel.FindNothingToRestore(_tools.Result);
-        if (InfoArea.RestoreStatusText.Text != "")
-        {
-            return;
-        }
-
         var writer = CreateWriter();
-        ShowKeyEdit(new KeyRestoreViewModel(
+        var restore = new KeyRestoreViewModel(
             () => KeyRestorePlan.Create(_originalKeys.FindToolFile(folder), CspSettingsFolder.ToolFilePathIn(folder)),
             CspProcess.IsRunning,
             plan => writer.Restore(install, folder, plan),
-            _log));
+            _log);
+        InfoArea.RestoreStatusText.Text = restore.FindNothingToRestore(_tools.Result);
+        if (InfoArea.RestoreStatusText.Text == "")
+        {
+            ShowKeyEdit(restore);
+        }
     }
 
     private ToolWriter CreateWriter() => new(_backupRoot, CspProcess.IsRunning, _log);
