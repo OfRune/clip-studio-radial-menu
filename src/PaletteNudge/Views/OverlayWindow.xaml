@@ -1,0 +1,54 @@
+<Window x:Class="PaletteNudge.Views.OverlayWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:s="clr-namespace:PaletteNudge.Strings"
+        Title="{s:Ui overlay.title}"
+        AllowsTransparency="True"
+        Background="{x:Null}"
+        Opacity="{Binding Opacity}"
+        ResizeMode="NoResize"
+        ShowActivated="False"
+        ShowInTaskbar="False"
+        SizeToContent="WidthAndHeight"
+        Topmost="True"
+        WindowStyle="None">
+    <Window.Resources>
+        <ResourceDictionary Source="ScreenParts.xaml" />
+    </Window.Resources>
+    <!-- 아이콘이 없는 투명한 곳(배경이 없는 곳)의 클릭은 아래 CSP로 통과한다 -->
+    <StackPanel x:Name="Root" MouseEnter="OnMouseEnter" MouseLeave="OnMouseLeave">
+        <StackPanel.ContextMenu>
+            <ContextMenu>
+                <MenuItem x:Name="OpenSettingsItem" Click="OnOpenSettingsClick" Header="{s:Ui overlay.openSettings}" />
+                <MenuItem x:Name="TurnOffItem" Click="OnTurnOffClick" Header="{s:Ui overlay.turnOff}" />
+            </ContextMenu>
+        </StackPanel.ContextMenu>
+        <!-- 마우스를 올리면 보이는 제목 표시줄. 끌어서 옮긴다. 숨겨도 자리는 남겨 아이콘이 움직이지 않게 한다 -->
+        <Border x:Name="TitleBar"
+                Height="18"
+                Background="{DynamicResource Theme.Center}"
+                CornerRadius="4,4,0,0"
+                Cursor="SizeAll"
+                MouseLeftButtonDown="OnTitleDown"
+                MouseLeftButtonUp="OnTitleUp"
+                MouseMove="OnTitleMove"
+                Visibility="Hidden">
+            <TextBlock Margin="6,0"
+                       VerticalAlignment="Center"
+                       FontSize="11"
+                       Foreground="{DynamicResource Theme.MutedText}"
+                       Text="{s:Ui overlay.title}" />
+        </Border>
+        <!-- 아이콘 사이 틈에는 배경을 두지 않아 그곳의 클릭도 CSP로 통과한다 -->
+        <ItemsControl x:Name="IconList"
+                      Focusable="False"
+                      ItemTemplate="{StaticResource OverlayIcon}"
+                      ItemsSource="{Binding Icons}">
+            <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate>
+                    <StackPanel Orientation="Horizontal" />
+                </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+        </ItemsControl>
+    </StackPanel>
+</Window>

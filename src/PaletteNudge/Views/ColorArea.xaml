@@ -1,0 +1,53 @@
+<UserControl x:Class="PaletteNudge.Views.ColorArea"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:s="clr-namespace:PaletteNudge.Strings"
+             xmlns:q="clr-namespace:PaletteNudge.QuickSlot"
+             Width="{x:Static q:ColorPalette.Size}"
+             Height="{x:Static q:ColorPalette.Size}"
+             AutomationProperties.Name="{s:Ui quickSlot.colorArea}"
+             Focusable="False">
+    <Grid>
+        <Grid x:Name="Hue" MouseLeftButtonDown="OnHuePressed">
+            <!-- 고리 안팎의 빈 곳을 눌러도 고리를 잡게 한다 -->
+            <Path x:Name="HueGrab" Fill="Transparent" />
+            <Path x:Name="HueRing" Stroke="Black" StrokeThickness="1" />
+            <Canvas IsHitTestVisible="False">
+                <Grid x:Name="HueMark" Width="8" Height="8">
+                    <Ellipse Stroke="Black" StrokeThickness="0.6" />
+                    <Ellipse Margin="0.5" Stroke="White" StrokeThickness="1" />
+                </Grid>
+            </Canvas>
+        </Grid>
+        <!-- CSP가 화면의 색을 그대로 가져가므로 사각형은 완전히 불투명해야 한다 -->
+        <Border HorizontalAlignment="Center"
+                VerticalAlignment="Center"
+                BorderBrush="Black"
+                BorderThickness="1">
+            <Grid x:Name="Shade"
+                  Width="{x:Static q:ColorPalette.Side}"
+                  Height="{x:Static q:ColorPalette.Side}"
+                  MouseLeftButtonDown="OnShadePressed">
+                <Rectangle x:Name="ShadeHue" />
+                <Rectangle x:Name="ShadeWhite" />
+                <Rectangle x:Name="ShadeBlack" />
+                <Canvas IsHitTestVisible="False">
+                    <Grid x:Name="ShadeMark" Width="9" Height="9">
+                        <Ellipse Stroke="Black" StrokeThickness="0.6" />
+                        <Ellipse Margin="0.5" Stroke="White" StrokeThickness="1" />
+                    </Grid>
+                    <Grid x:Name="Bubble"
+                          Width="50"
+                          Height="50"
+                          Visibility="Hidden">
+                        <Ellipse Stroke="Black" StrokeThickness="1" />
+                        <Ellipse x:Name="BubbleColor"
+                                 Margin="1"
+                                 Stroke="White"
+                                 StrokeThickness="2" />
+                    </Grid>
+                </Canvas>
+            </Grid>
+        </Border>
+    </Grid>
+</UserControl>

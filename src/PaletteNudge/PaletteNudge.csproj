@@ -1,0 +1,34 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <Version>0.0.1</Version>
+    <UseWPF>true</UseWPF>
+    <!-- 트레이 아이콘(NotifyIcon)과 Windows 기본 아이콘(SystemIcons)에만 쓴다(main-app design 6.3절) -->
+    <UseWindowsForms>true</UseWindowsForms>
+    <PlatformTarget>x64</PlatformTarget>
+    <RuntimeIdentifiers>win-x64</RuntimeIdentifiers>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <!-- 화면 배율 설정은 WPF가 읽는 app.manifest에 둔다. Windows Forms의 SetHighDpiMode는 트레이 아이콘만 쓰는 이 앱의 창에 쓰이지 않는다 -->
+    <NoWarn>$(NoWarn);WFO0003</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Data.Sqlite" Version="[10.0.16]" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- WPF와 이름이 겹치므로 Windows Forms는 전역 using에 넣지 않고 쓰는 파일에서만 이름을 밝힌다 -->
+    <Using Remove="System.Windows.Forms" />
+    <Using Remove="System.Drawing" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- 문구 파일(FR-024): 실행 파일 옆에 두어 고칠 수 있게 하고, 읽지 못할 때 쓰도록 앱에도 넣는다 -->
+    <EmbeddedResource Include="Strings\strings.csv" LogicalName="strings.csv" />
+    <None Include="Strings\strings.csv" Link="strings.csv" CopyToOutputDirectory="PreserveNewest" />
+    <EmbeddedResource Include="Features\features.csv" LogicalName="features.csv" />
+    <None Include="Features\features.csv" Link="features.csv" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+</Project>
