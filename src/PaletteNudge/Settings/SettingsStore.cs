@@ -25,6 +25,9 @@ internal sealed class SettingsStore
     /// <summary>읽지 못한 파일을 보관하지도 못했으면 false. 사용자의 설정을 덮어쓰지 않도록 저장하지 않는다.</summary>
     private readonly bool _canSave = true;
 
+    /// <summary>초기화했으면 true. 앱을 끝내면서 하는 저장이 이전 설정을 되살리지 않게 한다.</summary>
+    private bool _isReset;
+
     public SettingsStore(string folder)
     {
         Folder = folder;
@@ -58,6 +61,11 @@ internal sealed class SettingsStore
     public bool Save(AppSettings settings)
     {
         Current = settings;
+        if (_isReset)
+        {
+            return true;
+        }
+
         if (!_canSave)
         {
             return false;
@@ -81,6 +89,29 @@ internal sealed class SettingsStore
         {
             return false;
         }
+    }
+
+    /// <summary>
+    /// 설정 파일의 이름을 바꿔 보관하고, 이 실행에서는 더 저장하지 않는다. 앱을 다시 시작하면 처음 상태가 된다(FR-055).
+    /// 보관하지 못하면 false이고 설정은 그대로다.
+    /// </summary>
+    public bool TryReset()
+    {
+        try
+        {
+            File.Move(_path, Path.Combine(Folder, $"{FileName}.reset-{DateTime.Now:yyyyMMdd-HHmmss-fff}"));
+        }
+        catch (Exception e) when (e is FileNotFoundException or DirectoryNotFoundException)
+        {
+            // 저장한 적이 없으면 보관할 것도 없다
+        }
+        catch (Exception e) when (IsFileFailure(e))
+        {
+            return false;
+        }
+
+        _isReset = true;
+        return true;
     }
 
     private AppSettings Read()

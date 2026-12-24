@@ -1,6 +1,9 @@
+using System.ComponentModel;
+using System.Diagnostics;
 using System.IO;
 using System.Windows;
 using PaletteNudge.Logging;
+using PaletteNudge.Notify;
 using PaletteNudge.Settings;
 using PaletteNudge.Shell;
 using PaletteNudge.Strings;
@@ -12,6 +15,7 @@ public partial class App : Application
     private SingleInstance? _instance;
     private ILog? _log;
     private TrayHost? _tray;
+    private bool _restarts;
 
     /// <summary>로그를 빼려면 여기에서 만드는 로그만 바꾸면 된다(FR-049, main-app design 3.1절).</summary>
     protected override void OnStartup(StartupEventArgs e)
@@ -40,6 +44,12 @@ public partial class App : Application
         // 설정 창을 닫아도 트레이에 남고, 트레이의 "종료"로만 끝낸다(FR-020)
         ShutdownMode = ShutdownMode.OnExplicitShutdown;
         (var window, _tray) = OpenShell(SettingsStore.ForCurrentUser(), _log, _log as LogService, Shutdown);
+        window.RestartRequested += (_, _) =>
+        {
+            _restarts = true;
+            window.Exit();
+            Shutdown();
+        };
         _instance.Listen(() => window.Dispatcher.BeginInvoke(window.BringToFront));
     }
 
@@ -62,6 +72,24 @@ public partial class App : Application
         _tray?.Dispose();
         (_log as IDisposable)?.Dispose();
         _instance?.Dispose();
+        if (_restarts)
+        {
+            Restart();
+        }
+
         base.OnExit(e);
+    }
+
+    /// <summary>앱을 새로 시작한다. 뮤텍스를 놓은 뒤에 불러야 새 앱이 이미 실행 중인 것으로 보고 끝나지 않는다(FR-032).</summary>
+    private static void Restart()
+    {
+        try
+        {
+            using var started = Process.Start(Environment.ProcessPath!);
+        }
+        catch (Win32Exception)
+        {
+            NoticeService.ForWindows().Alert(null, Ui.Get("app.restartFailed"));
+        }
     }
 }

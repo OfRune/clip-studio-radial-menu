@@ -4,7 +4,7 @@ using PaletteNudge.Strings;
 
 namespace PaletteNudge.Views;
 
-/// <summary>"정보" 영역: 앱 버전, 앱이 받는 키 설명, 트레이 아이콘 고정 안내, 세트 내보내기와 가져오기, CSP 단축키 복원(FR-015), 로그 폴더 열기와 지우기(FR-033).</summary>
+/// <summary>"정보" 영역: 앱 버전, 앱이 받는 키 설명, 트레이 아이콘 고정 안내, 세트 내보내기와 가져오기, CSP 단축키 복원(FR-015), 앱 설정 초기화(FR-055), 로그 폴더 열기와 지우기(FR-033).</summary>
 public partial class InfoView : UserControl
 {
     public InfoView()
@@ -18,6 +18,8 @@ public partial class InfoView : UserControl
     public event EventHandler? ImportPresetsRequested;
 
     public event EventHandler? RestoreKeysRequested;
+
+    public event EventHandler? ResetSettingsRequested;
 
     public event EventHandler? OpenLogFolderRequested;
 
@@ -35,6 +37,8 @@ public partial class InfoView : UserControl
     private void OnImportPresetsClick(object sender, RoutedEventArgs e) => ImportPresetsRequested?.Invoke(this, EventArgs.Empty);
 
     private void OnRestoreKeysClick(object sender, RoutedEventArgs e) => RestoreKeysRequested?.Invoke(this, EventArgs.Empty);
+
+    private void OnResetSettingsClick(object sender, RoutedEventArgs e) => ResetSettingsRequested?.Invoke(this, EventArgs.Empty);
 
     private void OnOpenLogFolderClick(object sender, RoutedEventArgs e) => OpenLogFolderRequested?.Invoke(this, EventArgs.Empty);
 

@@ -441,6 +441,53 @@ public sealed class MainWindowTests : IDisposable
     }
 
     [Fact]
+    public void 앱_설정_초기화는_확인을_받은_뒤_설정만_처음_상태로_되돌리고_다시_시작한다()
+    {
+        var answer = MessageBoxResult.No;
+        var notices = new NoticeService((_, _, _, _, _) => answer, () => DateTime.UtcNow);
+        var path = Path.Combine(_root, "settings.json");
+        var backup = Path.Combine(_root, "backups", "Original-1", "EditImageTool.todb");
+        Directory.CreateDirectory(Path.GetDirectoryName(backup)!);
+        File.WriteAllText(backup, "");
+        new SettingsStore(_root).Save(new AppSettings { FirstRunSetupDone = true, Csp = new CspSettings { ExePath = @"D:\A\CLIPStudioPaint.exe" } });
+        RunOnStaThread(() =>
+        {
+            var window = new MainWindow(new SettingsStore(_root), _log, _log, notices);
+            var restarts = 0;
+            window.RestartRequested += (_, _) => restarts++;
+            void Press() => window.InfoArea.ResetSettingsButton.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
+
+            Press();
+            Assert.Equal((0, true), (restarts, File.Exists(path)));
+
+            answer = MessageBoxResult.Yes;
+            using (new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read))
+            {
+                Press();
+            }
+
+            Assert.Equal((0, true), (restarts, File.Exists(path)));
+            Assert.Contains("초기화하지 않았습니다", window.InfoArea.ResetStatusText.Text);
+
+            Press();
+            window.OverlayOptions.IsEnabled = !window.OverlayOptions.IsEnabled;
+            window.Exit();
+            Assert.Equal((1, false), (restarts, File.Exists(path)));
+            Assert.Single(Directory.GetFiles(_root, "settings.json.reset-*"));
+            Assert.True(File.Exists(backup));
+            Assert.NotEmpty(Directory.GetFiles(_log.Folder));
+
+            var fresh = CreateWindow();
+            fresh.Exit();
+        });
+
+        var settings = new SettingsStore(_root).Current;
+        Assert.False(settings.FirstRunSetupDone);
+        Assert.Null(settings.Csp.ExePath);
+        Assert.Equal(SlotKeyDefaults.Apply(new AppSettings()).Slots.Select(slot => slot.Key), settings.Slots.Select(slot => slot.Key));
+    }
+
+    [Fact]
     public void 슬롯_영역의_CSP_연결로_가기를_누르면_CSP_연결_영역을_연다()
     {
         RunOnStaThread(() =>

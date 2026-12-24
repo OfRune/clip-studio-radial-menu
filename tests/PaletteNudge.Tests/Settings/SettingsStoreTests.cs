@@ -163,6 +163,45 @@ public sealed class SettingsStoreTests : IDisposable
     }
 
     [Fact]
+    public void 초기화하면_파일을_보관하고_그_뒤의_저장이_설정을_되살리지_않는다()
+    {
+        var store = new SettingsStore(Folder);
+        store.Save(Sample);
+        var before = File.ReadAllBytes(FilePath);
+
+        Assert.True(store.TryReset());
+        Assert.True(store.Save(Sample));
+
+        var kept = Assert.Single(Directory.GetFiles(Folder));
+        Assert.StartsWith("settings.json.reset-", Path.GetFileName(kept));
+        Assert.Equal(before, File.ReadAllBytes(kept));
+        Assert.Equal(new AppSettings(), new SettingsStore(Folder).Current);
+    }
+
+    [Fact]
+    public void 저장한_적이_없으면_보관할_파일_없이_초기화한다()
+    {
+        Assert.True(new SettingsStore(Folder).TryReset());
+        Assert.False(Directory.Exists(Folder));
+    }
+
+    [Fact]
+    public void 보관하지_못하면_초기화하지_않고_계속_저장한다()
+    {
+        var store = new SettingsStore(Folder);
+        store.Save(new AppSettings());
+
+        using (new FileStream(FilePath, FileMode.Open, FileAccess.Read, FileShare.Read))
+        {
+            Assert.False(store.TryReset());
+        }
+
+        Assert.True(store.Save(Sample));
+        Assert.Equal([FilePath], Directory.GetFiles(Folder));
+        Assert.Equal(Sample.Csp, new SettingsStore(Folder).Current.Csp);
+    }
+
+    [Fact]
     public void 저장에_실패하면_알리고_이전_파일과_바꾼_값을_지킨다()
     {
         var store = new SettingsStore(Folder);
