@@ -6,7 +6,6 @@ using System.Windows.Media;
 using System.Windows.Threading;
 using PaletteNudge.Assign;
 using PaletteNudge.QuickSlot;
-using PaletteNudge.Slots;
 using PaletteNudge.Tests.Assign;
 using PaletteNudge.Theming;
 using PaletteNudge.Views;
@@ -74,27 +73,38 @@ public class SlotAssignViewTests
     });
 
     [Fact]
-    public void 조각은_1번이_위이고_시계_방향이며_읽는_이름이_있고_누른_자리의_조각을_찾는다() => Run((screen, view) =>
+    public void 조각_8개는_1번이_위이고_시계_방향으로_겹치지_않으며_누른_자리의_조각이_골라진다() => Run((screen, view) =>
+    {
+        var center = QuickSlotLayout.Size / 2;
+        // 조각마다 가운데와 양쪽 끝 가까이를 누른다
+        foreach (var number in Enumerable.Range(1, 8))
+        {
+            foreach (var offset in new[] { -18, 0, 18 })
+            {
+                screen.Assign.SelectedSlot = screen.Slots.Slots[number % 8];
+                Idle();
+                var angle = (((number - 1) * 45) + offset) * Math.PI / 180;
+                var radius = QuickSlotLayout.Size * 0.36;
+                var hit = (UIElement)view.SlotList.InputHitTest(new Point(center + (radius * Math.Sin(angle)), center - (radius * Math.Cos(angle))));
+
+                hit.RaiseEvent(new MouseButtonEventArgs(Mouse.PrimaryDevice, 0, MouseButton.Left) { RoutedEvent = Mouse.MouseDownEvent });
+                Idle();
+
+                Assert.Equal((number, offset, number), (number, offset, screen.Assign.SelectedSlot.Number));
+            }
+        }
+
+        Assert.Null(view.SlotList.InputHitTest(new Point(center, center)));
+    });
+
+    [Fact]
+    public void 조각마다_번호와_연결_이름을_읽는_이름이_있다() => Run((screen, view) =>
     {
         screen.Assign.Assign(screen.Row("G펜"));
         Idle();
-        var size = QuickSlotLayout.Size;
 
-        // 위, 오른쪽, 아래, 왼쪽의 조각
-        Assert.Equal([1, 3, 5, 7], new[] { new Point(size / 2, 30), new Point(size - 30, size / 2), new Point(size / 2, size - 30), new Point(30, size / 2) }.Select(PieceAt));
-        Assert.Null(PieceAt(new Point(size / 2, size / 2)));
         Assert.StartsWith("슬롯 1, G펜", AutomationProperties.GetName(view.SlotList.ItemContainerGenerator.ContainerFromIndex(0)));
-
-        int? PieceAt(Point point)
-        {
-            var node = view.SlotList.InputHitTest(point) as DependencyObject;
-            while (node is not null and not ListBoxItem)
-            {
-                node = VisualTreeHelper.GetParent(node);
-            }
-
-            return ((node as ListBoxItem)?.DataContext as SlotRow)?.Number;
-        }
+        Assert.StartsWith("슬롯 8, 비어 있음", AutomationProperties.GetName(view.SlotList.ItemContainerGenerator.ContainerFromIndex(7)));
     });
 
     [Fact]
