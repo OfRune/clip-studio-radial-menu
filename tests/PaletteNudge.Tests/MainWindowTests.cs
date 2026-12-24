@@ -443,6 +443,8 @@ public sealed class MainWindowTests : IDisposable
     [Fact]
     public void 앱_설정_초기화는_확인을_받은_뒤_설정만_처음_상태로_되돌리고_다시_시작한다()
     {
+        _log.Write("csp", 1);
+        Assert.True(_log.Close(TimeSpan.FromSeconds(30)));
         var answer = MessageBoxResult.No;
         var notices = new NoticeService((_, _, _, _, _) => answer, () => DateTime.UtcNow);
         var path = Path.Combine(_root, "settings.json");
