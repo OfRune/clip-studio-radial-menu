@@ -8,6 +8,8 @@ docs/*.xlsx
 # 에이전트 설정과 설계 문서는 로컬에서만 관리
 .claude/
 .kiro/
+/CLAUDE.md
+/AGENTS.md
 
 # .NET 빌드 결과
 bin/
