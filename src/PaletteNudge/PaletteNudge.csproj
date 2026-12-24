@@ -2,7 +2,7 @@
 
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
-    <Version>0.0.1</Version>
+    <Version>0.0.2</Version>
     <UseWPF>true</UseWPF>
     <!-- 트레이 아이콘(NotifyIcon)과 Windows 기본 아이콘(SystemIcons)에만 쓴다(main-app design 6.3절) -->
     <UseWindowsForms>true</UseWindowsForms>

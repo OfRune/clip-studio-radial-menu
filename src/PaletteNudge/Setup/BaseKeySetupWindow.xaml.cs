@@ -21,7 +21,11 @@ public partial class BaseKeySetupWindow : Window
         DataContext = setup;
 
         var timer = new DispatcherTimer { Interval = CspCheckInterval };
-        timer.Tick += async (_, _) => await setup.ApplyIfCspExitedAsync();
+        timer.Tick += async (_, _) =>
+        {
+            await setup.RefreshAsync();
+            await setup.ApplyIfCspExitedAsync();
+        };
         Loaded += (_, _) => timer.Start();
         Closed += (_, _) => timer.Stop();
     }

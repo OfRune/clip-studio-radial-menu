@@ -102,7 +102,7 @@ public sealed class ToolWriterTests : IDisposable
         var plan = Plan();
         FakeToolFile.Execute(ToolFile, change);
 
-        AssertUnchanged(ToolWriteStatus.PlanChanged, "도구 정보가 바뀌어", plan);
+        AssertUnchanged(ToolWriteStatus.PlanChanged, "단축키가 바뀌어", plan);
         Assert.False(Directory.Exists(Backups));
     }
 
@@ -112,7 +112,7 @@ public sealed class ToolWriterTests : IDisposable
         var plan = Plan();
         FakeToolFile.Execute(MenuFile, "UPDATE shortcutmenu SET shortcut = 'F13'");
 
-        AssertUnchanged(ToolWriteStatus.PlanChanged, "도구 정보가 바뀌어", plan);
+        AssertUnchanged(ToolWriteStatus.PlanChanged, "단축키가 바뀌어", plan);
     }
 
     [Fact]

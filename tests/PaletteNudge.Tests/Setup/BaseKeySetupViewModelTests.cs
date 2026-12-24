@@ -18,6 +18,7 @@ public sealed class BaseKeySetupViewModelTests : IDisposable
     private readonly List<BaseKeyPlan> _applied = [];
 
     private SubToolGroup[] _groups = [Group("펜", 0, 0, 0), Group("마커", LetterA, LetterA), Group("연필", 0)];
+    private ColorPickKey? _colorKey;
     private bool _isCspRunning;
     private Func<ToolWriteResult> _result = () => Applied;
 
@@ -216,14 +217,116 @@ public sealed class BaseKeySetupViewModelTests : IDisposable
         Assert.Contains("오류", setup.ResultText);
     }
 
+    [Fact]
+    public async Task 화면색_추출_단축키를_기준_키와_한_번에_지정한다()
+    {
+        _colorKey = Assignable;
+        var setup = CreateAtConfirm("펜");
+
+        Assert.Equal(("화면색 추출", "Ctrl+Alt+Shift+F24 지정", "", false), Describe(setup.Rows[^1]));
+
+        await setup.ConfirmAsync();
+
+        Assert.Equal(_colorKey, Assert.Single(_applied).ColorKey);
+        Assert.Equal(["도구 › 펜: 1번째 펜0에 F13 지정", "화면색 추출: Ctrl+Alt+Shift+F24 지정"], setup.AppliedItems);
+        Assert.Equal("", setup.ResultNotice);
+    }
+
+    [Fact]
+    public void 기준_키가_모두_준비되었거나_그룹이_없어도_화면색_추출_단축키를_지정할_수_있다()
+    {
+        _groups = [Group("펜", F13)];
+        _colorKey = Assignable;
+
+        Assert.Equal((true, ""), (CreateAtConfirm("펜").CanConfirm, CreateAtConfirm("펜").ConfirmNotice));
+        Assert.Equal((true, ""), (CreateAtConfirm("없는 그룹").CanConfirm, CreateAtConfirm("없는 그룹").ConfirmNotice));
+    }
+
+    [Fact]
+    public void 이미_단축키가_있으면_보이지_않고_바꿀_것으로_세지_않는다()
+    {
+        _groups = [Group("펜", F13)];
+        _colorKey = new ColorPickKey(ColorPickKeyState.Assigned, new MenuShortcut(ColorPickKey.Command, "K", 3));
+
+        var setup = CreateAtConfirm("펜");
+
+        Assert.Single(setup.Rows);
+        Assert.Equal((false, "새로 지정할 키가 없습니다"), (setup.CanConfirm, setup.ConfirmNotice));
+    }
+
+    [Fact]
+    public void 다른_키를_지정하면_이유를_알린다()
+    {
+        _colorKey = new ColorPickKey(ColorPickKeyState.Assignable, new MenuShortcut(ColorPickKey.Command, "F23", 7));
+
+        var row = CreateAtConfirm("펜").Rows[^1];
+
+        Assert.Equal("Ctrl+Alt+Shift+F23 지정", row.Summary);
+        Assert.Contains("Ctrl+Alt+Shift+F24", row.Notice);
+        Assert.Contains("F23", row.Notice);
+    }
+
+    [Theory]
+    [InlineData(ColorPickKeyState.NoTable, "단축키 설정 창을 열고 OK")]
+    [InlineData(ColorPickKeyState.NoRow, "목록에 화면색 추출이 없습니다")]
+    [InlineData(ColorPickKeyState.NoFreeKey, "모두 쓰고 있습니다")]
+    [InlineData(ColorPickKeyState.Unreadable, "읽지 못했습니다")]
+    public async Task 화면색_추출_단축키를_지정할_수_없어도_기준_키는_지정하고_이유를_알린다(object state, string reason)
+    {
+        _colorKey = new ColorPickKey((ColorPickKeyState)state);
+        var setup = CreateAtConfirm("펜");
+
+        Assert.True(setup.CanConfirm);
+        Assert.Contains(reason, setup.Rows[^1].Summary);
+
+        await setup.ConfirmAsync();
+
+        Assert.Equal(["도구 › 펜: 1번째 펜0에 F13 지정"], setup.AppliedItems);
+        Assert.Contains(reason, setup.ResultNotice);
+    }
+
+    [Fact]
+    public async Task 단축키_표만_기다리면_표가_생겼을_때_이어서_지정할_수_있다()
+    {
+        _groups = [Group("펜", F13)];
+        _colorKey = new ColorPickKey(ColorPickKeyState.NoTable);
+        var setup = CreateAtConfirm("펜");
+        Assert.Equal((false, ""), (setup.CanConfirm, setup.ConfirmNotice));
+
+        await setup.RefreshAsync();
+        Assert.False(setup.CanConfirm);
+
+        _colorKey = Assignable;
+        await setup.RefreshAsync();
+
+        Assert.True(setup.CanConfirm);
+        Assert.Equal("Ctrl+Alt+Shift+F24 지정", setup.Rows[^1].Summary);
+    }
+
+    [Fact]
+    public async Task 확인할_내용이_있으면_보는_동안_계획을_바꾸지_않는다()
+    {
+        _colorKey = new ColorPickKey(ColorPickKeyState.NoTable);
+        var setup = CreateAtConfirm("펜");
+
+        _colorKey = Assignable;
+        await setup.RefreshAsync();
+
+        Assert.Contains("단축키 설정 창", setup.Rows[^1].Summary);
+    }
+
+    private static ColorPickKey Assignable { get; } =
+        new(ColorPickKeyState.Assignable, new MenuShortcut(ColorPickKey.Command, "F24", 7));
+
+    private static (string, string, string, bool) Describe(PlanRow row) => (row.Title, row.Summary, row.Notice, row.CanExclude);
+
     private static SubToolGroup Group(string name, params int[] keys) =>
         new(name, name, keys.Select((key, index) => new SubTool($"{name}{index}", $"{name}{index}", key)).ToList());
 
     private BaseKeySetupViewModel CreateAtConfirm(params string[] uuids) => new(
-        FakeRead.Of(_groups),
-        new HashSet<string>(),
+        new SetupSource(FakeRead.Of(_groups), new HashSet<string>(), _colorKey),
         uuids,
-        () => (FakeRead.Of(_groups), new HashSet<string>()),
+        () => new SetupSource(FakeRead.Of(_groups), new HashSet<string>(), _colorKey),
         () => _isCspRunning,
         plan =>
         {

@@ -31,6 +31,10 @@ internal static class FakeToolFile
         }
     }
 
+    /// <summary>메뉴 명령 하나를 더한다. CSP는 단축키가 없는 명령의 키 자리에 글자 NULL을 적는다.</summary>
+    public static void AddMenuCommand(string path, string command, string key = "NULL", int modifier = 0) =>
+        Execute(path, $"INSERT INTO shortcutmenu VALUES ('advancedcommand', '{command}', '{key}', {modifier})");
+
     /// <summary>새로 설치한 CSP의 단축키 파일. 단축키 설정 창을 확인하기 전이라 단축키 표가 없다.</summary>
     public static void CreateCleanMenu(string path) => Execute(
         path, "CREATE TABLE shortcutinfo(UseMultilingualSupportingCommandShortcut INTEGER); INSERT INTO shortcutinfo VALUES (0)");

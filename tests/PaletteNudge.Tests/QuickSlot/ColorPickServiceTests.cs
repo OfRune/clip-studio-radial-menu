@@ -30,14 +30,26 @@ public sealed class ColorPickServiceTests : ILog
     }
 
     [Fact]
-    public async Task 단축키가_없으면_보내지_않고_이유를_알린다()
+    public async Task 단축키가_없으면_보내지_않고_첫_설정_도움을_안내한다()
     {
         _keys = (null, "단축키 없음");
 
-        Assert.Contains("단축키 없음", await PickAsync());
+        Assert.Contains("첫 설정 도움을 실행하거나", await PickAsync());
 
         Assert.Empty(_steps);
         Assert.Contains("단축키 없음", Assert.Single(_logged));
+    }
+
+    [Fact]
+    public async Task 단축키가_있는데_보낼_수_없으면_이유와_CSP의_단축키_설정을_안내한다()
+    {
+        _keys = (null, "앱이 보낼 수 없는 키");
+
+        var notice = await PickAsync();
+
+        Assert.Contains("앱이 보낼 수 없는 키", notice);
+        Assert.Contains("CSP의 단축키 설정", notice);
+        Assert.Empty(_steps);
     }
 
     [Theory]

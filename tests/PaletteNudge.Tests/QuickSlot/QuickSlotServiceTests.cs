@@ -812,7 +812,7 @@ public sealed class QuickSlotServiceTests : IDisposable
         _view.PickColor(510, 520);
         Tick();
 
-        Assert.Contains("단축키 없음", _view.ColorProblem);
+        Assert.Contains("첫 설정 도움", _view.ColorProblem);
         Assert.Empty(_sent);
         Assert.Empty(_clicks);
         Assert.True(_view.IsOpen);

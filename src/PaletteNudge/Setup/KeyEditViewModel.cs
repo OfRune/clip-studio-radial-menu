@@ -63,6 +63,9 @@ internal abstract class KeyEditViewModel(Func<bool> isCspRunning, ILog log) : IN
 
     public string ResultText => IsApplied ? DoneText : _result?.Reason ?? "";
 
+    /// <summary>고쳤지만 함께 지정하지 못한 것이 있으면 그 이유. 없으면 빈 문자열.</summary>
+    public string ResultNotice => IsApplied ? SkippedText : "";
+
     /// <summary>실제로 고친 항목.</summary>
     public IReadOnlyList<string> AppliedItems { get; private set; } = [];
 
@@ -79,6 +82,9 @@ internal abstract class KeyEditViewModel(Func<bool> isCspRunning, ILog log) : IN
     /// <summary>고친 뒤 결과 화면에 보일 문구.</summary>
     protected abstract string DoneText { get; }
 
+    /// <summary>계획에서 지정하지 못하는 것과 그 이유. 없으면 빈 문자열.</summary>
+    protected virtual string SkippedText => "";
+
     /// <summary>계획에 문제가 없고 바꿀 단축키가 있는지.</summary>
     protected abstract bool HasChanges { get; }
 
@@ -94,6 +100,9 @@ internal abstract class KeyEditViewModel(Func<bool> isCspRunning, ILog log) : IN
     /// <summary>읽어 둔 내용으로 계획을 세워 <see cref="ShowConfirm"/>으로 보인다.</summary>
     /// <param name="notice">계획을 다시 세운 이유. 없으면 빈 문자열.</param>
     protected abstract void ShowPlan(string notice);
+
+    /// <summary>확인 화면에서 CSP 파일이 바뀌기를 기다리는 중이면 다시 확인한다. 창이 열려 있는 동안 되풀이해서 부른다.</summary>
+    public virtual Task RefreshAsync() => Task.CompletedTask;
 
     /// <summary>사용자가 바뀔 내용을 확인했다. CSP가 꺼져 있으면 바로 고친다.</summary>
     public async Task ConfirmAsync()

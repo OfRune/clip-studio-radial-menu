@@ -31,7 +31,7 @@ internal sealed class KeyRestoreViewModel : KeyEditViewModel
 
     protected override string DoneText => Ui.Get("restore.done");
 
-    protected override bool HasChanges => _plan.Problem == "" && _plan.Items.Count > 0;
+    protected override bool HasChanges => _plan.HasChanges;
 
     /// <summary>
     /// CSP에 앱이 지정한 기준 키가 하나도 없으면 되돌릴 것이 없다는 문구를, 아니면 빈 문자열을 돌려준다(app-ui FR-060).
@@ -39,6 +39,11 @@ internal sealed class KeyRestoreViewModel : KeyEditViewModel
     /// </summary>
     public string FindNothingToRestore(ToolReadResult read)
     {
+        if (_plan.ColorKey is not null)
+        {
+            return "";
+        }
+
         var hasBaseKey = read.Tools
             .SelectMany(tool => tool.Groups)
             .SelectMany(group => group.SubTools)
@@ -49,16 +54,21 @@ internal sealed class KeyRestoreViewModel : KeyEditViewModel
         return !hasBaseKey || isUserKeyOnly ? Ui.Get("restore.noBaseKeys") : "";
     }
 
-    protected override IReadOnlyList<string> DescribeChanges() => [.. _plan.Items.Select(item => $"{item.Name}: {ChangeOf(item)}")];
+    protected override IReadOnlyList<string> DescribeChanges() => [.. Rows.Select(row => $"{row.Title}: {row.Summary}")];
 
     protected override ToolWriteResult Apply() => _restore(_plan);
 
     protected override void ReadAgain() => _plan = _createPlan();
 
     protected override void ShowPlan(string notice) => ShowConfirm(
-        [.. _plan.Items.Select(item => new PlanRow(item.Uuid, item.Name, ChangeOf(item), "", []))],
+        [
+            .. _plan.Items.Select(item => new PlanRow(item.Uuid, item.Name, ChangeOf(item), "", [])),
+            .. _plan.ColorKey is { } colorKey
+                ? [new PlanRow("", Ui.Get("colorKey.title"), Ui.Format("restore.change", colorKey.DisplayName, Ui.Get("restore.noKey")), "", [])]
+                : Array.Empty<PlanRow>(),
+        ],
         _plan.Problem != "" ? _plan.Problem
-        : _plan.Items.Count == 0 ? Ui.Get("restore.nothingToDo")
+        : !_plan.HasChanges ? Ui.Get("restore.nothingToDo")
         : notice);
 
     private static bool IsBaseKey(int key) => KeyValueTable.FindBaseKey(key) is not null;

@@ -43,6 +43,15 @@ internal sealed record BaseKeyStatusRow(string Group, string BaseSubTool, string
         return [.. auto, .. others];
     }
 
+    /// <summary>화면색 추출 단축키의 줄(ui-ux FR-046).</summary>
+    public static BaseKeyStatusRow Create(ColorPickKey key) => key switch
+    {
+        { State: ColorPickKeyState.Assigned, Shortcut: { } shortcut } =>
+            new BaseKeyStatusRow(Ui.Get("colorKey.title"), "", shortcut.DisplayName, Ui.Get("baseKeys.ready")),
+        { IsChange: true } => new BaseKeyStatusRow(Ui.Get("colorKey.title"), "", Ui.Get("baseKeys.needed"), Ui.Get("baseKeys.planned")),
+        _ => new BaseKeyStatusRow(Ui.Get("colorKey.title"), "", "", key.Problem),
+    };
+
     /// <param name="item">이 그룹의 계획. 계획을 세우지 못했으면 null.</param>
     private static BaseKeyStatusRow CreateAuto(string title, BaseResult found, BaseKeyPlanItem? item) => (found.Base, item) switch
     {
