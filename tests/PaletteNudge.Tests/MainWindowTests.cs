@@ -536,7 +536,7 @@ public sealed class MainWindowTests : IDisposable
             var window = CreateWindow();
             try
             {
-                Assert.Equal(["슬롯", "오버레이", "CSP 연결", "정보"], window.Pages.Items.Cast<TabItem>().Select(page => page.Header));
+                Assert.Equal(["슬롯", "화면", "CSP 연결", "정보"], window.Pages.Items.Cast<TabItem>().Select(page => page.Header));
                 Assert.Same(window.Presets, ((SlotAssignViewModel)window.SlotArea.DataContext).Presets);
             }
             finally

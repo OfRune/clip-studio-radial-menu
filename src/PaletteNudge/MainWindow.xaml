@@ -26,7 +26,7 @@
                 <TabItem x:Name="SlotPage" Header="{s:Ui main.tab.slots}" Style="{DynamicResource AreaTab}">
                     <views:SlotAssignView x:Name="SlotArea" />
                 </TabItem>
-                <TabItem Header="{s:Ui main.tab.overlay}" Style="{DynamicResource AreaTab}">
+                <TabItem Header="{s:Ui main.tab.screen}" Style="{DynamicResource AreaTab}">
                     <views:OverlaySettingsView x:Name="OverlayArea" />
                 </TabItem>
                 <TabItem x:Name="CspPage" Header="{s:Ui main.tab.csp}" Style="{DynamicResource AreaTab}">
