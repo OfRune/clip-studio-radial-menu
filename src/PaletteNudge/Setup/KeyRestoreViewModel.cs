@@ -23,6 +23,8 @@ internal sealed class KeyRestoreViewModel : KeyEditViewModel
 
     public override string Title => Ui.Get("restore.title");
 
+    public override string HeadlineText => Ui.Get("restore.headline");
+
     public override string IntroText => Ui.Get("restore.intro");
 
     public override string ApplyText => Ui.Get("restore.apply");
@@ -30,6 +32,22 @@ internal sealed class KeyRestoreViewModel : KeyEditViewModel
     protected override string DoneText => Ui.Get("restore.done");
 
     protected override bool HasChanges => _plan.Problem == "" && _plan.Items.Count > 0;
+
+    /// <summary>
+    /// CSP에 앱이 지정한 기준 키가 하나도 없으면 되돌릴 것이 없다는 문구를, 아니면 빈 문자열을 돌려준다(app-ui FR-060).
+    /// 앱은 기준 키가 이미 있는 그룹에는 지정하지 않으므로, 처음에도 F9~F24였던 서브툴은 사용자가 정한 것이다.
+    /// </summary>
+    public string FindNothingToRestore(ToolReadResult read)
+    {
+        var hasBaseKey = read.Tools
+            .SelectMany(tool => tool.Groups)
+            .SelectMany(group => group.SubTools)
+            .Any(subTool => IsBaseKey(subTool.ShortcutKey));
+        // 처음 상태를 읽지 못했거나 달라진 것이 없으면 그 이유를 확인 화면이 알린다
+        var isUserKeyOnly = _plan.Problem == "" && _plan.Items.Count > 0
+            && !_plan.Items.Any(item => IsBaseKey(item.CurrentKey) && !IsBaseKey(item.OriginalKey ?? 0));
+        return !hasBaseKey || isUserKeyOnly ? Ui.Get("restore.noBaseKeys") : "";
+    }
 
     protected override IReadOnlyList<string> DescribeChanges() => [.. _plan.Items.Select(item => $"{item.Name}: {ChangeOf(item)}")];
 
@@ -42,6 +60,8 @@ internal sealed class KeyRestoreViewModel : KeyEditViewModel
         _plan.Problem != "" ? _plan.Problem
         : _plan.Items.Count == 0 ? Ui.Get("restore.nothingToDo")
         : notice);
+
+    private static bool IsBaseKey(int key) => KeyValueTable.FindBaseKey(key) is not null;
 
     private static string ChangeOf(KeyRestoreItem item) => Ui.Format("restore.change", NameOf(item.CurrentKey), NameOf(item.OriginalKey ?? 0));
 

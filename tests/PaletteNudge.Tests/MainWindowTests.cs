@@ -112,6 +112,32 @@ public sealed class MainWindowTests : IDisposable
     }
 
     [Fact]
+    public void 기준_키가_없는_CSP에서_복원을_누르면_확인_화면_없이_알린다()
+    {
+        var settings = Path.Combine(_root, "csp");
+        Directory.CreateDirectory(Path.Combine(settings, "Tool"));
+        FakeToolFile.CreatePens(CspSettingsFolder.ToolFilePathIn(settings));
+        FakeToolFile.Execute(CspSettingsFolder.ToolFilePathIn(settings), "UPDATE Node SET NodeShortCutKey = 0");
+        RunOnStaThread(() =>
+        {
+            var window = CreateWindow();
+            StatusOf(window).Show(new CspInstall("CLIPStudioPaint.exe", new Version(1, 0)), [new(settings, ToolFileState.Supported)]);
+            Assert.True(SpinWait.SpinUntil(
+                () =>
+                {
+                    UpdateBindings();
+                    return window.InfoArea.RestoreKeysButton.IsEnabled;
+                },
+                TimeSpan.FromSeconds(30)));
+
+            window.InfoArea.RestoreKeysButton.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
+
+            Assert.Contains("되돌릴 것이 없습니다", window.InfoArea.RestoreStatusText.Text);
+            Assert.Empty(window.OwnedWindows);
+        });
+    }
+
+    [Fact]
     public void 기준_키_지정은_확인한_버전의_도구를_읽었을_때만_시작할_수_있다()
     {
         var settings = Path.Combine(_root, "csp");

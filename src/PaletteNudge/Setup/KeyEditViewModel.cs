@@ -33,7 +33,10 @@ internal abstract class KeyEditViewModel(Func<bool> isCspRunning, ILog log) : IN
     /// <summary>창 제목.</summary>
     public abstract string Title { get; }
 
-    /// <summary>확인 화면 맨 위의 설명.</summary>
+    /// <summary>확인 화면 맨 위의 큰 글자. 무엇을 하는지 한 문장으로 알린다.</summary>
+    public abstract string HeadlineText { get; }
+
+    /// <summary>큰 글자 아래의 설명.</summary>
     public abstract string IntroText { get; }
 
     /// <summary>확인 버튼의 글자.</summary>

@@ -12,145 +12,192 @@
         WindowStartupLocation="CenterOwner">
     <Window.Resources>
         <BooleanToVisibilityConverter x:Key="BoolToVisibility" />
+        <!-- 단계 막대. 지나온 단계와 지금 단계를 칠한다 -->
+        <Style x:Key="StepBar" TargetType="Border">
+            <Setter Property="Height" Value="4" />
+            <Setter Property="CornerRadius" Value="2" />
+            <Setter Property="Background" Value="{DynamicResource Theme.Control}" />
+        </Style>
+        <Style x:Key="Headline" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="22" />
+            <Setter Property="FontWeight" Value="Bold" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+        </Style>
     </Window.Resources>
-    <Grid Margin="16">
-        <DockPanel Visibility="{Binding IsConfirming, Converter={StaticResource BoolToVisibility}}">
-            <TextBlock DockPanel.Dock="Top"
-                       Text="{Binding IntroText, Mode=OneWay}"
-                       TextWrapping="Wrap" />
-            <TextBlock Margin="0,8,0,0"
-                       AutomationProperties.LiveSetting="Polite"
-                       DockPanel.Dock="Top"
-                       Foreground="{DynamicResource SystemFillColorCriticalBrush}"
-                       Text="{Binding ConfirmNotice}"
-                       TextWrapping="Wrap" />
-            <StackPanel Margin="0,12,0,0"
-                        HorizontalAlignment="Right"
-                        DockPanel.Dock="Bottom"
-                        Orientation="Horizontal">
-                <Button Padding="16,4"
-                        Click="OnConfirmClick"
-                        Content="{Binding ApplyText, Mode=OneWay}"
-                        IsEnabled="{Binding CanConfirm}" />
-                <Button Margin="8,0,0,0" Padding="16,4" Click="OnCloseClick" Content="{s:Ui setup.later}" />
-            </StackPanel>
-            <ScrollViewer Focusable="False" VerticalScrollBarVisibility="Auto">
-                <ItemsControl Focusable="False" ItemsSource="{Binding Rows}">
-                    <ItemsControl.ItemTemplate>
-                        <DataTemplate>
-                            <StackPanel Margin="0,0,8,12">
-                                <TextBlock FontWeight="Bold" Text="{Binding Title}" TextWrapping="Wrap" />
-                                <TextBlock Margin="0,2,0,0" Text="{Binding Summary}" TextWrapping="Wrap" />
-                                <TextBlock Margin="0,2,0,0"
-                                           Foreground="{DynamicResource SystemFillColorCriticalBrush}"
-                                           Text="{Binding Notice}"
-                                           TextWrapping="Wrap">
-                                    <TextBlock.Style>
-                                        <Style TargetType="TextBlock">
-                                            <Style.Triggers>
-                                                <Trigger Property="Text" Value="">
-                                                    <Setter Property="Visibility" Value="Collapsed" />
-                                                </Trigger>
-                                            </Style.Triggers>
-                                        </Style>
-                                    </TextBlock.Style>
-                                </TextBlock>
-                                <DockPanel Margin="0,2,0,0" Visibility="{Binding CanExclude, Converter={StaticResource BoolToVisibility}}">
-                                    <Button Margin="8,0,0,0"
-                                            Padding="10,2"
-                                            AutomationProperties.Name="{Binding ExcludeName}"
-                                            Click="OnExcludeClick"
-                                            Content="{s:Ui setup.exclude}"
-                                            DockPanel.Dock="Right" />
-                                    <TextBlock VerticalAlignment="Center"
-                                               Foreground="{DynamicResource SystemFillColorCriticalBrush}"
-                                               Text="{Binding Warning}"
-                                               TextWrapping="Wrap" />
-                                </DockPanel>
-                                <Expander Margin="0,2,0,0"
-                                          AutomationProperties.Name="{Binding SequencesName}"
-                                          Header="{s:Ui setup.sequencesHeader}"
-                                          Visibility="{Binding HasSequences, Converter={StaticResource BoolToVisibility}}">
-                                    <ItemsControl Margin="24,4,0,0" Focusable="False" ItemsSource="{Binding Sequences}" />
-                                </Expander>
-                            </StackPanel>
-                        </DataTemplate>
-                    </ItemsControl.ItemTemplate>
-                </ItemsControl>
-            </ScrollViewer>
-        </DockPanel>
-
-        <DockPanel Visibility="{Binding IsWaiting, Converter={StaticResource BoolToVisibility}}">
-            <Button Margin="0,12,0,0"
-                    Padding="16,4"
-                    HorizontalAlignment="Right"
-                    Click="OnCloseClick"
-                    Content="{s:Ui setup.cancel}"
-                    DockPanel.Dock="Bottom" />
-            <StackPanel>
-                <TextBlock FontSize="16" FontWeight="Bold" Text="{s:Ui setup.closeCsp}" />
+    <DockPanel Margin="24,20">
+        <UniformGrid Margin="0,0,0,20" DockPanel.Dock="Top" Rows="1">
+            <Border Background="{DynamicResource Theme.Accent}" CornerRadius="2" />
+            <Border Margin="6,0">
+                <Border.Style>
+                    <Style BasedOn="{StaticResource StepBar}" TargetType="Border">
+                        <Setter Property="Background" Value="{DynamicResource Theme.Accent}" />
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding IsConfirming}" Value="True">
+                                <Setter Property="Background" Value="{DynamicResource Theme.Control}" />
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </Border.Style>
+            </Border>
+            <Border>
+                <Border.Style>
+                    <Style BasedOn="{StaticResource StepBar}" TargetType="Border">
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding IsFinished}" Value="True">
+                                <Setter Property="Background" Value="{DynamicResource Theme.Accent}" />
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </Border.Style>
+            </Border>
+        </UniformGrid>
+        <Grid>
+            <DockPanel Visibility="{Binding IsConfirming, Converter={StaticResource BoolToVisibility}}">
+                <TextBlock DockPanel.Dock="Top" Style="{StaticResource Headline}" Text="{Binding HeadlineText, Mode=OneWay}" />
+                <TextBlock Margin="0,8,0,0"
+                           DockPanel.Dock="Top"
+                           Foreground="{DynamicResource Theme.MutedText}"
+                           Text="{Binding IntroText, Mode=OneWay}"
+                           TextWrapping="Wrap" />
                 <TextBlock Margin="0,8,0,0"
                            AutomationProperties.LiveSetting="Polite"
-                           Text="{s:Ui setup.closeCspDetail}"
+                           DockPanel.Dock="Top"
+                           Foreground="{DynamicResource SystemFillColorCriticalBrush}"
+                           Text="{Binding ConfirmNotice}"
+                           TextWrapping="Wrap" />
+                <StackPanel Margin="0,12,0,0"
+                            HorizontalAlignment="Right"
+                            DockPanel.Dock="Bottom"
+                            Orientation="Horizontal">
+                    <Button Padding="16,7" Click="OnCloseClick" Content="{s:Ui setup.later}" />
+                    <Button Margin="8,0,0,0"
+                            Padding="24,7"
+                            Click="OnConfirmClick"
+                            Content="{Binding ApplyText, Mode=OneWay}"
+                            IsEnabled="{Binding CanConfirm}"
+                            Style="{DynamicResource AccentButtonStyle}" />
+                </StackPanel>
+                <ScrollViewer Margin="0,12,0,0" Focusable="False" VerticalScrollBarVisibility="Auto">
+                    <ItemsControl Focusable="False" ItemsSource="{Binding Rows}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Border Margin="0,0,8,8"
+                                        Padding="14,10"
+                                        Background="{DynamicResource Theme.Card}"
+                                        CornerRadius="10">
+                                    <StackPanel>
+                                        <TextBlock FontWeight="SemiBold" Text="{Binding Title}" TextWrapping="Wrap" />
+                                        <TextBlock Margin="0,2,0,0" Foreground="{DynamicResource Theme.MutedText}" Text="{Binding Summary}" TextWrapping="Wrap" />
+                                        <TextBlock Margin="0,2,0,0"
+                                                   Foreground="{DynamicResource SystemFillColorCriticalBrush}"
+                                                   Text="{Binding Notice}"
+                                                   TextWrapping="Wrap">
+                                            <TextBlock.Style>
+                                                <Style TargetType="TextBlock">
+                                                    <Style.Triggers>
+                                                        <Trigger Property="Text" Value="">
+                                                            <Setter Property="Visibility" Value="Collapsed" />
+                                                        </Trigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </TextBlock.Style>
+                                        </TextBlock>
+                                        <DockPanel Margin="0,2,0,0" Visibility="{Binding CanExclude, Converter={StaticResource BoolToVisibility}}">
+                                            <Button Margin="8,0,0,0"
+                                                    Padding="10,2"
+                                                    AutomationProperties.Name="{Binding ExcludeName}"
+                                                    Click="OnExcludeClick"
+                                                    Content="{s:Ui setup.exclude}"
+                                                    DockPanel.Dock="Right" />
+                                            <TextBlock VerticalAlignment="Center"
+                                                       Foreground="{DynamicResource SystemFillColorCriticalBrush}"
+                                                       Text="{Binding Warning}"
+                                                       TextWrapping="Wrap" />
+                                        </DockPanel>
+                                        <Expander Margin="0,2,0,0"
+                                                  AutomationProperties.Name="{Binding SequencesName}"
+                                                  Header="{s:Ui setup.sequencesHeader}"
+                                                  Visibility="{Binding HasSequences, Converter={StaticResource BoolToVisibility}}">
+                                            <ItemsControl Margin="24,4,0,0" Focusable="False" ItemsSource="{Binding Sequences}" />
+                                        </Expander>
+                                    </StackPanel>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </ScrollViewer>
+            </DockPanel>
+
+            <DockPanel Visibility="{Binding IsWaiting, Converter={StaticResource BoolToVisibility}}">
+                <Button Margin="0,12,0,0"
+                        Padding="16,4"
+                        HorizontalAlignment="Right"
+                        Click="OnCloseClick"
+                        Content="{s:Ui setup.cancel}"
+                        DockPanel.Dock="Bottom" />
+                <StackPanel>
+                    <TextBlock Style="{StaticResource Headline}" Text="{s:Ui setup.closeCsp}" />
+                    <TextBlock Margin="0,8,0,0"
+                               AutomationProperties.LiveSetting="Polite"
+                               Text="{s:Ui setup.closeCspDetail}"
+                               TextWrapping="Wrap" />
+                    <ProgressBar Height="8"
+                                 Margin="0,16,0,0"
+                                 AutomationProperties.Name="{s:Ui setup.waitingName}"
+                                 IsIndeterminate="{Binding IsWaiting}" />
+                </StackPanel>
+            </DockPanel>
+
+            <StackPanel Visibility="{Binding IsApplying, Converter={StaticResource BoolToVisibility}}">
+                <TextBlock Style="{StaticResource Headline}" Text="{s:Ui setup.working}" />
+                <TextBlock Margin="0,8,0,0"
+                           AutomationProperties.LiveSetting="Polite"
+                           Text="{s:Ui setup.workingDetail}"
                            TextWrapping="Wrap" />
                 <ProgressBar Height="8"
                              Margin="0,16,0,0"
-                             AutomationProperties.Name="{s:Ui setup.waitingName}"
-                             IsIndeterminate="{Binding IsWaiting}" />
+                             AutomationProperties.Name="{s:Ui setup.workingName}"
+                             IsIndeterminate="{Binding IsApplying}" />
             </StackPanel>
-        </DockPanel>
 
-        <StackPanel Visibility="{Binding IsApplying, Converter={StaticResource BoolToVisibility}}">
-            <TextBlock FontSize="16" FontWeight="Bold" Text="{s:Ui setup.working}" />
-            <TextBlock Margin="0,8,0,0"
-                       AutomationProperties.LiveSetting="Polite"
-                       Text="{s:Ui setup.workingDetail}"
-                       TextWrapping="Wrap" />
-            <ProgressBar Height="8"
-                         Margin="0,16,0,0"
-                         AutomationProperties.Name="{s:Ui setup.workingName}"
-                         IsIndeterminate="{Binding IsApplying}" />
-        </StackPanel>
-
-        <DockPanel Visibility="{Binding IsFinished, Converter={StaticResource BoolToVisibility}}">
-            <TextBlock AutomationProperties.LiveSetting="Polite"
-                       DockPanel.Dock="Top"
-                       FontSize="16"
-                       FontWeight="Bold"
-                       Text="{Binding ResultText}"
-                       TextWrapping="Wrap" />
-            <StackPanel Margin="0,12,0,0"
-                        HorizontalAlignment="Right"
-                        DockPanel.Dock="Bottom"
-                        Orientation="Horizontal">
-                <Button Padding="16,4"
-                        Click="OnRetryClick"
-                        Content="{s:Ui setup.retry}"
-                        Visibility="{Binding CanRetry, Converter={StaticResource BoolToVisibility}}" />
-                <Button Margin="8,0,0,0"
-                        Padding="16,4"
-                        Click="OnCloseClick"
-                        Content="{s:Ui setup.close}"
-                        IsDefault="{Binding IsFinished}" />
-            </StackPanel>
-            <StackPanel Margin="0,12,0,0"
-                        DockPanel.Dock="Bottom"
-                        Visibility="{Binding HasBackup, Converter={StaticResource BoolToVisibility}}">
-                <TextBlock Text="{s:Ui setup.backedUp}" TextWrapping="Wrap" />
-                <TextBox Margin="0,4,0,0"
-                         AutomationProperties.Name="{s:Ui setup.backupPathName}"
-                         IsReadOnly="True"
-                         Text="{Binding BackupFolder, Mode=OneWay}"
-                         TextWrapping="Wrap" />
-                <Button Margin="0,8,0,0"
-                        Padding="10,2"
-                        HorizontalAlignment="Left"
-                        Click="OnOpenBackupClick"
-                        Content="{s:Ui setup.openBackup}" />
-            </StackPanel>
-            <ScrollViewer Margin="0,12,0,0" VerticalScrollBarVisibility="Auto">
-                <ItemsControl Focusable="False" ItemsSource="{Binding AppliedItems}" />
-            </ScrollViewer>
-        </DockPanel>
-    </Grid>
+            <DockPanel Visibility="{Binding IsFinished, Converter={StaticResource BoolToVisibility}}">
+                <TextBlock AutomationProperties.LiveSetting="Polite"
+                           DockPanel.Dock="Top"
+                           Style="{StaticResource Headline}"
+                           Text="{Binding ResultText}" />
+                <StackPanel Margin="0,12,0,0"
+                            HorizontalAlignment="Right"
+                            DockPanel.Dock="Bottom"
+                            Orientation="Horizontal">
+                    <Button Padding="16,4"
+                            Click="OnRetryClick"
+                            Content="{s:Ui setup.retry}"
+                            Visibility="{Binding CanRetry, Converter={StaticResource BoolToVisibility}}" />
+                    <Button Margin="8,0,0,0"
+                            Padding="16,4"
+                            Click="OnCloseClick"
+                            Content="{s:Ui setup.close}"
+                            IsDefault="{Binding IsFinished}" />
+                </StackPanel>
+                <StackPanel Margin="0,12,0,0"
+                            DockPanel.Dock="Bottom"
+                            Visibility="{Binding HasBackup, Converter={StaticResource BoolToVisibility}}">
+                    <TextBlock Text="{s:Ui setup.backedUp}" TextWrapping="Wrap" />
+                    <TextBox Margin="0,4,0,0"
+                             AutomationProperties.Name="{s:Ui setup.backupPathName}"
+                             IsReadOnly="True"
+                             Text="{Binding BackupFolder, Mode=OneWay}"
+                             TextWrapping="Wrap" />
+                    <Button Margin="0,8,0,0"
+                            Padding="10,2"
+                            HorizontalAlignment="Left"
+                            Click="OnOpenBackupClick"
+                            Content="{s:Ui setup.openBackup}" />
+                </StackPanel>
+                <ScrollViewer Margin="0,12,0,0" VerticalScrollBarVisibility="Auto">
+                    <ItemsControl Focusable="False" ItemsSource="{Binding AppliedItems}" />
+                </ScrollViewer>
+            </DockPanel>
+        </Grid>
+    </DockPanel>
 </Window>

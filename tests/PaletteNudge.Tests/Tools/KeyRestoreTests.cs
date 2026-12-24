@@ -129,6 +129,36 @@ public sealed class KeyRestoreTests : IDisposable
     }
 
     [Fact]
+    public void 앱이_지정한_기준_키가_없으면_되돌릴_것이_없다고_알리고_있으면_확인_화면으로_간다()
+    {
+        const string Nothing = "앱이 아직 CSP에 기준 키를 지정하지 않아 되돌릴 것이 없습니다";
+        FakeToolFile.Execute(ToolFile, "UPDATE Node SET NodeShortCutKey = 0");
+        Assert.Equal(Nothing, FindNothing());
+
+        // 사용자가 처음부터 쓰던 F13은 앱이 지정한 키가 아니다
+        SetKey("둥근 펜", F13);
+        Assert.True(_original.Keep(Settings));
+        SetKey("마커", 5);
+        Assert.Equal(Nothing, FindNothing());
+
+        // 사용자가 자기 F13을 F14로 바꿔도 마찬가지다
+        SetKey("둥근 펜", F14);
+        Assert.Equal(Nothing, FindNothing());
+        SetKey("둥근 펜", F13);
+
+        SetKey("G펜", F14);
+        Assert.Equal("", FindNothing());
+
+        // 처음 상태와 같으면 확인 화면이 그렇게 알린다
+        SetKey("마커", 0);
+        SetKey("G펜", 0);
+        Assert.Equal("", FindNothing());
+
+        string FindNothing() =>
+            new KeyRestoreViewModel(Plan, () => false, plan => Restore(plan), _log).FindNothingToRestore(ToolReader.Read(ToolFile));
+    }
+
+    [Fact]
     public void 앱이_기준_키를_지정하기_전에_보관이_끝나_있고_복원하면_지정_전과_같다()
     {
         SetKey("둥근 펜", 0);

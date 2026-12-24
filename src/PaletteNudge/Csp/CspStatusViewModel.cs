@@ -25,6 +25,17 @@ internal sealed class CspStatusViewModel : INotifyPropertyChanged
     /// <summary>찾기를 마쳤는데 CSP가 없는지. 찾는 중이면 앞선 결과를 쓴다.</summary>
     public bool IsNotFound => _searched && Install is null;
 
+    /// <summary>CSP의 도구를 읽을 수 있게 연결되었는지.</summary>
+    public bool IsConnected => Install is not null && CanReadTools;
+
+    /// <summary>카드 맨 위에 크게 보일 상태.</summary>
+    public string TitleText => (_searched, Install) switch
+    {
+        (false, _) => Ui.Get("csp.detecting"),
+        (_, null) => Ui.Get("csp.notFound"),
+        _ => IsConnected ? Ui.Get("csp.connected") : Ui.Get("csp.folderNeeded"),
+    };
+
     public string PathText => (_searched, Install) switch
     {
         (false, _) => Ui.Get("csp.detecting"),

@@ -6,13 +6,23 @@ namespace PaletteNudge.Setup;
 /// <summary>CSP 연결 영역의 기준 키 상태 표의 한 줄(FR-028, FR-033).</summary>
 /// <param name="Group">도구와 그룹 이름.</param>
 /// <param name="BaseSubTool">기준 서브툴의 그룹 안 위치와 이름. 정할 수 없으면 빈 문자열.</param>
-/// <param name="Key">기준 키. 정할 수 없으면 빈 문자열.</param>
+/// <param name="Key">기준 키. 아직 지정하지 않았으면 "지정 필요", 정할 수 없으면 빈 문자열.</param>
 /// <param name="State">준비됨, 첫 설정 도움에서 지정, 또는 쓸 수 없는 이유.</param>
 internal sealed record BaseKeyStatusRow(string Group, string BaseSubTool, string Key, string State)
 {
+    public bool IsReady => State == Ui.Get("baseKeys.ready");
+
+    /// <summary>첫 설정 도움에서 기준 키를 지정할 수 있는 그룹인지.</summary>
+    public bool NeedsKey => Key == Ui.Get("baseKeys.needed");
+
+    /// <summary>기준 키를 쓸 수 없는 이유. 없으면 빈 문자열.</summary>
+    public string ProblemText => IsReady || NeedsKey ? "" : State;
+
+    public string BaseSubToolText => BaseSubTool == "" ? "" : Ui.Format("baseKeys.startsAt", BaseSubTool);
+
     /// <summary>
     /// 자동 등록 그룹 중 CSP에 있는 그룹을 우선순위대로 보이고, 그 밖에 기준 키를 가진 그룹을 CSP 순서로 덧붙인다.
-    /// 자동 등록 그룹에 아직 기준 키가 없으면 첫 설정 도움이 지정할 키를 보인다.
+    /// 자동 등록 그룹에 아직 기준 키가 없으면 키 대신 "지정 필요"를 보인다(app-ui FR-060).
     /// </summary>
     public static IReadOnlyList<BaseKeyStatusRow> CreateAll(ToolReadResult read, IReadOnlySet<string>? menuKeys)
     {
@@ -36,7 +46,7 @@ internal sealed record BaseKeyStatusRow(string Group, string BaseSubTool, string
     /// <param name="item">이 그룹의 계획. 계획을 세우지 못했으면 null.</param>
     private static BaseKeyStatusRow CreateAuto(string title, BaseResult found, BaseKeyPlanItem? item) => (found.Base, item) switch
     {
-        (null, { Base: { } planned }) => new BaseKeyStatusRow(title, Place(planned), planned.Key.Name, Ui.Get("baseKeys.planned")),
+        (null, { Base: { } planned }) => new BaseKeyStatusRow(title, Place(planned), Ui.Get("baseKeys.needed"), Ui.Get("baseKeys.planned")),
         (null, { Problem: { Length: > 0 } problem }) => new BaseKeyStatusRow(title, "", "", problem),
         _ => Create(title, found),
     };

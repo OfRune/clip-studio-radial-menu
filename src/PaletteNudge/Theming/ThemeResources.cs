@@ -15,6 +15,10 @@ internal sealed class ThemeResources : ResourceDictionary
     /// <summary>밝은 회색 카드 위에서도 읽히도록 기본 모양의 빨강보다 밝게 한다.</summary>
     private static readonly Color Critical = Color.FromRgb(0xFF, 0xB3, 0xBA);
 
+    /// <summary>준비됨과 주의의 색. 기본 모양의 초록과 노랑은 어두운 화면에서 눈부셔 부드럽게 한다.</summary>
+    private static readonly Color Success = Color.FromRgb(0x8F, 0xE0, 0xB0);
+    private static readonly Color Caution = Color.FromRgb(0xFF, 0xC2, 0x7A);
+
     private static readonly string[] WindowKeys =
         ["ApplicationBackgroundBrush", "WindowBackground", "SolidBackgroundFillColorBaseBrush", "TextControlBackgroundFocused"];
 
@@ -79,6 +83,8 @@ internal sealed class ThemeResources : ResourceDictionary
         Put(Text, OnAccentKeys);
         Put(MutedText, "Theme.MutedText");
         Put(Critical, "SystemFillColorCriticalBrush");
+        Put(Success, "SystemFillColorSuccessBrush");
+        Put(Caution, "SystemFillColorCautionBrush");
     }
 
     public Theme Theme { get; }

@@ -22,10 +22,12 @@ public class BaseKeyStatusRowTests
         Assert.Equal(
             [
                 new BaseKeyStatusRow($"도구 › {Auto[0]}", $"1번째 {Auto[0]}-0", "F13", "준비됨"),
-                new BaseKeyStatusRow($"도구 › {Auto[1]}", $"1번째 {Auto[1]}-0", "F15", "첫 설정 도움에서 지정"),
+                new BaseKeyStatusRow($"도구 › {Auto[1]}", $"1번째 {Auto[1]}-0", "지정 필요", "첫 설정 도움에서 지정"),
                 new BaseKeyStatusRow("도구 › 다른 그룹", "2번째 다른 그룹-1", "F14", "준비됨"),
             ],
             rows);
+        Assert.Equal([(true, false, ""), (false, true, ""), (true, false, "")], rows.Select(row => (row.IsReady, row.NeedsKey, row.ProblemText)));
+        Assert.Equal($"기준 서브툴: 1번째 {Auto[0]}-0", rows[0].BaseSubToolText);
     }
 
     [Fact]
@@ -38,7 +40,7 @@ public class BaseKeyStatusRowTests
         var rows = BaseKeyStatusRow.CreateAll(FakeRead.Of(groups), menuKeys);
 
         Assert.Equal(["기준 키 F13: 다른 서브툴과 겹침", "쓰이지 않는 기준 키(F13~F24, F9~F12)가 없음", "기준 키 F13: 다른 서브툴과 겹침"], rows.Select(row => row.State));
-        Assert.All(rows, row => Assert.Equal(("", ""), (row.BaseSubTool, row.Key)));
+        Assert.All(rows, row => Assert.Equal(("", "", false, false, row.State), (row.BaseSubToolText, row.Key, row.IsReady, row.NeedsKey, row.ProblemText)));
     }
 
     [Fact]

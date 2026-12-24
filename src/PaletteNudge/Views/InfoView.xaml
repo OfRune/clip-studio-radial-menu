@@ -33,6 +33,10 @@
                     Click="OnRestoreKeysClick"
                     Content="{s:Ui restore.title}"
                     ToolTipService.ShowOnDisabled="True" />
+            <TextBlock x:Name="RestoreStatusText"
+                       Margin="0,4,0,0"
+                       AutomationProperties.LiveSetting="Polite"
+                       TextWrapping="Wrap" />
         </StackPanel>
         <StackPanel Margin="0,12,0,0">
             <TextBlock Text="{s:Ui info.resetSettingsIntro}" TextWrapping="Wrap" />
