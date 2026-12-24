@@ -50,6 +50,7 @@ csp.exeMissing,파일이 없어서 지정하지 않았습니다
 csp.folderListName,사용할 설정 폴더
 csp.folderMissing,폴더가 없어서 지정하지 않았습니다
 csp.folderNotFound,"CSP 설정 폴더를 찾지 못했습니다. ""직접 지정""을 눌러 골라 주세요"
+csp.folderNotMade,CSP 설정 폴더가 아직 없습니다. CSP를 한 번 실행했다가 종료해 주세요. 폴더가 생기면 자동으로 이어서 찾습니다
 csp.installPath,설치 위치
 csp.manualExeGone,직접 지정한 파일이 없어져 자동으로 찾았습니다
 csp.manualFolderGone,직접 지정한 폴더를 쓸 수 없어 자동으로 찾았습니다

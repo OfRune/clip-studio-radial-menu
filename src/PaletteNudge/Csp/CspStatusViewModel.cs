@@ -91,10 +91,16 @@ internal sealed class CspStatusViewModel : INotifyPropertyChanged
     /// <summary>도구 파일을 읽는 기능을 쓸 수 있는지. 버전이 아니라 파일 구조로 판단한다.</summary>
     public bool CanReadTools => SelectedFolder is { ToolFile: ToolFileState.Supported };
 
+    /// <summary>
+    /// CSP는 찾았는데 도구 파일을 읽을 수 없어 설정 폴더가 생기기를 기다려야 하는지.
+    /// 새로 설치한 CSP는 한 번 실행해야 설정 폴더를 만든다.
+    /// </summary>
+    public bool IsWaitingForFolder => CanDetect && Install is not null && !CanReadTools;
+
     public string FolderText => (_searched, SelectedFolder) switch
     {
         (false, _) => "-",
-        (_, null) => Ui.Get("csp.folderNotFound"),
+        (_, null) => Install is null ? Ui.Get("csp.folderNotFound") : Ui.Get("csp.folderNotMade"),
         (_, { } folder) => folder.FolderPath,
     };
 

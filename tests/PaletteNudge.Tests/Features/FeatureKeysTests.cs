@@ -166,6 +166,31 @@ public sealed class FeatureKeysTests : IDisposable
         Assert.Equal(["F2"], MenuShortcutReader.CommandsOf(shortcuts).Keys);
     }
 
+    [Fact]
+    public void 단축키_표가_없으면_CSP의_기본_단축키를_쓰고_표가_비었으면_읽지_못한_것으로_본다()
+    {
+        var folder = Directory.CreateTempSubdirectory("paletteNudge-test-").FullName;
+        try
+        {
+            var clean = Path.Combine(folder, "clean.khc");
+            FakeToolFile.CreateCleanMenu(clean);
+            var shortcuts = MenuShortcutReader.ReadAll(clean);
+
+            Assert.Equal("Ctrl+S", Keys([.. shortcuts]).Resolve(Shortcut("filesave")).Keys?.Text);
+            Assert.Contains("F1", MenuShortcutReader.Read(clean));
+            // 앱의 기준 키(F9~F24)는 CSP의 기본 단축키에 없다
+            Assert.DoesNotContain(shortcuts, shortcut => KeyValueTable.BaseKeys.Any(key => key.Name == shortcut.KeyName));
+
+            var empty = Path.Combine(folder, "empty.khc");
+            FakeToolFile.CreateMenu(empty);
+            Assert.Throws<InvalidDataException>(() => MenuShortcutReader.ReadAll(empty));
+        }
+        finally
+        {
+            Directory.Delete(folder, recursive: true);
+        }
+    }
+
     private static readonly FeatureDb MacroDb = FeatureDb.FromText(
         "id,kind,stage,name,description,command,defaultKeys,steps\n"
         + "F1,shortcut,선택,모두 선택,,selectall,,\n"

@@ -183,7 +183,7 @@ public sealed class ToolCatalogTests : IDisposable
     }
 
     [Theory]
-    [InlineData("DROP TABLE shortcutmenu")]
+    [InlineData("ALTER TABLE shortcutmenu DROP COLUMN shortcut")]
     [InlineData("DELETE FROM shortcutmenu")]
     public async Task 메뉴_단축키를_알_수_없으면_목록은_보이고_확인하지_못했다고_알린다(string sql)
     {

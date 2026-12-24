@@ -21,7 +21,9 @@ internal static class MenuShortcutReader
     /// <exception cref="InvalidDataException">적힌 명령이 하나도 없어 어떤 키를 쓰는지 알 수 없다.</exception>
     public static IReadOnlyDictionary<string, string> ReadCommands(string path) => CommandsOf(ReadAll(path));
 
-    /// <summary>단축키가 지정된 모든 행. 수정키가 붙은 단축키도 들어 있다.</summary>
+    /// <summary>
+    /// 단축키가 지정된 모든 행. 수정키가 붙은 단축키도 들어 있다. 사용자가 단축키 설정을 확인한 적이 없어 표가 없으면 CSP의 기본 단축키다.
+    /// </summary>
     /// <exception cref="InvalidDataException">적힌 명령이 하나도 없어 어떤 키를 쓰는지 알 수 없다.</exception>
     public static IReadOnlyList<MenuShortcut> ReadAll(string path) => ToolDatabase.Read(path, Read);
 
@@ -37,8 +39,15 @@ internal static class MenuShortcutReader
         return keys;
     }
 
-    private static List<MenuShortcut> Read(SqliteConnection connection)
+    private static IReadOnlyList<MenuShortcut> Read(SqliteConnection connection)
     {
+        using var find = connection.CreateCommand();
+        find.CommandText = "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = 'shortcutmenu'";
+        if (find.ExecuteScalar() is 0L)
+        {
+            return DefaultMenuShortcuts.All;
+        }
+
         using var command = connection.CreateCommand();
         command.CommandText = "SELECT IFNULL(shortcut, ''), IFNULL(modifier, 0), IFNULL(menucommand, '') FROM shortcutmenu";
         using var reader = command.ExecuteReader();
