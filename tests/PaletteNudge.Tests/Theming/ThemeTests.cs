@@ -72,14 +72,17 @@ public sealed class ThemeTests
     }
 
     [Theory]
-    [InlineData("gray", "#FF3F4042")]
-    [InlineData("darkGray", "#FF313131")]
-    public void 원의_가운데는_창_바탕과_같은_색이다(string id, string expected)
+    [InlineData("ApplicationBackgroundBrush", "#FF3F4042", "#FF313131")]
+    [InlineData("Theme.Center", "#FF3F4042", "#FF313131")]
+    [InlineData("Theme.Card", "#FF4B4C4F", "#FF3F4042")]
+    [InlineData("Theme.Control", "#FF5C5D5F", "#FF4F4F52")]
+    [InlineData("Theme.EmptyPiece", "#FF47484A", "#FF38393B")]
+    [InlineData("Theme.Accent", "#FF4A76BC", "#FF4C658D")]
+    [InlineData("Theme.AccentLight", "#FFA9C8FA", "#FFA6B8D3")]
+    public void 화면이_읽는_색은_설계의_색_표와_같다(string key, string gray, string darkGray)
     {
-        var resources = new ThemeResources(Theme.Find(id));
-
-        Assert.Equal(expected, ColorOf(resources, "Theme.Center").ToString());
-        Assert.Equal(expected, ColorOf(resources, "ApplicationBackgroundBrush").ToString());
+        Assert.Equal(gray, ColorOf(new ThemeResources(Theme.Gray), key).ToString());
+        Assert.Equal(darkGray, ColorOf(new ThemeResources(Theme.DarkGray), key).ToString());
     }
 
     private static Color ColorOf(ResourceDictionary resources, string key) => ((SolidColorBrush)resources[key]).Color;
