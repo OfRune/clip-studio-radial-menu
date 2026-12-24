@@ -35,7 +35,7 @@ dotnet test
 ### 병합 조건
 
 1. `CI 결과`가 통과합니다(`.github/workflows/ci.yml`).
-2. Codex 리뷰가 "판정: 통과"입니다. 개발 PC에서 아래 명령으로 돌리고, 결과를 PR 댓글로 남깁니다. 기준은 개발 PC에만 두는 `AGENTS.md`입니다.
+2. Codex 리뷰가 "판정: 통과"입니다. 개발 PC에서 아래 명령으로 돌리고, 결과를 PR 댓글로 남깁니다. 기준은 개발 PC에만 두는 `AGENTS.md`의 "Code Review Rules"입니다. 저장소를 새로 받은 PC에는 이 파일이 없으므로, 저장소 관리자가 쓰던 `AGENTS.md`를 저장소 루트에 복사한 뒤 돌립니다.
 
    ```bash
    git fetch origin
