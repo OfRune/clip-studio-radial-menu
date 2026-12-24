@@ -903,8 +903,13 @@ public sealed class QuickSlotServiceTests : IDisposable
         Assert.All(_slots.Slots, slot => Assert.False(slot.IsKeyTaken));
     }
 
+    /// <summary>
+    /// 퀵슬롯 키를 누른다. xUnit은 기다린 뒤의 일을 다른 스레드로 넘기지만, 앱에서는 모두 화면 스레드에서 차례로 돈다.
+    /// 여기서도 <see cref="Tick"/> 안에서 바로 이어지게 해, PC가 바쁠 때 순서가 달라지지 않게 한다.
+    /// </summary>
     private Task Press()
     {
+        SynchronizationContext.SetSynchronizationContext(null);
         _down.Add(F6);
         return _service.ReceiveAsync(QuickSlotService.HotkeyId);
     }
