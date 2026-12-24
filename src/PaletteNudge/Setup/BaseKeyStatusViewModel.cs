@@ -20,14 +20,18 @@ internal sealed class BaseKeyStatusViewModel : INotifyPropertyChanged
 
     public IReadOnlyList<BaseKeyStatusRow> Rows { get; private set; } = [];
 
-    public string EmptyText => Rows.Count == 0 ? Ui.Get("baseKeys.empty") : "";
+    /// <summary>기준 키가 있거나 필요한 그룹의 줄. 화면색 추출 단축키는 그룹이 아니라서 세지 않는다.</summary>
+    private IReadOnlyList<BaseKeyStatusRow> _groups = [];
+
+    public string EmptyText => _groups.Count == 0 ? Ui.Get("baseKeys.empty") : "";
 
     /// <summary>준비된 그룹의 수. 보일 그룹이 없으면 빈 문자열.</summary>
-    public string SummaryText => Rows.Count == 0 ? "" : Ui.Format("baseKeys.summary", Rows.Count, Rows.Count(row => row.IsReady));
+    public string SummaryText => _groups.Count == 0 ? "" : Ui.Format("baseKeys.summary", _groups.Count, _groups.Count(row => row.IsReady));
 
     private void Update()
     {
-        Rows = BaseKeyStatusRow.CreateAll(_catalog.Result, _catalog.MenuKeys);
+        _groups = BaseKeyStatusRow.CreateAll(_catalog.Result, _catalog.MenuKeys);
+        Rows = _catalog.ColorKey is { } colorKey ? [.. _groups, BaseKeyStatusRow.Create(colorKey)] : _groups;
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(string.Empty));
     }
 }

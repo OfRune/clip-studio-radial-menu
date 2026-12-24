@@ -15,19 +15,30 @@ internal sealed record KeyRestoreItem(string Uuid, string Name, int CurrentKey, 
 /// <param name="Problem">계획을 세울 수 없는 이유. 세웠으면 빈 문자열.</param>
 internal sealed record KeyRestorePlan(IReadOnlyList<KeyRestoreItem> Items, string Problem = "")
 {
-    public bool IsSameAs(KeyRestorePlan other) => Problem == other.Problem && Items.SequenceEqual(other.Items);
+    /// <summary>앱이 지정해서 없앨 화면색 추출 단축키. 없으면 null.</summary>
+    public MenuShortcut? ColorKey { get; init; }
+
+    public bool HasChanges => Problem == "" && (Items.Count > 0 || ColorKey is not null);
+
+    public bool IsSameAs(KeyRestorePlan other) =>
+        Problem == other.Problem && ColorKey == other.ColorKey && Items.SequenceEqual(other.Items);
 
     /// <summary>
     /// 보관한 파일과 지금 파일에 모두 있는 도구, 그룹, 서브툴의 단축키를 견준다.
-    /// 보관한 뒤에 새로 생겼거나 지운 항목은 넣지 않는다.
+    /// 보관한 뒤에 새로 생겼거나 지운 항목은 넣지 않는다. 메뉴 단축키는 앱이 지정한 화면색 추출 단축키만 넣는다.
     /// </summary>
-    /// <param name="originalFile">보관한 도구 파일. 보관하지 않았으면 null.</param>
-    public static KeyRestorePlan Create(string? originalFile, string currentFile)
+    /// <param name="settingsFolder">CSP 설정 폴더.</param>
+    public static KeyRestorePlan Create(OriginalKeys kept, string settingsFolder)
     {
-        if (originalFile is null)
+        if (kept.FindToolFile(settingsFolder) is not { } originalFile)
         {
             return new KeyRestorePlan([], Ui.Get("restore.noOriginal"));
         }
+
+        var currentFile = CspSettingsFolder.ToolFilePathIn(settingsFolder);
+        var colorKey = kept.FindMenuFile(settingsFolder) is { } originalMenu
+            ? ColorPickKey.FindAssignedByApp(originalMenu, CspSettingsFolder.MenuShortcutPathIn(settingsFolder))
+            : null;
 
         try
         {
@@ -37,7 +48,10 @@ internal sealed record KeyRestorePlan(IReadOnlyList<KeyRestoreItem> Items, strin
                 .. ToolDatabase.Read(currentFile, ReadKeys)
                     .Where(node => original.TryGetValue(node.Key, out var before) && (before.Key ?? 0) != (node.Value.Key ?? 0))
                     .Select(node => new KeyRestoreItem(node.Key, node.Value.Name, node.Value.Key ?? 0, original[node.Key].Key)),
-            ]);
+            ])
+            {
+                ColorKey = colorKey,
+            };
         }
         catch (Exception e) when (ToolDatabase.IsFailure(e) || e is InvalidDataException)
         {

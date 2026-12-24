@@ -40,6 +40,9 @@ internal sealed class ToolCatalog(ILog log, Func<string, bool>? keepOriginal = n
     /// <summary>메뉴 명령과 자동 동작에 지정된 모든 단축키. 기능 DB의 단축키를 찾는 데 쓴다. 읽지 못했으면 null.</summary>
     public IReadOnlyList<MenuShortcut>? MenuShortcuts { get; private set; }
 
+    /// <summary>화면색 추출 단축키의 상태. 도구 정보를 아직 읽지 못했으면 null.</summary>
+    public ColorPickKey? ColorKey { get; private set; }
+
     /// <summary>마지막으로 읽는 데 성공한 시각.</summary>
     public DateTime? LastReadAt { get; private set; }
 
@@ -64,6 +67,7 @@ internal sealed class ToolCatalog(ILog log, Func<string, bool>? keepOriginal = n
         MenuKeys = null;
         MenuCommands = null;
         MenuShortcuts = null;
+        ColorKey = null;
         LastReadAt = null;
         await ReloadAsync();
     }
@@ -122,6 +126,8 @@ internal sealed class ToolCatalog(ILog log, Func<string, bool>? keepOriginal = n
             menuError = e;
         }
 
+        var colorKey = await Task.Run(() => ColorPickKey.Read(CspSettingsFolder.MenuShortcutPathIn(folder)));
+
         // 읽는 동안 다른 폴더로 바뀌었거나 다시 읽기를 눌렀으면 나중 요청의 결과만 쓴다
         if (request != _lastRequest)
         {
@@ -145,6 +151,7 @@ internal sealed class ToolCatalog(ILog log, Func<string, bool>? keepOriginal = n
             MenuKeys = menuCommands?.Keys.ToHashSet(StringComparer.OrdinalIgnoreCase);
             MenuCommands = menuCommands;
             MenuShortcuts = menuShortcuts;
+            ColorKey = colorKey;
             LastReadAt = DateTime.Now;
         }
 

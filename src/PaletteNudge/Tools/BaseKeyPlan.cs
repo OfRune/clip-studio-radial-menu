@@ -5,9 +5,15 @@ namespace PaletteNudge.Tools;
 /// <param name="Problem">계획을 세울 수 없는 이유. 세웠으면 빈 문자열.</param>
 internal sealed record BaseKeyPlan(IReadOnlyList<BaseKeyPlanItem> Items, string Problem)
 {
+    /// <summary>함께 지정할 화면색 추출 단축키. 기준 키만 지정하는 계획이면 null.</summary>
+    public ColorPickKey? ColorKey { get; init; }
+
+    public bool HasChanges => Problem == "" && (Items.Any(item => item.IsChange) || ColorKey is { IsChange: true });
+
     /// <summary>사용자가 확인한 계획과 내용이 같은지. 목표까지의 키 순서가 달라지는 서브툴의 순서도 비교한다.</summary>
     public bool IsSameAs(BaseKeyPlan other) =>
         Problem == other.Problem
+        && ColorKey == other.ColorKey
         && Items.Count == other.Items.Count
         && Items.Zip(other.Items).All(pair => pair.First.IsSameAs(pair.Second));
 }

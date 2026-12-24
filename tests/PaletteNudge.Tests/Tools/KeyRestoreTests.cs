@@ -300,7 +300,7 @@ public sealed class KeyRestoreTests : IDisposable
     private int KeyOf(string name, string? file = null) =>
         ToolReader.Read(file ?? ToolFile).KeyUsers.FirstOrDefault(user => user.Name == name)?.Key ?? 0;
 
-    private KeyRestorePlan Plan() => KeyRestorePlan.Create(_original.FindToolFile(Settings), ToolFile);
+    private KeyRestorePlan Plan() => KeyRestorePlan.Create(_original, Settings);
 
     private ToolWriter Writer(bool isCspRunning = false) => new(Backups, () => isCspRunning, _log);
 

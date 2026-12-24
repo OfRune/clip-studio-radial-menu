@@ -26,6 +26,14 @@ internal sealed class OriginalKeys(string backupRoot, ILog log)
         return File.Exists(path) ? path : null;
     }
 
+    /// <summary>보관한 메뉴 단축키 파일의 경로. 보관하지 않았으면 null.</summary>
+    /// <param name="settingsFolder">CSP 설정 폴더.</param>
+    public string? FindMenuFile(string settingsFolder)
+    {
+        var path = Path.Combine(FolderOf(settingsFolder), Path.GetFileName(CspSettingsFolder.MenuShortcutPathIn(settingsFolder)));
+        return File.Exists(path) ? path : null;
+    }
+
     /// <summary>아직 보관하지 않았으면 지금 파일을 보관한다. 앱이 이미 고친 적이 있으면 도구 파일은 가장 오래된 백업을 쓴다.</summary>
     /// <returns>보관되어 있으면 true. 읽을 수 없는 파일은 보관하지 않고 false이며, 다음에 다시 부르면 된다.</returns>
     public bool Keep(string settingsFolder)
