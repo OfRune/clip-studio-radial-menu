@@ -67,11 +67,14 @@ internal sealed class SlotRow(int number, int? virtualKey, SlotLink? link, Func<
     /// <summary>도구나 그룹으로 바꾸는 연결이면 어떤 서브툴이 선택되는지(tool-group FR-052).</summary>
     public string SwitchText => Link?.Switch?.Notice ?? "";
 
-    /// <summary>칸 목록에 붙일 표시. 문구는 세부 영역에 보인다.</summary>
+    /// <summary>칸 목록에 붙일 표시. 쓸 수 없으면 !, 알아 둘 내용이 있으면 i이고 문구는 세부 영역에도 보인다.</summary>
     public string MarkText =>
         ProblemText != "" || LinkProblemText != "" ? "!"
         : NoticeText != "" || LinkNoticeText != "" ? "i"
         : "";
+
+    /// <summary>표시가 붙은 이유. 표시에 마우스를 올리면 보인다. 표시가 없으면 빈 문자열.</summary>
+    public string MarkTip => string.Join("\n", new[] { ProblemText, LinkProblemText, NoticeText, LinkNoticeText }.Where(text => text != ""));
 
     /// <summary>화면 읽기 프로그램이 읽을 칸의 이름과 상태.</summary>
     public string FullText => string.Join(", ", new[] { Title, ListName, KeyName, ProblemText, LinkProblemText }.Where(text => text != ""));
