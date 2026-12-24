@@ -116,6 +116,7 @@ public partial class MainWindow : Window
         InfoArea.ExportPresetsRequested += (_, _) => ExportPresets();
         InfoArea.RestoreKeysRequested += (_, _) => OpenRestore();
         InfoArea.ImportPresetsRequested += (_, _) => ImportPresets();
+        InfoArea.ResetSettingsRequested += (_, _) => ResetSettings();
         _assign = new SlotAssignViewModel(_slots, new ItemListViewModel(_slots, toolList, _featureList), _presets);
         SlotArea.DataContext = _assign;
         SlotArea.GoToCspRequested += (_, _) => Pages.SelectedItem = CspPage;
@@ -216,6 +217,9 @@ public partial class MainWindow : Window
         };
         Loaded += (_, _) => StartWatching();
     }
+
+    /// <summary>설정을 초기화해 앱을 다시 시작해야 한다(FR-055).</summary>
+    internal event EventHandler? RestartRequested;
 
     /// <summary>슬롯 키를 Windows에 등록하는 곳. 이 창의 핸들로 등록한다.</summary>
     internal HotkeyService Hotkeys => _hotkeys;
@@ -517,6 +521,25 @@ public partial class MainWindow : Window
         {
             InfoArea.LogStatusText.Text = logFiles.Clear() ? Ui.Get("info.clearLogsDone") : Ui.Get("info.clearLogsFailed");
         }
+    }
+
+    /// <summary>확인을 받은 뒤 앱 설정을 처음 상태로 되돌리고 다시 시작한다. 되돌리지 못하면 다시 시작하지 않는다(FR-055).</summary>
+    private void ResetSettings()
+    {
+        InfoArea.ResetStatusText.Text = "";
+        if (!_notices.Confirm(this, Ui.Format("info.resetSettingsConfirm", _settings.Folder)))
+        {
+            return;
+        }
+
+        if (!_settings.TryReset())
+        {
+            InfoArea.ResetStatusText.Text = Ui.Get("info.resetSettingsFailed");
+            _log.Write("error", new { call = "SettingsStore.TryReset" });
+            return;
+        }
+
+        RestartRequested?.Invoke(this, EventArgs.Empty);
     }
 
     /// <summary>첫 실행에서 CSP를 찾고 도구를 읽으면 첫 설정 도움 화면을 한 번만 연다(FR-031).</summary>
