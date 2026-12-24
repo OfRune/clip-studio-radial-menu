@@ -85,10 +85,10 @@ internal static class QuickSlotLayout
         return new Point(center.X - LabelWidth / 2, center.Y - LabelHeight / 2);
     }
 
-    /// <summary>조각의 바깥쪽 구석에 두는 안내 표시의 왼쪽 위. 이름과 겹치지 않게 시계 방향 쪽으로 치우친다.</summary>
+    /// <summary>조각의 바깥쪽 구석에 두는 안내 표시의 왼쪽 위. 글자 칸과 겹치지 않게 시계 방향 쪽으로 치우친다.</summary>
     public static Point MarkPositionOf(int number)
     {
-        var center = PointAt((number - 1) * PieceDegrees + 16, OuterRadius - 15);
+        var center = PointAt((number - 1) * PieceDegrees + 18.5, OuterRadius - 15);
         return new Point(center.X - MarkSize / 2, center.Y - MarkSize / 2);
     }
 
