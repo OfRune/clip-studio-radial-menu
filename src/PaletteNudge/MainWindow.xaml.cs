@@ -168,6 +168,25 @@ public partial class MainWindow : Window
         quickSlot.EmptyClicked += ShowSlot;
         quickSlot.Sent += async number => await _overlay.FlashAsync(number);
         Closed += (_, _) => quickSlotWindow.Close();
+        var quickSlotSize = new QuickSlotSizeViewModel(settings.Current.QuickSlotScale);
+        OverlayArea.SizeArea.DataContext = quickSlotSize;
+        quickSlotSize.Changed += percent =>
+        {
+            SaveSettings(_settings.Current with { QuickSlotScale = percent });
+            UseQuickSlotSize(percent);
+        };
+        UseQuickSlotSize(quickSlotSize.Percent);
+        OverlayArea.Preview.UseOverlay(_overlay);
+        _slots.Changed += (_, _) => ShowPreview();
+        _presets.Changed += (_, _) => ShowPreview();
+        ShowPreview();
+
+        void UseQuickSlotSize(int percent)
+        {
+            quickSlotWindow.Percent = percent;
+            OverlayArea.Preview.ShowSize(percent);
+        }
+
         SettingsNotice.Text = settings.LoadNotice;
         if (settings.LoadNotice != "")
         {
@@ -381,6 +400,9 @@ public partial class MainWindow : Window
             ThemeResources.Apply(app.Resources, theme);
         }
     }
+
+    private void ShowPreview() =>
+        OverlayArea.Preview.ShowSlots([.. _slots.Slots.Select(QuickSlotTarget.Of)], new QuickSlotSets(_presets.Names, _presets.ActiveName));
 
     /// <summary>오버레이는 켜져 있고 CSP가 활성 창일 때만 보인다(mapping-overlay FR-009).</summary>
     private void UpdateOverlay()

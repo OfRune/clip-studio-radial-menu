@@ -1,6 +1,7 @@
 using System.Windows;
 using System.Windows.Input;
 using System.Windows.Interop;
+using System.Windows.Media;
 using System.Windows.Threading;
 using PaletteNudge.QuickSlot;
 
@@ -20,6 +21,9 @@ public partial class QuickSlotWindow : Window, IQuickSlotView
 
     /// <summary>아직 세트를 넘기지 않은 휠의 양. 한 눈금보다 잘게 보내는 마우스가 있다.</summary>
     private int _wheel;
+
+    /// <summary>지금 창에 적용한 배율.</summary>
+    private double _scale = 1;
 
     public QuickSlotWindow()
     {
@@ -65,6 +69,9 @@ public partial class QuickSlotWindow : Window, IQuickSlotView
 
     /// <inheritdoc />
     public event Action<(int X, int Y)>? ColorPicked;
+
+    /// <summary>고른 크기(%). 다음에 원을 열 때부터 쓴다(ui-ux FR-057).</summary>
+    internal int Percent { get; set; } = QuickSlotScale.Default;
 
     private nint Handle => new WindowInteropHelper(this).EnsureHandle();
 
@@ -194,7 +201,22 @@ public partial class QuickSlotWindow : Window, IQuickSlotView
         // 먼저 그 모니터 안으로 옮겨야 창 크기가 그 모니터의 화면 배율로 바뀐다
         NativeMethods.MoveWindow(Handle, monitor.Left, monitor.Top);
         var (_, _, width, height) = NativeMethods.GetWindowBounds(Handle);
+        Resize(QuickSlotScale.Fit(Percent / 100.0, monitor, width / _scale, height / _scale));
+        (_, _, width, height) = NativeMethods.GetWindowBounds(Handle);
         var (x, y) = QuickSlotLayout.Place(monitor, cursor, width, height);
         NativeMethods.MoveWindow(Handle, x, y);
+    }
+
+    /// <summary>원과 세트 줄을 같은 비율로 키우거나 줄인다. 누르는 영역은 창의 폭으로 계산하므로 함께 바뀐다.</summary>
+    private void Resize(double scale)
+    {
+        if (scale == _scale)
+        {
+            return;
+        }
+
+        _scale = scale;
+        Root.LayoutTransform = new ScaleTransform(scale, scale);
+        (Width, Height) = (QuickSlotLayout.Size * scale, QuickSlotLayout.Height * scale);
     }
 }

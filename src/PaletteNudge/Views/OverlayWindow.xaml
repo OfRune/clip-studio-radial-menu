@@ -12,6 +12,9 @@
         SizeToContent="WidthAndHeight"
         Topmost="True"
         WindowStyle="None">
+    <Window.Resources>
+        <ResourceDictionary Source="ScreenParts.xaml" />
+    </Window.Resources>
     <!-- 아이콘이 없는 투명한 곳(배경이 없는 곳)의 클릭은 아래 CSP로 통과한다 -->
     <StackPanel x:Name="Root" MouseEnter="OnMouseEnter" MouseLeave="OnMouseLeave">
         <StackPanel.ContextMenu>
@@ -37,54 +40,15 @@
                        Text="{s:Ui overlay.title}" />
         </Border>
         <!-- 아이콘 사이 틈에는 배경을 두지 않아 그곳의 클릭도 CSP로 통과한다 -->
-        <ItemsControl x:Name="IconList" Focusable="False" ItemsSource="{Binding Icons}">
+        <ItemsControl x:Name="IconList"
+                      Focusable="False"
+                      ItemTemplate="{StaticResource OverlayIcon}"
+                      ItemsSource="{Binding Icons}">
             <ItemsControl.ItemsPanel>
                 <ItemsPanelTemplate>
                     <StackPanel Orientation="Horizontal" />
                 </ItemsPanelTemplate>
             </ItemsControl.ItemsPanel>
-            <ItemsControl.ItemTemplate>
-                <DataTemplate>
-                    <Border Width="{Binding DataContext.IconSize, RelativeSource={RelativeSource AncestorType=Window}}"
-                            Height="{Binding DataContext.IconSize, RelativeSource={RelativeSource AncestorType=Window}}"
-                            Margin="2"
-                            AutomationProperties.HelpText="{Binding ToolTipText}"
-                            BorderThickness="2"
-                            CornerRadius="4"
-                            ToolTip="{Binding ToolTipText}"
-                            ToolTipService.InitialShowDelay="200">
-                        <Border.Style>
-                            <Style TargetType="Border">
-                                <Setter Property="Background" Value="{DynamicResource Theme.Control}" />
-                                <Setter Property="BorderBrush" Value="{DynamicResource Theme.Center}" />
-                                <Style.Triggers>
-                                    <DataTrigger Binding="{Binding IsReady}" Value="False">
-                                        <Setter Property="Background" Value="{DynamicResource Theme.EmptyPiece}" />
-                                    </DataTrigger>
-                                    <DataTrigger Binding="{Binding IsFlashing}" Value="True">
-                                        <Setter Property="BorderBrush" Value="{DynamicResource Theme.AccentLight}" />
-                                    </DataTrigger>
-                                </Style.Triggers>
-                            </Style>
-                        </Border.Style>
-                        <TextBlock HorizontalAlignment="Center"
-                                   VerticalAlignment="Center"
-                                   FontSize="16"
-                                   Text="{Binding Number}">
-                            <TextBlock.Style>
-                                <Style TargetType="TextBlock">
-                                    <Setter Property="Foreground" Value="{DynamicResource Theme.Text}" />
-                                    <Style.Triggers>
-                                        <DataTrigger Binding="{Binding IsReady}" Value="False">
-                                            <Setter Property="Foreground" Value="{DynamicResource Theme.MutedText}" />
-                                        </DataTrigger>
-                                    </Style.Triggers>
-                                </Style>
-                            </TextBlock.Style>
-                        </TextBlock>
-                    </Border>
-                </DataTemplate>
-            </ItemsControl.ItemTemplate>
         </ItemsControl>
     </StackPanel>
 </Window>

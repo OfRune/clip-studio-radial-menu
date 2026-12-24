@@ -519,6 +519,43 @@ public class QuickSlotWindowTests
         }
     }
 
+    [Theory]
+    [InlineData(80)]
+    [InlineData(150)]
+    public void 크기를_바꾸면_원과_누르는_영역이_같은_비율로_바뀐다(int percent)
+    {
+        RunOnStaThread(() =>
+        {
+            var window = CreateWindow();
+            IQuickSlotView view = window;
+            var monitor = NativeMethods.GetMonitors().First(area => area.IsPrimary);
+            var cursor = ((monitor.Left + monitor.Right) / 2, (monitor.Top + monitor.Bottom) / 2);
+            var normal = view.Open(Targets(), Sets(3), cursor);
+            view.Hide();
+
+            window.Percent = percent;
+            var circle = view.Open(Targets(), Sets(3), cursor);
+
+            // 작은 모니터에서는 들어가는 만큼만 커진다
+            var (_, _, width, height) = NativeMethods.GetWindowBounds(new WindowInteropHelper(window).Handle);
+            Assert.InRange(width, 1, monitor.Right - monitor.Left);
+            Assert.InRange(height, 1, monitor.Bottom - monitor.Top + 1);
+            var scale = circle.OuterRadius / normal.OuterRadius;
+            Assert.True(percent < 100 ? Math.Abs(scale - 0.8) < 0.01 : scale is > 1 and < 1.51);
+            Assert.Equal(scale, circle.InnerRadius / normal.InnerRadius, 6);
+
+            // 화면 배율과 관계없이 그린 자리와 누르는 자리가 맞는다
+            Assert.NotNull(window.InputHitTest(new Point(window.Width / 2, 20 * scale)));
+            Assert.NotNull(window.InputHitTest(new Point(window.Width / 2, (QuickSlotLayout.SetRowTop + 5) * scale)));
+            Assert.Null(window.InputHitTest(new Point(8 * scale, 8 * scale)));
+
+            window.Percent = 100;
+            view.Hide();
+            Assert.Equal(normal.OuterRadius, view.Open(Targets(), Sets(3), cursor).OuterRadius);
+            window.Close();
+        });
+    }
+
     /// <summary>색은 앱의 리소스에 있으므로, 앱이 없는 시험에서는 창에 직접 넣는다. 색이 없는 조각은 입력을 받지 않는다.</summary>
     private static QuickSlotWindow CreateWindow()
     {

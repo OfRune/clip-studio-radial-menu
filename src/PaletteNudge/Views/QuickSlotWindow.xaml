@@ -16,90 +16,50 @@
         Topmost="True"
         WindowStyle="None">
     <Window.Resources>
-        <BooleanToVisibilityConverter x:Key="VisibleWhenTrue" />
-        <!-- 포커스를 받으면 이 창이 활성 창이 될 수 있어 받지 않는다 -->
-        <Style x:Key="SetButton" TargetType="Button">
-            <Setter Property="Focusable" Value="False" />
-            <Setter Property="Foreground" Value="{DynamicResource Theme.Text}" />
-            <Setter Property="Background" Value="{DynamicResource Theme.Card}" />
-            <Setter Property="Height" Value="{x:Static q:QuickSlotLayout.SetRowHeight}" />
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="Button">
-                        <Border Background="{TemplateBinding Background}" CornerRadius="4">
-                            <ContentPresenter Margin="4,0"
-                                              HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
-                                              VerticalAlignment="Center" />
-                        </Border>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
-            <Style.Triggers>
-                <Trigger Property="IsMouseOver" Value="True">
-                    <Setter Property="Background" Value="{DynamicResource Theme.Accent}" />
-                </Trigger>
-                <Trigger Property="IsEnabled" Value="False">
-                    <Setter Property="Opacity" Value="0.5" />
-                </Trigger>
-            </Style.Triggers>
-        </Style>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="ScreenParts.xaml" />
+            </ResourceDictionary.MergedDictionaries>
+            <BooleanToVisibilityConverter x:Key="VisibleWhenTrue" />
+            <!-- 포커스를 받으면 이 창이 활성 창이 될 수 있어 받지 않는다 -->
+            <Style x:Key="SetButton" TargetType="Button">
+                <Setter Property="Focusable" Value="False" />
+                <Setter Property="Foreground" Value="{DynamicResource Theme.Text}" />
+                <Setter Property="Background" Value="{DynamicResource Theme.Card}" />
+                <Setter Property="Height" Value="{x:Static q:QuickSlotLayout.SetRowHeight}" />
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="Button">
+                            <Border Background="{TemplateBinding Background}" CornerRadius="4">
+                                <ContentPresenter Margin="4,0"
+                                                  HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                                  VerticalAlignment="Center" />
+                            </Border>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+                <Style.Triggers>
+                    <Trigger Property="IsMouseOver" Value="True">
+                        <Setter Property="Background" Value="{DynamicResource Theme.Accent}" />
+                    </Trigger>
+                    <Trigger Property="IsEnabled" Value="False">
+                        <Setter Property="Opacity" Value="0.5" />
+                    </Trigger>
+                </Style.Triggers>
+            </Style>
+        </ResourceDictionary>
     </Window.Resources>
     <!-- 원 전체가 마우스와 펜 입력을 받고, 배경이 없는 원 바깥의 입력은 아래 CSP로 통과한다(ui-ux FR-039) -->
-    <Grid>
-        <ItemsControl x:Name="PieceList" Focusable="False" ItemsSource="{Binding Pieces}">
+    <Grid x:Name="Root">
+        <ItemsControl x:Name="PieceList"
+                      Focusable="False"
+                      ItemTemplate="{StaticResource CirclePiece}"
+                      ItemsSource="{Binding Pieces}">
             <ItemsControl.ItemsPanel>
                 <ItemsPanelTemplate>
                     <Canvas />
                 </ItemsPanelTemplate>
             </ItemsControl.ItemsPanel>
-            <ItemsControl.ItemTemplate>
-                <DataTemplate>
-                    <Canvas>
-                        <Path Data="{Binding Shape}" StrokeThickness="2">
-                            <Path.Style>
-                                <Style TargetType="Path">
-                                    <Setter Property="Fill" Value="{DynamicResource Theme.Control}" />
-                                    <Setter Property="Stroke" Value="{DynamicResource Theme.Center}" />
-                                    <Style.Triggers>
-                                        <DataTrigger Binding="{Binding IsReady}" Value="False">
-                                            <Setter Property="Fill" Value="{DynamicResource Theme.EmptyPiece}" />
-                                        </DataTrigger>
-                                        <DataTrigger Binding="{Binding IsHighlighted}" Value="True">
-                                            <Setter Property="Fill" Value="{DynamicResource Theme.Accent}" />
-                                        </DataTrigger>
-                                    </Style.Triggers>
-                                </Style>
-                            </Path.Style>
-                        </Path>
-                        <StackPanel Canvas.Left="{Binding LabelPosition.X}"
-                                    Canvas.Top="{Binding LabelPosition.Y}"
-                                    Width="{x:Static q:QuickSlotLayout.LabelWidth}"
-                                    Height="{x:Static q:QuickSlotLayout.LabelHeight}">
-                            <StackPanel.Style>
-                                <Style TargetType="StackPanel">
-                                    <Setter Property="TextElement.Foreground" Value="{DynamicResource Theme.Text}" />
-                                    <Style.Triggers>
-                                        <DataTrigger Binding="{Binding IsReady}" Value="False">
-                                            <Setter Property="TextElement.Foreground" Value="{DynamicResource Theme.MutedText}" />
-                                        </DataTrigger>
-                                        <DataTrigger Binding="{Binding IsDragged}" Value="True">
-                                            <Setter Property="Opacity" Value="0.3" />
-                                        </DataTrigger>
-                                    </Style.Triggers>
-                                </Style>
-                            </StackPanel.Style>
-                            <TextBlock HorizontalAlignment="Center" FontSize="16" Text="{Binding Number}" />
-                            <TextBlock MaxHeight="36"
-                                       HorizontalAlignment="Center"
-                                       FontSize="12"
-                                       Text="{Binding Label}"
-                                       TextAlignment="Center"
-                                       TextTrimming="CharacterEllipsis"
-                                       TextWrapping="Wrap" />
-                        </StackPanel>
-                    </Canvas>
-                </DataTemplate>
-            </ItemsControl.ItemTemplate>
         </ItemsControl>
         <!-- 가운데에서 키를 떼면 아무것도 실행하지 않는다 -->
         <Grid Height="{x:Static q:QuickSlotLayout.Size}" VerticalAlignment="Top">
