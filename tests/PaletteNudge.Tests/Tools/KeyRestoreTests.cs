@@ -141,6 +141,11 @@ public sealed class KeyRestoreTests : IDisposable
         SetKey("마커", 5);
         Assert.Equal(Nothing, FindNothing());
 
+        // 사용자가 자기 F13을 F14로 바꿔도 마찬가지다
+        SetKey("둥근 펜", F14);
+        Assert.Equal(Nothing, FindNothing());
+        SetKey("둥근 펜", F13);
+
         SetKey("G펜", F14);
         Assert.Equal("", FindNothing());
 
