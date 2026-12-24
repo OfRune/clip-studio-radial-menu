@@ -51,22 +51,37 @@ public sealed class FeatureKeysTests : IDisposable
     }
 
     [Fact]
-    public void 기호_키는_지금_키보드_배열에서_그_글자를_입력하는_키로_보내고_없으면_보낼_수_없다고_알린다()
+    public void 기호_키는_지금_키보드_배열에서_그_글자를_입력하는_키로_보내고_모르는_글자면_보낼_수_없다고_알린다()
     {
-        // 영문 배열에서 [는 0xDB, ^는 Shift를 눌러야 입력되므로 수정키 없이 입력하는 키가 없다
         var keys = new FeatureKeys(
-            [new MenuShortcut("toolsizeprevious", "[", 0), new MenuShortcut("viewrotateright", "^", 0)],
+            [new MenuShortcut("toolsizeprevious", "[", 0), new MenuShortcut("viewrotateright", "~", 0)],
             key => key == 0xDB ? '[' : null);
 
         Assert.Equal((ushort)0xDB, keys.Resolve(Shortcut("toolsizeprevious")).Keys?.VirtualKey);
-        Assert.Equal("단축키 ^: 앱이 보낼 수 없는 키", keys.Resolve(Shortcut("viewrotateright")).Problem);
+        Assert.Equal("단축키 ~: 앱이 보낼 수 없는 키", keys.Resolve(Shortcut("viewrotateright")).Problem);
+    }
+
+    [Theory]
+    [InlineData("^", 0xDE)]
+    [InlineData("@", 0xC0)]
+    [InlineData(":", 0xBA)]
+    public void Shift를_눌러야_나오는_기호는_일본어_키보드에서_그_글자가_적힌_키로_보낸다(string name, int expected)
+    {
+        MenuShortcut[] shortcuts = [new("viewreset", name, Ctrl)];
+
+        // 한국어와 영문 배열에는 수정키 없이 이 글자를 입력하는 키가 없다
+        var keys = new FeatureKeys(shortcuts, _ => null).Resolve(Shortcut("viewreset")).Keys;
+        Assert.Equal((true, false, (ushort)expected), (keys?.Ctrl, keys?.Shift, keys?.VirtualKey));
+
+        var onLayout = new FeatureKeys(shortcuts, key => key == 0xDC ? name[0] : null).Resolve(Shortcut("viewreset")).Keys;
+        Assert.Equal((ushort)0xDC, onLayout?.VirtualKey);
     }
 
     [Fact]
     public void 단축키가_여럿이면_보낼_수_있는_첫_단축키를_쓴다()
     {
         var keys = new FeatureKeys(
-            [new MenuShortcut("cut", "^", Ctrl), new MenuShortcut("cut", "F2", 0)],
+            [new MenuShortcut("cut", "~", Ctrl), new MenuShortcut("cut", "F2", 0)],
             _ => null);
 
         Assert.Equal("F2", keys.Resolve(Shortcut("cut")).Keys?.Text);
