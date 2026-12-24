@@ -129,6 +129,17 @@ public sealed class KeyRestoreTests : IDisposable
     }
 
     [Fact]
+    public void 기준_키가_하나도_없으면_되돌릴_것이_없다고_알리고_있으면_확인_화면으로_간다()
+    {
+        FakeToolFile.Execute(ToolFile, "UPDATE Node SET NodeShortCutKey = 0");
+        SetKey("마커", 5);
+        Assert.Equal("앱이 아직 CSP에 기준 키를 지정하지 않아 되돌릴 것이 없습니다", KeyRestoreViewModel.FindNothingToRestore(ToolReader.Read(ToolFile)));
+
+        SetKey("G펜", F13);
+        Assert.Equal("", KeyRestoreViewModel.FindNothingToRestore(ToolReader.Read(ToolFile)));
+    }
+
+    [Fact]
     public void 앱이_기준_키를_지정하기_전에_보관이_끝나_있고_복원하면_지정_전과_같다()
     {
         SetKey("둥근 펜", 0);

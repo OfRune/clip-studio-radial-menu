@@ -21,6 +21,7 @@ public sealed class CspStatusViewModelTests : IDisposable
         status.Show(null, []);
 
         Assert.Equal("CSP를 찾지 못했습니다", status.PathText);
+        Assert.Equal((status.PathText, false), (status.TitleText, status.IsConnected));
         Assert.Equal("-", status.VersionText);
         Assert.Contains("직접 지정", status.WarningText);
     }
@@ -56,7 +57,9 @@ public sealed class CspStatusViewModelTests : IDisposable
         Assert.False(status.IsWaitingForFolder);
         status.Show(V1, [new CspSettingsFolder(@"C:\S", ToolFileState.Unreadable)]);
         Assert.True(status.IsWaitingForFolder);
+        Assert.Equal(("CSP 설정 폴더를 확인해 주세요", false), (status.TitleText, status.IsConnected));
         status.Show(V1, [new CspSettingsFolder(@"C:\S", ToolFileState.Supported)]);
+        Assert.Equal(("CSP와 연결되었습니다", true), (status.TitleText, status.IsConnected));
         Assert.False(status.IsWaitingForFolder);
     }
 

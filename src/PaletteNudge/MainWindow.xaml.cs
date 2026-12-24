@@ -628,6 +628,12 @@ public partial class MainWindow : Window
             return;
         }
 
+        InfoArea.RestoreStatusText.Text = KeyRestoreViewModel.FindNothingToRestore(_tools.Result);
+        if (InfoArea.RestoreStatusText.Text != "")
+        {
+            return;
+        }
+
         var writer = CreateWriter();
         ShowKeyEdit(new KeyRestoreViewModel(
             () => KeyRestorePlan.Create(_originalKeys.FindToolFile(folder), CspSettingsFolder.ToolFilePathIn(folder)),

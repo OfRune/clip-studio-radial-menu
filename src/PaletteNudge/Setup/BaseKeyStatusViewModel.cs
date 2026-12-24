@@ -22,6 +22,9 @@ internal sealed class BaseKeyStatusViewModel : INotifyPropertyChanged
 
     public string EmptyText => Rows.Count == 0 ? Ui.Get("baseKeys.empty") : "";
 
+    /// <summary>준비된 그룹의 수. 보일 그룹이 없으면 빈 문자열.</summary>
+    public string SummaryText => Rows.Count == 0 ? "" : Ui.Format("baseKeys.summary", Rows.Count, Rows.Count(row => row.IsReady));
+
     private void Update()
     {
         Rows = BaseKeyStatusRow.CreateAll(_catalog.Result, _catalog.MenuKeys);

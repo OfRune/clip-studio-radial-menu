@@ -12,15 +12,14 @@ assign.labelSaved,"슬롯 {0}의 표시 이름을 ""{1}""(으)로 저장했습�
 assign.linked,슬롯 {0}에 연결했습니다: {1}
 assign.slotList,슬롯 목록
 assign.swapped,슬롯 {0}과(와) 슬롯 {1}의 연결을 맞바꿨습니다
-baseKeys.baseSubTool,기준 서브툴
 baseKeys.empty,보여 줄 그룹이 없습니다. CSP의 도구 정보를 읽은 뒤에 보입니다.
-baseKeys.group,그룹
 baseKeys.header,기준 키
-baseKeys.intro,"첫 설정 도움이 기준 키를 자동으로 지정하는 그룹(사용자의 CSP에 있는 것만)과, 이미 기준 키(F13~F24, F9~F12)가 있는 다른 그룹입니다."
-baseKeys.key,기준 키
+baseKeys.intro,"서브툴로 이동할 때 시작점이 되는 키입니다. 자주 쓰는 그룹과, 이미 기준 키(F13~F24, F9~F12)가 있는 다른 그룹을 보입니다."
+baseKeys.needed,지정 필요
 baseKeys.planned,첫 설정 도움에서 지정
 baseKeys.ready,준비됨
-baseKeys.state,상태
+baseKeys.startsAt,기준 서브툴: {0}
+baseKeys.summary,{0}개 그룹 중 {1}개가 준비되었습니다
 baseKeys.tableName,그룹별 기준 키 상태
 combination.problem.duplicate,같은 수정키를 두 번 적었습니다
 combination.problem.modifier,"키 앞에는 Ctrl, Shift, Alt만 붙일 수 있습니다"
@@ -43,6 +42,7 @@ csp.chooseExeName,CSP 실행 파일 직접 지정
 csp.chooseExeTitle,CSP 실행 파일 고르기
 csp.chooseFolderName,CSP 설정 폴더 직접 지정
 csp.chooseFolderTitle,CSP 설정 폴더 고르기(안에 Tool 폴더가 있는 폴더)
+csp.connected,CSP와 연결되었습니다
 csp.detectAgain,다시 찾기
 csp.detectAutomatically,자동으로 찾기
 csp.detectAutomaticallyTip,직접 지정을 취소하고 자동으로 찾습니다
@@ -51,9 +51,11 @@ csp.detecting,CSP를 찾는 중입니다
 csp.exeMissing,파일이 없어서 지정하지 않았습니다
 csp.folderListName,사용할 설정 폴더
 csp.folderMissing,폴더가 없어서 지정하지 않았습니다
+csp.folderNeeded,CSP 설정 폴더를 확인해 주세요
 csp.folderNotFound,"CSP 설정 폴더를 찾지 못했습니다. ""직접 지정""을 눌러 골라 주세요"
 csp.folderNotMade,CSP 설정 폴더가 아직 없습니다. CSP를 한 번 실행했다가 종료해 주세요. 폴더가 생기면 자동으로 이어서 찾습니다
 csp.installPath,설치 위치
+csp.locationHeader,위치
 csp.manualExeGone,직접 지정한 파일이 없어져 자동으로 찾았습니다
 csp.manualFolderGone,직접 지정한 폴더를 쓸 수 없어 자동으로 찾았습니다
 csp.manyFolders,설정 폴더를 여러 개 찾았습니다. 다른 폴더를 쓰려면 고르세요
@@ -64,7 +66,6 @@ csp.pickExe,"""직접 지정""을 눌러 CLIPStudioPaint.exe를 골라 주세요
 csp.settingsFolder,설정 폴더
 csp.setup,첫 설정 도움 다시 시작
 csp.setupTip,"자주 쓰는 그룹에 서브툴을 고를 때 쓸 기준 키(F13~F24, F9~F12)를 CSP에 지정합니다"
-csp.statusHeader,CSP 상태
 csp.toolFileUnreadable,도구 파일을 읽지 못했습니다
 csp.toolFileUnsupported,지원하지 않는 구조입니다
 csp.toolsHeader,도구 정보
@@ -195,7 +196,9 @@ quickSlot.title,원형 퀵슬롯
 restore.apply,이대로 복원
 restore.change,{0} → {1}
 restore.done,"단축키를 처음 상태로 되돌렸습니다. CSP를 다시 시작해 주세요. 앱이 쓰던 기준 키가 없어져 슬롯이 동작하지 않을 수 있습니다. 다시 쓰려면 ""CSP 연결""에서 첫 설정 도움을 실행해 주세요"
+restore.headline,CSP 단축키를 처음 상태로 되돌립니다
 restore.intro,"CSP의 도구, 그룹, 서브툴 단축키를 앱을 처음 실행했을 때의 값으로 되돌립니다. 그 뒤에 CSP에서 직접 바꾼 단축키도 처음 값으로 돌아갑니다. 브러시와 브러시 설정, CSP의 메뉴 단축키, 이 앱의 세트와 슬롯 키는 바뀌지 않습니다. 확인하기 전에는 CSP 파일을 건드리지 않고, 고치기 전에 자동으로 백업합니다."
+restore.noBaseKeys,앱이 아직 CSP에 기준 키를 지정하지 않아 되돌릴 것이 없습니다
 restore.noKey,없음
 restore.noOriginal,"처음 상태를 아직 보관하지 못했습니다. CSP를 한 번 켰다가 종료한 뒤 ""CSP 연결""의 ""도구 정보 다시 읽기""를 눌러 주세요"
 restore.nothingToDo,단축키가 처음 상태와 같아 되돌릴 것이 없습니다
@@ -218,10 +221,11 @@ setup.cancel,취소
 setup.close,닫기
 setup.closeCsp,CSP를 종료해 주세요
 setup.closeCspDetail,작업 중인 그림을 저장한 뒤 CSP를 종료해 주세요. 종료되면 자동으로 이어서 진행합니다. 이 앱이 CSP를 강제로 끄지는 않습니다.
-setup.confirmIntro,"자주 쓰는 그룹 중 CSP에 있는 그룹에 기준 키(F13~F24, 모자라면 F9~F12)를 지정합니다. 슬롯 키는 이 키에서 시작해 원하는 서브툴까지 이동합니다. 아래 내용대로 CSP의 서브툴 단축키를 바꾸며, 확인하기 전에는 CSP 파일을 건드리지 않고 고치기 전에 자동으로 백업합니다."
+setup.confirmIntro,"슬롯 키는 이 키에서 시작해 원하는 서브툴까지 이동합니다. 아래 내용대로 CSP의 서브툴 단축키를 바꿉니다. 확인하기 전에는 CSP 파일을 건드리지 않고, 고치기 전에 자동으로 백업합니다."
 setup.done,기준 키를 지정했습니다. CSP를 다시 시작해 주세요
 setup.exclude,이 그룹 제외
 setup.excludeName,{0} 제외
+setup.headline,자주 쓰는 그룹에 기준 키를 지정합니다
 setup.keep,{0}에 이미 {1}이 있어 그대로 씀
 setup.later,나중에 하기
 setup.noGroups,기준 키를 지정할 그룹이 CSP에 없습니다

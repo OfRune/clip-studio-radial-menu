@@ -38,6 +38,8 @@ internal sealed class BaseKeySetupViewModel : KeyEditViewModel
 
     public override string Title => Ui.Get("setup.title");
 
+    public override string HeadlineText => Ui.Get("setup.headline");
+
     public override string IntroText => Ui.Get("setup.confirmIntro");
 
     public override string ApplyText => Ui.Get("setup.apply");

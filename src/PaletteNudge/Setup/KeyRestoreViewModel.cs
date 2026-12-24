@@ -23,6 +23,8 @@ internal sealed class KeyRestoreViewModel : KeyEditViewModel
 
     public override string Title => Ui.Get("restore.title");
 
+    public override string HeadlineText => Ui.Get("restore.headline");
+
     public override string IntroText => Ui.Get("restore.intro");
 
     public override string ApplyText => Ui.Get("restore.apply");
@@ -30,6 +32,12 @@ internal sealed class KeyRestoreViewModel : KeyEditViewModel
     protected override string DoneText => Ui.Get("restore.done");
 
     protected override bool HasChanges => _plan.Problem == "" && _plan.Items.Count > 0;
+
+    /// <summary>CSP에 앱의 기준 키가 하나도 없으면 되돌릴 것이 없다는 문구를, 있으면 빈 문자열을 돌려준다(app-ui FR-060).</summary>
+    public static string FindNothingToRestore(ToolReadResult read) =>
+        read.Tools.SelectMany(tool => tool.Groups).SelectMany(group => group.SubTools).Any(subTool => KeyValueTable.FindBaseKey(subTool.ShortcutKey) is not null)
+            ? ""
+            : Ui.Get("restore.noBaseKeys");
 
     protected override IReadOnlyList<string> DescribeChanges() => [.. _plan.Items.Select(item => $"{item.Name}: {ChangeOf(item)}")];
 
