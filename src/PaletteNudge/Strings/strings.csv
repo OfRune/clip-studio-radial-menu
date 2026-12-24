@@ -120,7 +120,7 @@ link.problem.notRead,"CSP의 도구 정보를 아직 읽지 못했습니다. 위
 link.problem.switchMissing,연결 대상을 찾을 수 없습니다. CSP에서 지운 도구나 그룹입니다. 오른쪽 목록에서 다시 연결하세요
 main.tab.csp,CSP 연결
 main.tab.info,정보
-main.tab.overlay,오버레이
+main.tab.screen,화면
 main.tab.slots,슬롯
 overlay.empty,슬롯 {0}: 연결 없음
 overlay.emptyWithKey,슬롯 {0} ({1}): 연결 없음
@@ -133,6 +133,7 @@ overlay.settings.opacityValue,{0}%
 overlay.settings.resetHint,주 모니터의 아래쪽 가운데로 돌립니다
 overlay.settings.resetPosition,위치 초기화
 overlay.settings.size,크기
+overlay.settings.title,오버레이
 overlay.size.large,크게
 overlay.size.normal,보통
 overlay.size.small,작게
@@ -292,6 +293,9 @@ test.rejected,Windows가 키를 받아들이지 않았습니다
 test.sent,보냈습니다. CSP에서 도구가 바뀌었는지 직접 확인하세요
 test.timedOut,취소되었습니다. 30초 안에 CSP 창이 활성 창이 되지 않아 보내지 않았습니다
 test.waiting,CSP 창을 눌러 주세요 (남은 시간 {0}초)
+theme.darkGray,어두운 회색
+theme.gray,회색
+theme.title,색 테마
 tools.baseInfo,"기준 {0}번째 {1}, 키 {2}"
 tools.detailJoin,{0} · {1}
 tools.groupKey,그룹 키 {0}

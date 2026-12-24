@@ -7,6 +7,7 @@ using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 using PaletteNudge.QuickSlot;
 using PaletteNudge.Relay;
+using PaletteNudge.Theming;
 using PaletteNudge.Views;
 
 namespace PaletteNudge.Tests.Views;
@@ -19,7 +20,7 @@ public class QuickSlotWindowTests
     {
         RunOnStaThread(() =>
         {
-            var window = new QuickSlotWindow();
+            var window = CreateWindow();
             IQuickSlotView view = window;
             var monitor = NativeMethods.GetMonitors().First(area => area.IsPrimary);
 
@@ -51,7 +52,7 @@ public class QuickSlotWindowTests
     {
         RunOnStaThread(() =>
         {
-            var window = new QuickSlotWindow();
+            var window = CreateWindow();
             IQuickSlotView view = window;
             var monitor = NativeMethods.GetMonitors().First(area => area.IsPrimary);
             view.Open(Targets(), Sets(3), (monitor.Left + 600, monitor.Top + 500));
@@ -416,7 +417,7 @@ public class QuickSlotWindowTests
 
     private static QuickSlotWindow Open(int setCount, int active = 1)
     {
-        var window = new QuickSlotWindow();
+        var window = CreateWindow();
         var monitor = NativeMethods.GetMonitors().First(area => area.IsPrimary);
         ((IQuickSlotView)window).Open(Targets(), Sets(setCount, active), (monitor.Left + 600, monitor.Top + 500));
         return window;
@@ -456,7 +457,7 @@ public class QuickSlotWindowTests
     {
         RunOnStaThread(() =>
         {
-            var window = new QuickSlotWindow();
+            var window = CreateWindow();
             var monitors = NativeMethods.GetMonitors();
             var monitor = monitors.First(area => area.IsPrimary);
             var shownAt = new List<(int X, int Y, int Width, int Height)>();
@@ -516,5 +517,13 @@ public class QuickSlotWindowTests
         {
             System.Runtime.ExceptionServices.ExceptionDispatchInfo.Throw(error);
         }
+    }
+
+    /// <summary>색은 앱의 리소스에 있으므로, 앱이 없는 시험에서는 창에 직접 넣는다. 색이 없는 조각은 입력을 받지 않는다.</summary>
+    private static QuickSlotWindow CreateWindow()
+    {
+        var window = new QuickSlotWindow();
+        ThemeResources.Apply(window.Resources, Theme.Gray);
+        return window;
     }
 }

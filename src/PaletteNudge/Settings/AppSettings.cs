@@ -34,6 +34,9 @@ internal sealed record AppSettings
     /// <summary>연결 상태 오버레이(mapping-overlay FR-009, ui-ux FR-045).</summary>
     public OverlaySettings Overlay { get; init; } = new();
 
+    /// <summary>색 테마의 이름. gray, darkGray 중 하나. 모르는 값은 gray로 본다(app-ui FR-056).</summary>
+    public string Theme { get; init; } = "gray";
+
     /// <summary>이름을 붙인 슬롯 연결 묶음, 화면 이름은 세트(preset FR-011). 최대 20개.</summary>
     public IReadOnlyList<PresetSettings> Presets { get; init; } = [];
 

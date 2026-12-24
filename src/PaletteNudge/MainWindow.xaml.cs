@@ -21,6 +21,7 @@ using PaletteNudge.Setup;
 using PaletteNudge.Shell;
 using PaletteNudge.Slots;
 using PaletteNudge.Strings;
+using PaletteNudge.Theming;
 using PaletteNudge.Tools;
 using PaletteNudge.Views;
 
@@ -140,6 +141,9 @@ public partial class MainWindow : Window
         _overlaySettings = new OverlaySettingsViewModel(settings.Current.Overlay);
         _overlaySettings.Changed += ChangeOverlay;
         OverlayArea.DataContext = _overlaySettings;
+        var themes = new ThemeSettingsViewModel(Theme.Find(settings.Current.Theme));
+        themes.Changed += ChangeTheme;
+        OverlayArea.ThemeArea.DataContext = themes;
         receiver.Sent += async number => await _overlay.FlashAsync(number);
         watcher.Changed += isActive =>
         {
@@ -366,6 +370,16 @@ public partial class MainWindow : Window
         }
 
         UpdateOverlay();
+    }
+
+    /// <summary>고른 테마를 열려 있는 모든 창에 바로 반영하고 저장한다(app-ui FR-056).</summary>
+    private void ChangeTheme(Theme theme)
+    {
+        SaveSettings(_settings.Current with { Theme = theme.Id });
+        if (Application.Current is { } app)
+        {
+            ThemeResources.Apply(app.Resources, theme);
+        }
     }
 
     /// <summary>오버레이는 켜져 있고 CSP가 활성 창일 때만 보인다(mapping-overlay FR-009).</summary>

@@ -23,18 +23,18 @@
                        TextWrapping="Wrap" />
             <!-- 왼쪽 영역 메뉴(FR-033) -->
             <TabControl x:Name="Pages" Margin="0,4,0,0" TabStripPlacement="Left">
-                <TabItem x:Name="SlotPage" Header="{s:Ui main.tab.slots}" Padding="12,6">
+                <TabItem x:Name="SlotPage" Header="{s:Ui main.tab.slots}" Style="{DynamicResource AreaTab}">
                     <views:SlotAssignView x:Name="SlotArea" />
                 </TabItem>
-                <TabItem Header="{s:Ui main.tab.overlay}" Padding="12,6">
+                <TabItem Header="{s:Ui main.tab.screen}" Style="{DynamicResource AreaTab}">
                     <views:OverlaySettingsView x:Name="OverlayArea" />
                 </TabItem>
-                <TabItem x:Name="CspPage" Header="{s:Ui main.tab.csp}" Padding="12,6">
+                <TabItem x:Name="CspPage" Header="{s:Ui main.tab.csp}" Style="{DynamicResource AreaTab}">
                     <ScrollViewer Focusable="False" VerticalScrollBarVisibility="Auto">
                         <views:CspConnectionView x:Name="CspArea" />
                     </ScrollViewer>
                 </TabItem>
-                <TabItem Header="{s:Ui main.tab.info}" Padding="12,6">
+                <TabItem Header="{s:Ui main.tab.info}" Style="{DynamicResource AreaTab}">
                     <ScrollViewer Focusable="False" VerticalScrollBarVisibility="Auto">
                         <views:InfoView x:Name="InfoArea" />
                     </ScrollViewer>

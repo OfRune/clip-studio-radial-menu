@@ -33,6 +33,12 @@ internal static class NativeMethods
     /// <summary>창 제목 표시줄을 어두운 모양으로 그린다(DWMWA_USE_IMMERSIVE_DARK_MODE, Windows 10 20H1 이후).</summary>
     private const int DwmUseImmersiveDarkMode = 20;
 
+    /// <summary>제목 표시줄의 색(Windows 11부터).</summary>
+    private const int DwmCaptionColor = 35;
+
+    /// <summary>제목 표시줄은 두 테마 모두 #313131이다. 0x00BBGGRR 순서로 적는다(main-app design 6.6절).</summary>
+    private const int CaptionColor = 0x00313131;
+
     /// <summary>최소화된 창을 원래 크기로 되돌린다(SW_RESTORE).</summary>
     private const int ShowRestore = 9;
 
@@ -469,6 +475,8 @@ internal static class NativeMethods
         {
             var on = 1;
             _ = DwmSetWindowAttribute(handle, DwmUseImmersiveDarkMode, ref on, sizeof(int));
+            var caption = CaptionColor;
+            _ = DwmSetWindowAttribute(handle, DwmCaptionColor, ref caption, sizeof(int));
         }
     }
 

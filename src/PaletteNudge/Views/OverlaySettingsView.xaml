@@ -3,53 +3,72 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:s="clr-namespace:PaletteNudge.Strings">
     <StackPanel Margin="16">
-        <CheckBox x:Name="EnabledBox" Content="{s:Ui overlay.settings.enabled}" IsChecked="{Binding IsEnabled}" />
-        <TextBlock Margin="20,4,0,0" Text="{s:Ui overlay.settings.enabledHint}" TextWrapping="Wrap" />
-        <StackPanel Margin="0,16,0,0" Orientation="Horizontal">
-            <TextBlock Width="80" VerticalAlignment="Center" Text="{s:Ui overlay.settings.size}" />
-            <RadioButton x:Name="SmallButton"
-                         VerticalAlignment="Center"
-                         Content="{s:Ui overlay.size.small}"
-                         GroupName="OverlaySize"
-                         IsChecked="{Binding IsSmall}" />
-            <RadioButton x:Name="NormalButton"
-                         Margin="12,0,0,0"
-                         VerticalAlignment="Center"
-                         Content="{s:Ui overlay.size.normal}"
-                         GroupName="OverlaySize"
-                         IsChecked="{Binding IsNormal}" />
-            <RadioButton x:Name="LargeButton"
-                         Margin="12,0,0,0"
-                         VerticalAlignment="Center"
-                         Content="{s:Ui overlay.size.large}"
-                         GroupName="OverlaySize"
-                         IsChecked="{Binding IsLarge}" />
-        </StackPanel>
-        <StackPanel Margin="0,12,0,0" Orientation="Horizontal">
-            <TextBlock Width="80" VerticalAlignment="Center" Text="{s:Ui overlay.settings.opacity}" />
-            <Slider x:Name="OpacitySlider"
-                    Width="200"
-                    VerticalAlignment="Center"
-                    AutomationProperties.Name="{s:Ui overlay.settings.opacity}"
-                    IsSnapToTickEnabled="True"
-                    LargeChange="10"
-                    Maximum="100"
-                    Minimum="30"
-                    SmallChange="5"
-                    TickFrequency="5"
-                    Value="{Binding Opacity}" />
-            <TextBlock Margin="12,0,0,0" VerticalAlignment="Center" Text="{Binding OpacityText}" />
-        </StackPanel>
-        <StackPanel Margin="0,16,0,0" Orientation="Horizontal">
-            <Button x:Name="ResetPositionButton"
-                    Padding="10,4"
-                    Click="OnResetPositionClick"
-                    Content="{s:Ui overlay.settings.resetPosition}"
-                    IsEnabled="{Binding CanResetPosition}" />
-            <TextBlock Margin="12,0,0,0"
-                       VerticalAlignment="Center"
-                       Text="{s:Ui overlay.settings.resetHint}"
-                       TextWrapping="Wrap" />
-        </StackPanel>
+        <GroupBox Header="{s:Ui theme.title}">
+            <StackPanel x:Name="ThemeArea" Orientation="Horizontal">
+                <RadioButton x:Name="GrayButton"
+                             VerticalAlignment="Center"
+                             Content="{s:Ui theme.gray}"
+                             GroupName="Theme"
+                             IsChecked="{Binding IsGray}" />
+                <RadioButton x:Name="DarkGrayButton"
+                             Margin="12,0,0,0"
+                             VerticalAlignment="Center"
+                             Content="{s:Ui theme.darkGray}"
+                             GroupName="Theme"
+                             IsChecked="{Binding IsDarkGray}" />
+            </StackPanel>
+        </GroupBox>
+        <GroupBox Margin="0,12,0,0" Header="{s:Ui overlay.settings.title}">
+            <StackPanel>
+                <CheckBox x:Name="EnabledBox" Content="{s:Ui overlay.settings.enabled}" IsChecked="{Binding IsEnabled}" />
+                <TextBlock Margin="20,4,0,0" Text="{s:Ui overlay.settings.enabledHint}" TextWrapping="Wrap" />
+                <StackPanel Margin="0,16,0,0" Orientation="Horizontal">
+                    <TextBlock Width="80" VerticalAlignment="Center" Text="{s:Ui overlay.settings.size}" />
+                    <RadioButton x:Name="SmallButton"
+                                 VerticalAlignment="Center"
+                                 Content="{s:Ui overlay.size.small}"
+                                 GroupName="OverlaySize"
+                                 IsChecked="{Binding IsSmall}" />
+                    <RadioButton x:Name="NormalButton"
+                                 Margin="12,0,0,0"
+                                 VerticalAlignment="Center"
+                                 Content="{s:Ui overlay.size.normal}"
+                                 GroupName="OverlaySize"
+                                 IsChecked="{Binding IsNormal}" />
+                    <RadioButton x:Name="LargeButton"
+                                 Margin="12,0,0,0"
+                                 VerticalAlignment="Center"
+                                 Content="{s:Ui overlay.size.large}"
+                                 GroupName="OverlaySize"
+                                 IsChecked="{Binding IsLarge}" />
+                </StackPanel>
+                <StackPanel Margin="0,12,0,0" Orientation="Horizontal">
+                    <TextBlock Width="80" VerticalAlignment="Center" Text="{s:Ui overlay.settings.opacity}" />
+                    <Slider x:Name="OpacitySlider"
+                            Width="200"
+                            VerticalAlignment="Center"
+                            AutomationProperties.Name="{s:Ui overlay.settings.opacity}"
+                            IsSnapToTickEnabled="True"
+                            LargeChange="10"
+                            Maximum="100"
+                            Minimum="30"
+                            SmallChange="5"
+                            TickFrequency="5"
+                            Value="{Binding Opacity}" />
+                    <TextBlock Margin="12,0,0,0" VerticalAlignment="Center" Text="{Binding OpacityText}" />
+                </StackPanel>
+                <StackPanel Margin="0,16,0,0" Orientation="Horizontal">
+                    <Button x:Name="ResetPositionButton"
+                            Padding="10,4"
+                            Click="OnResetPositionClick"
+                            Content="{s:Ui overlay.settings.resetPosition}"
+                            IsEnabled="{Binding CanResetPosition}" />
+                    <TextBlock Margin="12,0,0,0"
+                               VerticalAlignment="Center"
+                               Text="{s:Ui overlay.settings.resetHint}"
+                               TextWrapping="Wrap" />
+                </StackPanel>
+            </StackPanel>
+        </GroupBox>
     </StackPanel>
 </UserControl>

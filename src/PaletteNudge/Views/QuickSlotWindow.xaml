@@ -20,8 +20,8 @@
         <!-- 포커스를 받으면 이 창이 활성 창이 될 수 있어 받지 않는다 -->
         <Style x:Key="SetButton" TargetType="Button">
             <Setter Property="Focusable" Value="False" />
-            <Setter Property="Foreground" Value="#F0F0F0" />
-            <Setter Property="Background" Value="#3A3A3A" />
+            <Setter Property="Foreground" Value="{DynamicResource Theme.Text}" />
+            <Setter Property="Background" Value="{DynamicResource Theme.Card}" />
             <Setter Property="Height" Value="{x:Static q:QuickSlotLayout.SetRowHeight}" />
             <Setter Property="Template">
                 <Setter.Value>
@@ -36,10 +36,10 @@
             </Setter>
             <Style.Triggers>
                 <Trigger Property="IsMouseOver" Value="True">
-                    <Setter Property="Background" Value="#1F5F7A" />
+                    <Setter Property="Background" Value="{DynamicResource Theme.Accent}" />
                 </Trigger>
                 <Trigger Property="IsEnabled" Value="False">
-                    <Setter Property="Foreground" Value="#6A6A6A" />
+                    <Setter Property="Opacity" Value="0.5" />
                 </Trigger>
             </Style.Triggers>
         </Style>
@@ -58,15 +58,14 @@
                         <Path Data="{Binding Shape}" StrokeThickness="2">
                             <Path.Style>
                                 <Style TargetType="Path">
-                                    <Setter Property="Fill" Value="#F03A3A3A" />
-                                    <Setter Property="Stroke" Value="#5A5A5A" />
+                                    <Setter Property="Fill" Value="{DynamicResource Theme.Control}" />
+                                    <Setter Property="Stroke" Value="{DynamicResource Theme.Center}" />
                                     <Style.Triggers>
                                         <DataTrigger Binding="{Binding IsReady}" Value="False">
-                                            <Setter Property="Fill" Value="#F0262626" />
-                                            <Setter Property="Stroke" Value="#3A3A3A" />
+                                            <Setter Property="Fill" Value="{DynamicResource Theme.EmptyPiece}" />
                                         </DataTrigger>
                                         <DataTrigger Binding="{Binding IsHighlighted}" Value="True">
-                                            <Setter Property="Fill" Value="#F01F5F7A" />
+                                            <Setter Property="Fill" Value="{DynamicResource Theme.Accent}" />
                                         </DataTrigger>
                                     </Style.Triggers>
                                 </Style>
@@ -78,10 +77,10 @@
                                     Height="{x:Static q:QuickSlotLayout.LabelHeight}">
                             <StackPanel.Style>
                                 <Style TargetType="StackPanel">
-                                    <Setter Property="TextElement.Foreground" Value="#F0F0F0" />
+                                    <Setter Property="TextElement.Foreground" Value="{DynamicResource Theme.Text}" />
                                     <Style.Triggers>
                                         <DataTrigger Binding="{Binding IsReady}" Value="False">
-                                            <Setter Property="TextElement.Foreground" Value="#9A9A9A" />
+                                            <Setter Property="TextElement.Foreground" Value="{DynamicResource Theme.MutedText}" />
                                         </DataTrigger>
                                         <DataTrigger Binding="{Binding IsDragged}" Value="True">
                                             <Setter Property="Opacity" Value="0.3" />
@@ -107,7 +106,7 @@
             <Ellipse x:Name="CenterArea"
                      Width="164"
                      Height="164"
-                     Fill="#F0202020" />
+                     Fill="{DynamicResource Theme.Center}" />
             <v:ColorArea x:Name="Colors" HorizontalAlignment="Center" VerticalAlignment="Center" />
         </Grid>
         <!-- 원 아래에 둔다(FR-054). 버튼 사이의 틈이 완전히 투명하면 그 입력이 CSP로 가므로 거의 투명하게 칠한다 -->
@@ -149,7 +148,7 @@
                       HorizontalAlignment="Center"
                       VerticalAlignment="Bottom"
                       AutomationProperties.Name="{s:Ui preset.listName}"
-                      Background="#FF202020"
+                      Background="{DynamicResource Theme.Center}"
                       Focusable="False"
                       VerticalScrollBarVisibility="Auto"
                       Visibility="{Binding IsListOpen, Converter={StaticResource VisibleWhenTrue}}">
@@ -166,7 +165,7 @@
                         <DataTemplate.Triggers>
                             <DataTrigger Binding="{Binding IsActive}" Value="True">
                                 <Setter TargetName="SetRowName" Property="FontWeight" Value="Bold" />
-                                <Setter TargetName="SetRow" Property="Background" Value="#5A5A5A" />
+                                <Setter TargetName="SetRow" Property="Background" Value="{DynamicResource Theme.Control}" />
                             </DataTrigger>
                         </DataTemplate.Triggers>
                     </DataTemplate>
@@ -180,7 +179,7 @@
                 Padding="8,6"
                 HorizontalAlignment="Center"
                 VerticalAlignment="Top"
-                Background="#202020"
+                Background="{DynamicResource Theme.Center}"
                 BorderBrush="#C08A3A"
                 BorderThickness="1"
                 CornerRadius="4"
@@ -196,7 +195,7 @@
                 </Style>
             </Border.Style>
             <TextBlock FontSize="11"
-                       Foreground="#F0F0F0"
+                       Foreground="{DynamicResource Theme.Text}"
                        Text="{Binding ColorProblem}"
                        TextWrapping="Wrap" />
         </Border>
@@ -218,8 +217,8 @@
                     </Style>
                 </Grid.Style>
                 <!-- 글자가 조각에 있던 자리와 똑같이 놓여야 끌기 시작할 때 튀지 않으므로, 배경만 글자보다 넓힌다 -->
-                <Border Margin="-4" Background="#E05A5A5A" CornerRadius="6" />
-                <StackPanel TextElement.Foreground="#F0F0F0">
+                <Border Margin="-4" Background="{DynamicResource Theme.Control}" Opacity="0.9" CornerRadius="6" />
+                <StackPanel TextElement.Foreground="{DynamicResource Theme.Text}">
                     <TextBlock HorizontalAlignment="Center" FontSize="16" Text="{Binding Dragged.Number}" />
                     <TextBlock MaxHeight="36"
                                HorizontalAlignment="Center"
