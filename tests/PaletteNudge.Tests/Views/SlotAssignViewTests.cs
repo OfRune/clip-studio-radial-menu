@@ -175,18 +175,17 @@ public class SlotAssignViewTests
     });
 
     [Fact]
-    public void 안내가_있는_조각만_구석에_표시가_있고_올리면_이유가_보이며_이름과_겹치지_않는다() => Run((screen, view) =>
+    public void 쓸_수_없는_조각만_구석에_표시가_있고_올리면_이유가_보이며_이름과_겹치지_않는다() => Run((screen, view) =>
     {
         foreach (var slot in screen.Slots.Slots)
         {
-            slot.SetLink(SlotLink.Create("G", "진한 부드러운 수채 붓 연습용 1"), null, "", notice: "알아 둘 내용");
+            slot.SetLink(SlotLink.Create("G", "진한 부드러운 수채 붓 연습용 1"), null, "쓸 수 없는 이유", notice: "알아 둘 내용");
         }
 
-        screen.Slots.Slots[1].SetLink(null, null, "");
-        screen.Slots.Slots[2].SetLink(SlotLink.Create("G", "G펜"), null, "쓸 수 없는 이유", notice: "알아 둘 내용");
+        screen.Slots.Slots[1].SetLink(SlotLink.Create("G", "G펜"), null, "", notice: "알아 둘 내용");
         Idle();
 
-        Assert.Equal(["i", "", "!"], screen.Slots.Slots.Take(3).Select(slot => slot.MarkText));
+        Assert.Equal(["!", "", "!"], screen.Slots.Slots.Take(3).Select(slot => slot.MarkText));
         Assert.Equal("쓸 수 없는 이유\n알아 둘 내용", MarkOf(2).ToolTip);
         Assert.False(MarkOf(1).IsVisible);
         foreach (var index in Enumerable.Range(0, 8).Where(index => index != 1))
