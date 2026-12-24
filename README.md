@@ -51,3 +51,7 @@ dotnet test
 - 패키지는 정확한 버전으로 고정합니다.
 - 비밀값과 `.env`는 커밋하지 않습니다.
 - 에이전트 설정과 설계 문서(`.claude/`, `.kiro/`)는 로컬에서만 관리하고 커밋하지 않습니다.
+
+## 라이선스
+
+[MIT](LICENSE). 함께 배포하는 소프트웨어의 라이선스는 [THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt)에 있습니다.
