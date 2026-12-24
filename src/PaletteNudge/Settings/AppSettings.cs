@@ -37,6 +37,9 @@ internal sealed record AppSettings
     /// <summary>색 테마의 이름. gray, darkGray 중 하나. 모르는 값은 gray로 본다(app-ui FR-056).</summary>
     public string Theme { get; init; } = "gray";
 
+    /// <summary>원형 퀵슬롯의 크기(%). 80~150이고 5 단위다. 범위를 벗어난 값은 100으로 본다(ui-ux FR-057).</summary>
+    public int QuickSlotScale { get; init; } = 100;
+
     /// <summary>이름을 붙인 슬롯 연결 묶음, 화면 이름은 세트(preset FR-011). 최대 20개.</summary>
     public IReadOnlyList<PresetSettings> Presets { get; init; } = [];
 

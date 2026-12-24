@@ -510,6 +510,28 @@ public sealed class MainWindowTests : IDisposable
     }
 
     [Fact]
+    public void 퀵슬롯_크기를_바꾸면_저장하고_다시_열_때_그대로이며_기본값으로_되돌린다()
+    {
+        RunOnStaThread(() =>
+        {
+            var window = CreateWindow();
+            UpdateBindings();
+            Assert.Equal((100, false), (window.OverlayArea.SizeSlider.Value, window.OverlayArea.ResetSizeButton.IsEnabled));
+
+            window.OverlayArea.SizeSlider.Value = 130;
+            window.Exit();
+            Assert.Equal(130, new SettingsStore(_root).Current.QuickSlotScale);
+
+            window = CreateWindow();
+            UpdateBindings();
+            Assert.Equal(130, window.OverlayArea.SizeSlider.Value);
+            window.OverlayArea.ResetSizeButton.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
+            window.Exit();
+            Assert.Equal(100, new SettingsStore(_root).Current.QuickSlotScale);
+        });
+    }
+
+    [Fact]
     public void 슬롯_영역의_CSP_연결로_가기를_누르면_CSP_연결_영역을_연다()
     {
         RunOnStaThread(() =>
