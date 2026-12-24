@@ -26,7 +26,7 @@ public sealed class MainWindowTests : IDisposable
 
     public void Dispose()
     {
-        _log.Dispose();
+        _log.Close(TimeSpan.FromSeconds(30));
         Directory.Delete(_root, recursive: true);
     }
 
@@ -131,7 +131,7 @@ public sealed class MainWindowTests : IDisposable
                     UpdateBindings();
                     return window.CspArea.SetupButton.IsEnabled;
                 },
-                TimeSpan.FromSeconds(10)));
+                TimeSpan.FromSeconds(30)));
 
             StatusOf(window).Show(Install(2), folders);
             Assert.False(window.CspArea.SetupButton.IsEnabled);

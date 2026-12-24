@@ -104,8 +104,7 @@ public sealed class PresetFileTests : IDisposable
     [Fact]
     public void 가져오면_목록_끝에_더하고_지금_세트와_슬롯은_그대로다()
     {
-        using var log = new LogService(Path.Combine(_root, "logs"));
-        var slots = new SlotListViewModel([new SlotSettings { No = 1, Key = new SlotKeySettings { Vk = F5 }, Link = Link("F1", "저장") }], log);
+        var slots = new SlotListViewModel([new SlotSettings { No = 1, Key = new SlotKeySettings { Vk = F5 }, Link = Link("F1", "저장") }], NullLog.Instance);
         var presets = new PresetListViewModel([Set("A", Link("F1", "저장"))], "A", slots, _ => true);
         var before = presets.Saved[0];
         var changed = 0;
@@ -128,8 +127,7 @@ public sealed class PresetFileTests : IDisposable
     [InlineData("12345678901234567😀9", "12345678901234567 2")]
     public void 번호를_붙여도_20자를_넘지_않고_글자를_반으로_자르지_않는다(string name, string expected)
     {
-        using var log = new LogService(Path.Combine(_root, "logs"));
-        var presets = new PresetListViewModel([Set(name)], name, new SlotListViewModel([], log), _ => true);
+        var presets = new PresetListViewModel([Set(name)], name, new SlotListViewModel([], NullLog.Instance), _ => true);
 
         presets.Import([Set(name)]);
 
@@ -158,9 +156,8 @@ public sealed class PresetFileTests : IDisposable
     [Fact]
     public void 자리가_없으면_고를_수_없고_더하지도_않는다()
     {
-        using var log = new LogService(Path.Combine(_root, "logs"));
         var saved = Enumerable.Range(1, PresetListViewModel.MaxCount + 1).Select(number => Set($"세트 {number}")).ToList();
-        var presets = new PresetListViewModel(saved, "세트 1", new SlotListViewModel([], log), _ => true);
+        var presets = new PresetListViewModel(saved, "세트 1", new SlotListViewModel([], NullLog.Instance), _ => true);
         var choice = new PresetImportViewModel([Set("A")], presets.Room);
 
         Assert.Equal((0, false), (presets.Room, choice.CanImport));

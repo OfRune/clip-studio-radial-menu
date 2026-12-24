@@ -25,7 +25,7 @@ public sealed class BaseKeySetupViewModelTests : IDisposable
 
     public void Dispose()
     {
-        _log.Dispose();
+        _log.Close(TimeSpan.FromSeconds(30));
         Directory.Delete(_root, recursive: true);
     }
 

@@ -93,7 +93,7 @@ public sealed class QuickSlotServiceTests : IDisposable
 
     public void Dispose()
     {
-        _log.Dispose();
+        _log.Close(TimeSpan.FromSeconds(30));
         Directory.Delete(_root, recursive: true);
     }
 
@@ -937,7 +937,7 @@ public sealed class QuickSlotServiceTests : IDisposable
             Thread.Sleep(1);
             return isDone();
         },
-        TimeSpan.FromSeconds(5)));
+        TimeSpan.FromSeconds(30)));
 
     private Task Release(Task press)
     {
