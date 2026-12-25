@@ -4,6 +4,7 @@
 
 **클립스튜디오 페인트(Clip Studio Paint, 클튜, CSP)에서 브러시와 기능을 원형 메뉴나 키 하나로 바로 고르는 Windows 앱입니다.**
 팔레트까지 커서를 옮기지 않고, 그리던 자리에서 서브툴을 바꾸고 색을 고를 수 있습니다. 무료이며 오픈 소스입니다.
+아직 미완성입니다. 1.x버전에서만 작동가능하고 많은 부분을 수정 중에 있으니 잠시 기다려 주세요!
 
 [**최신 버전 내려받기**](https://github.com/OfRune/clip-studio-radial-menu/releases/latest) · Windows 10 이상 64비트 · Clip Studio Paint 1.x
 
