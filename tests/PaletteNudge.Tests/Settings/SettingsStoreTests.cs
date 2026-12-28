@@ -81,6 +81,19 @@ public sealed class SettingsStoreTests : IDisposable
     }
 
     [Fact]
+    public void 이전_버전이_남긴_오버레이_항목은_버리고_나머지를_읽으며_다시_저장하지_않는다()
+    {
+        Directory.CreateDirectory(Folder);
+        File.WriteAllText(FilePath, "{ \"version\": 2, \"overlay\": { \"enabled\": false, \"position\": { \"monitor\": \"A\", \"x\": 1, \"y\": 2 } }, \"theme\": \"darkGray\" }");
+
+        var store = new SettingsStore(Folder);
+
+        Assert.Equal(("", "darkGray"), (store.LoadNotice, store.Current.Theme));
+        Assert.True(store.Save(store.Current));
+        Assert.DoesNotContain("overlay", File.ReadAllText(FilePath));
+    }
+
+    [Fact]
     public void 퀵슬롯_키를_저장하고_다시_읽는다()
     {
         var key = new SlotKeySettings { Vk = 0x75, Name = "F6" };
