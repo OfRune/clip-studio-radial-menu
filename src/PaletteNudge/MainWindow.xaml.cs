@@ -12,7 +12,6 @@ using PaletteNudge.Csp;
 using PaletteNudge.Features;
 using PaletteNudge.Logging;
 using PaletteNudge.Notify;
-using PaletteNudge.Overlay;
 using PaletteNudge.Presets;
 using PaletteNudge.QuickSlot;
 using PaletteNudge.Relay;
@@ -45,18 +44,11 @@ public partial class MainWindow : Window
     private readonly SlotListViewModel _slots;
     private readonly SlotAssignViewModel _assign;
     private readonly FeatureDb _featureDb;
-    private readonly OverlayViewModel _overlay;
-    private readonly OverlayWindow _overlayWindow;
-    private readonly OverlaySettingsViewModel _overlaySettings;
-    private bool _isCspActive;
 
     private readonly PresetListViewModel _presets;
 
-    /// <summary>트레이 메뉴의 프리셋 목록이 쓴다.</summary>
     internal PresetListViewModel Presets => _presets;
 
-    /// <summary>트레이 메뉴의 오버레이 켜기/끄기가 같은 값을 바꾼다.</summary>
-    internal OverlaySettingsViewModel OverlayOptions => _overlaySettings;
     private readonly FeatureListViewModel _featureList;
 
     private readonly SettingsStore _settings;
@@ -98,21 +90,20 @@ public partial class MainWindow : Window
             _log.Write("error", new { call = "FeatureDb.Load", type = _featureDb.Problem });
         }
 
-        var withDefaults = PresetDefaults.Apply(PresetStart.Apply(SlotKeyDefaults.Apply(settings.Current)), _featureDb);
-        _slots = new SlotListViewModel(withDefaults.Slots, log, withDefaults.QuickSlotKey);
+        var withDefaults = PresetStart.Apply(settings.IsNew ? settings.Current with { Presets = PresetDefaults.Create(_featureDb) } : settings.Current);
+        _slots = new SlotListViewModel(withDefaults.Slots, log);
 
         var featureKeys = FeatureKeys.ForWindows(null);
         _featureList = new FeatureListViewModel(_featureDb, featureKeys);
         _slots.UseFeatures(_featureDb, featureKeys);
         _slots.UseTester(new SlotTester(TestSender.ForWindows(_relay), CspProcess.IsRunning, CspProcess.BringForward));
-        _presets = new PresetListViewModel(withDefaults.Presets, withDefaults.ActivePreset, _slots, message => _notices.Confirm(this, message));
-        // 슬롯과 지금 세트를 한 번에 저장해야 도중에 꺼져도 둘이 달라지지 않는다
+        _presets = new PresetListViewModel(withDefaults.Presets, _slots, message => _notices.Confirm(this, message));
+        _tools.UseAppKeys(_slots.AppKeys);
+        _slots.Changed += (_, _) => _tools.UseAppKeys(_slots.AppKeys);
         _presets.Changed += (_, _) => SaveSettings(_settings.Current with
         {
-            Slots = _slots.ToSettings(),
-            QuickSlotKey = _slots.QuickSlotKeyToSettings(),
+            Slots = _slots.DirectKeysToSettings(),
             Presets = _presets.Saved,
-            ActivePreset = _presets.ActiveName,
         });
         InfoArea.ExportPresetsRequested += (_, _) => ExportPresets();
         InfoArea.RestoreKeysRequested += (_, _) => OpenRestore();
@@ -133,28 +124,19 @@ public partial class MainWindow : Window
         watcher.Changed += receiver.SetCspActive;
         watcher.Changed += TrayStatus.SetCspActive;
         Closed += (_, _) => watcher.Stop();
-        _overlay = new OverlayViewModel(_slots, settings.Current.Overlay, Task.Delay);
-        _overlayWindow = new OverlayWindow(_overlay);
-        _overlayWindow.Moved += position => ChangeOverlay(_settings.Current.Overlay with { Position = position });
-        _overlayWindow.TurnOffRequested += (_, _) => ChangeOverlay(_settings.Current.Overlay with { Enabled = false });
-        _overlayWindow.OpenSettingsRequested += (_, _) => BringToFront();
-        _overlaySettings = new OverlaySettingsViewModel(settings.Current.Overlay);
-        _overlaySettings.Changed += ChangeOverlay;
-        OverlayArea.DataContext = _overlaySettings;
         var themes = new ThemeSettingsViewModel(Theme.Find(settings.Current.Theme));
         themes.Changed += ChangeTheme;
-        OverlayArea.ThemeArea.DataContext = themes;
-        receiver.Sent += async number => await _overlay.FlashAsync(number);
-        watcher.Changed += isActive =>
-        {
-            _isCspActive = isActive;
-            UpdateOverlay();
-        };
-        Closed += (_, _) => _overlayWindow.Close();
+        ScreenArea.ThemeArea.DataContext = themes;
         var quickSlotWindow = new QuickSlotWindow();
+        quickSlotWindow.WheelTurned += delta =>
+        {
+            if (ActiveWindow.IsCsp())
+            {
+                NativeMethods.SendWheelToActiveWindow(delta);
+            }
+        };
         var probes = new QuickSlotProbes(ActiveWindow.IsCsp, NativeMethods.IsKeyDown, NativeMethods.IsMouseButtonDown, NativeMethods.GetCursorPosition);
         var quickSlot = new QuickSlotService(
-            _slots,
             _presets,
             _hotkeys,
             quickSlotWindow,
@@ -166,25 +148,23 @@ public partial class MainWindow : Window
             () => clock.Elapsed,
             Task.Delay);
         quickSlot.EmptyClicked += ShowSlot;
-        quickSlot.Sent += async number => await _overlay.FlashAsync(number);
         Closed += (_, _) => quickSlotWindow.Close();
         var quickSlotSize = new QuickSlotSizeViewModel(settings.Current.QuickSlotScale);
-        OverlayArea.SizeArea.DataContext = quickSlotSize;
+        ScreenArea.SizeArea.DataContext = quickSlotSize;
         quickSlotSize.Changed += percent =>
         {
             SaveSettings(_settings.Current with { QuickSlotScale = percent });
             UseQuickSlotSize(percent);
         };
         UseQuickSlotSize(quickSlotSize.Percent);
-        OverlayArea.Preview.UseOverlay(_overlay);
         _slots.Changed += (_, _) => ShowPreview();
-        _presets.Changed += (_, _) => ShowPreview();
+        _presets.PropertyChanged += (_, _) => ShowPreview();
         ShowPreview();
 
         void UseQuickSlotSize(int percent)
         {
             quickSlotWindow.Percent = percent;
-            OverlayArea.Preview.ShowSize(percent);
+            ScreenArea.Preview.ShowSize(percent);
         }
 
         SettingsNotice.Text = settings.LoadNotice;
@@ -228,7 +208,7 @@ public partial class MainWindow : Window
         permissionTimer.Tick += async (_, _) => await CheckPermissionAsync();
         Closed += (_, _) => permissionTimer.Stop();
 
-        // 창을 띄우지 않고 트레이에서만 시작해도 슬롯 키와 감지가 동작해야 한다(FR-020, main-app design 4.1절)
+        // 창을 띄우지 않고 트레이에서만 시작해도 바로 실행 키와 감지가 동작해야 한다(FR-020, main-app design 4.1절)
         _startWatching = () =>
         {
             watcher.Start();
@@ -244,7 +224,7 @@ public partial class MainWindow : Window
     /// <summary>설정을 초기화해 앱을 다시 시작해야 한다(FR-055).</summary>
     internal event EventHandler? RestartRequested;
 
-    /// <summary>슬롯 키를 Windows에 등록하는 곳. 이 창의 핸들로 등록한다.</summary>
+    /// <summary>바로 실행 키를 Windows에 등록하는 곳. 이 창의 핸들로 등록한다.</summary>
     internal HotkeyService Hotkeys => _hotkeys;
 
     /// <summary>트레이 아이콘의 상태(FR-022).</summary>
@@ -253,7 +233,7 @@ public partial class MainWindow : Window
     /// <summary>창을 닫으면 끝내지 않고 숨긴다. 트레이에 상주하는 앱에서 켠다(FR-020).</summary>
     internal bool HidesOnClose { get; init; }
 
-    /// <summary>창을 띄우지 않고 슬롯 키 받기, CSP 감지, 도구 파일과 권한 확인을 시작한다. 여러 번 불러도 한 번만 시작한다.</summary>
+    /// <summary>창을 띄우지 않고 바로 실행 키 받기, CSP 감지, 도구 파일과 권한 확인을 시작한다. 여러 번 불러도 한 번만 시작한다.</summary>
     internal void StartWatching()
     {
         if (_isWatching)
@@ -261,14 +241,14 @@ public partial class MainWindow : Window
             return;
         }
 
-        // 슬롯 키는 이 창의 핸들로 등록하므로, 창을 띄우기 전에 핸들을 만든다
+        // 바로 실행 키는 이 창의 핸들로 등록하므로, 창을 띄우기 전에 핸들을 만든다
         new WindowInteropHelper(this).EnsureHandle();
         _startWatching();
         // 시작을 마친 뒤에 표시해서, 도중에 실패하면 다음 호출(창 열기 등)에서 다시 시작한다
         _isWatching = true;
     }
 
-    /// <summary>슬롯 키 등록을 풀고 창을 닫는다. 트레이의 "종료"에서 부른다(FR-020).</summary>
+    /// <summary>바로 실행 키 등록을 풀고 창을 닫는다. 트레이의 "종료"에서 부른다(FR-020).</summary>
     internal void Exit()
     {
         _isExiting = true;
@@ -283,17 +263,24 @@ public partial class MainWindow : Window
             WindowState = WindowState.Normal;
         }
 
+        if (!IsVisible)
+        {
+            _presets.SelectFirst();
+        }
+
         Show();
         Activate();
     }
 
-    /// <summary>설정 창을 앞으로 가져와 슬롯 영역에서 그 칸을 고른 상태로 보인다(ui-ux FR-042).</summary>
+    /// <summary>설정 창을 앞으로 가져와 슬롯 영역에서 그 세트의 그 칸을 고른 상태로 보인다(ui-ux FR-042).</summary>
     /// <param name="number">슬롯 번호(1~8).</param>
-    internal void ShowSlot(int number)
+    internal void ShowSlot(PresetRow set, int number)
     {
+        // 숨어 있던 창을 열면 첫 세트가 골라지므로 먼저 연다
+        BringToFront();
+        _presets.Current = set;
         Pages.SelectedItem = SlotPage;
         _assign.SelectedSlot = _slots.Slots[number - 1];
-        BringToFront();
     }
 
     /// <summary>표시 이름은 칸을 벗어날 때 저장하므로, 입력하던 채로 창을 닫아도 남긴다.</summary>
@@ -303,7 +290,7 @@ public partial class MainWindow : Window
         base.OnClosing(e);
         if (HidesOnClose && !_isExiting)
         {
-            // 창만 숨기고 트레이에 남아 슬롯 키를 계속 처리한다(FR-020)
+            // 창만 숨기고 트레이에 남아 바로 실행 키를 계속 처리한다(FR-020)
             e.Cancel = true;
             Hide();
             return;
@@ -311,7 +298,7 @@ public partial class MainWindow : Window
 
         if (!e.Cancel)
         {
-            // 창 핸들이 없어지기 전에 슬롯 키 등록을 푼다. 끝난 뒤에는 키가 CSP로 그대로 간다
+            // 창 핸들이 없어지기 전에 바로 실행 키 등록을 푼다. 끝난 뒤에는 키가 CSP로 그대로 간다
             _hotkeys.SetActive(false);
         }
     }
@@ -376,21 +363,6 @@ public partial class MainWindow : Window
         SaveSettings(_settings.Current with { Csp = csp });
     }
 
-    /// <summary>오버레이 설정을 바로 반영하고 저장한다(ui-ux FR-045).</summary>
-    private void ChangeOverlay(OverlaySettings overlay)
-    {
-        SaveSettings(_settings.Current with { Overlay = overlay });
-        _overlay.UseSettings(overlay);
-        _overlaySettings.Use(overlay);
-        if (overlay.Position is null)
-        {
-            // 위치를 초기화했다. 크기가 그대로면 창 크기가 바뀌지 않아 직접 옮긴다
-            _overlayWindow.Place();
-        }
-
-        UpdateOverlay();
-    }
-
     /// <summary>고른 테마를 열려 있는 모든 창에 바로 반영하고 저장한다(app-ui FR-056).</summary>
     private void ChangeTheme(Theme theme)
     {
@@ -402,20 +374,7 @@ public partial class MainWindow : Window
     }
 
     private void ShowPreview() =>
-        OverlayArea.Preview.ShowSlots([.. _slots.Slots.Select(QuickSlotTarget.Of)], new QuickSlotSets(_presets.Names, _presets.ActiveName));
-
-    /// <summary>오버레이는 켜져 있고 CSP가 활성 창일 때만 보인다(mapping-overlay FR-009).</summary>
-    private void UpdateOverlay()
-    {
-        if (_isCspActive && _overlay.IsEnabled)
-        {
-            _overlayWindow.Show();
-        }
-        else
-        {
-            _overlayWindow.Hide();
-        }
-    }
+        ScreenArea.Preview.ShowSlots([.. _slots.Slots.Select(QuickSlotTarget.Of)], _presets.CurrentName);
 
     private void SaveSettings(AppSettings settings)
     {
@@ -478,7 +437,7 @@ public partial class MainWindow : Window
     {
         ({ CanDetect: false }, _) or (_, { IsReading: true }) => Ui.Get("setup.blocked.reading"),
         ({ Install: null }, _) => Ui.Get("csp.notFound"),
-        ({ Install.IsVerifiedVersion: false }, _) => Ui.Get("setup.blocked.version"),
+        ({ Install.IsSupportedVersion: false }, _) => Ui.Get("setup.blocked.version"),
         ({ CanReadTools: false }, _) or (_, { HasFailed: true }) or (_, { LastReadAt: null }) => Ui.Get("tools.notRead"),
         _ => "",
     };
@@ -593,14 +552,15 @@ public partial class MainWindow : Window
             // 기다리는 사이 다시 읽어 두 번 예약되었을 수 있다
             if (!_settings.Current.FirstRunSetupDone)
             {
-                OpenSetup(AutoGroupTable.GroupUuids, withColorKey: true);
+                OpenSetup(AutoGroupTable.GroupUuids, withColorKey: true, skipsIfDone: true);
             }
         });
     }
 
     /// <param name="groupUuids">기준 키를 지정할 그룹. 첫 설정 도움은 자동 등록 그룹, 남은 기준 키는 연결한 서브툴의 그룹 하나다.</param>
     /// <param name="withColorKey">화면색 추출 단축키도 지정하는지. 그룹 하나만 지정할 때는 지정하지 않는다.</param>
-    private void OpenSetup(IReadOnlyList<string> groupUuids, bool withColorKey)
+    /// <param name="skipsIfDone">고칠 것이 없으면 화면을 열지 않고 첫 설정을 마친 것으로 남기는지.</param>
+    private void OpenSetup(IReadOnlyList<string> groupUuids, bool withColorKey, bool skipsIfDone = false)
     {
         if (_isSetupOpen || FindSetupProblem() != "" || _cspStatus is not { Install: { } install, SelectedFolder.FolderPath: { } folder })
         {
@@ -609,15 +569,22 @@ public partial class MainWindow : Window
 
         var writer = CreateWriter();
         var setup = new BaseKeySetupViewModel(
-            new SetupSource(_tools.Result, _tools.MenuKeys, withColorKey ? _tools.ColorKey : null),
+            new SetupSource(_tools.Result, _tools.MenuKeys, withColorKey ? _tools.ColorKey : null, _slots.AppKeys),
             groupUuids,
             () => new SetupSource(
                 ToolReader.Read(CspSettingsFolder.ToolFilePathIn(folder)),
                 MenuShortcutReader.Read(CspSettingsFolder.MenuShortcutPathIn(folder)),
-                withColorKey ? ColorPickKey.Read(CspSettingsFolder.MenuShortcutPathIn(folder)) : null),
+                withColorKey ? ColorPickKey.Read(CspSettingsFolder.MenuShortcutPathIn(folder)) : null,
+                _slots.AppKeys),
             CspProcess.IsRunning,
             plan => writer.Apply(install, folder, plan),
             _log);
+        if (skipsIfDone && setup.IsAlreadyDone)
+        {
+            RecordFirstRunSetup();
+            return;
+        }
+
         ShowKeyEdit(setup, RecordFirstRunSetup);
     }
 
@@ -665,7 +632,7 @@ public partial class MainWindow : Window
         }
     }
 
-    /// <summary>창이 실제로 뜬 뒤에 남긴다. 저장하지 못하면 이번 실행에서만 다시 열지 않고, 다음 실행에 다시 연다.</summary>
+    /// <summary>창이 실제로 뜬 뒤나 고칠 것이 없어 열지 않았을 때 남긴다. 저장하지 못하면 이번 실행에서만 다시 열지 않고, 다음 실행에 다시 연다.</summary>
     private void RecordFirstRunSetup()
     {
         if (!_settings.Current.FirstRunSetupDone)

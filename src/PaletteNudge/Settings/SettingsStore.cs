@@ -22,7 +22,7 @@ internal sealed class SettingsStore
 
     private readonly string _path;
 
-    /// <summary>읽지 못한 파일을 보관하지도 못했으면 false. 사용자의 설정을 덮어쓰지 않도록 저장하지 않는다.</summary>
+    /// <summary>쓸 수 없는 파일을 보관하지도 못했으면 false. 사용자의 설정을 덮어쓰지 않도록 저장하지 않는다.</summary>
     private readonly bool _canSave = true;
 
     /// <summary>초기화했으면 true. 앱을 끝내면서 하는 저장이 이전 설정을 되살리지 않게 한다.</summary>
@@ -34,11 +34,25 @@ internal sealed class SettingsStore
         _path = Path.Combine(folder, FileName);
         try
         {
-            Current = Read();
+            var read = Read();
+            if (read.Version == AppSettings.SupportedVersion)
+            {
+                Current = read;
+                return;
+            }
+
+            // 아직 쓰는 사람이 없어 옮기지 않는다. 되살리고 싶으면 보관한 파일을 쓸 수 있다
+            IsNew = true;
+            var kept = TryKeep("v2");
+            _canSave = kept is not null;
+            LoadNotice = kept is not null
+                ? Ui.Format("settings.oldVersionKept", kept)
+                : Ui.Get("settings.oldVersionNotKept");
         }
         catch (Exception e) when (IsFileFailure(e) || e is JsonException)
         {
-            var kept = TryKeepBadFile();
+            IsNew = true;
+            var kept = TryKeep("bad");
             _canSave = kept is not null;
             LoadNotice = kept is not null
                 ? Ui.Format("settings.badFileKept", kept)
@@ -50,6 +64,9 @@ internal sealed class SettingsStore
     public string Folder { get; }
 
     public AppSettings Current { get; private set; } = new();
+
+    /// <summary>설정 파일이 없거나 쓸 수 없어 처음 상태로 시작했는지. 이때만 기본 세트를 넣는다(preset FR-061).</summary>
+    public bool IsNew { get; private set; }
 
     /// <summary>시작할 때 사용자에게 알릴 내용. 없으면 빈 문자열.</summary>
     public string LoadNotice { get; } = "";
@@ -124,20 +141,21 @@ internal sealed class SettingsStore
         }
         catch (Exception e) when (e is FileNotFoundException or DirectoryNotFoundException)
         {
+            IsNew = true;
             return new AppSettings();
         }
 
         var settings = JsonSerializer.Deserialize<AppSettings>(content, JsonOptions);
         // 더 새로운 앱이 저장한 파일을 이 버전의 형식으로 덮어쓰면 새 항목이 사라진다
         return settings?.Version is >= 1 and <= AppSettings.SupportedVersion
-            ? settings with { Version = AppSettings.SupportedVersion }
+            ? settings
             : throw new JsonException($"지원하지 않는 설정 파일입니다(버전 {settings?.Version})");
     }
 
-    /// <summary>읽지 못한 파일의 이름을 바꿔 보관하고 새 이름을 돌려준다. 보관하지 못하면 null.</summary>
-    private string? TryKeepBadFile()
+    /// <summary>쓸 수 없는 파일의 이름을 바꿔 보관하고 새 이름을 돌려준다. 보관하지 못하면 null.</summary>
+    private string? TryKeep(string reason)
     {
-        var name = $"{FileName}.bad-{DateTime.Now:yyyyMMdd-HHmmss-fff}";
+        var name = $"{FileName}.{reason}-{DateTime.Now:yyyyMMdd-HHmmss-fff}";
         try
         {
             File.Move(_path, Path.Combine(Folder, name));

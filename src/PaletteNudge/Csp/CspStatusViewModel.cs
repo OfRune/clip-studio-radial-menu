@@ -53,7 +53,7 @@ internal sealed class CspStatusViewModel : INotifyPropertyChanged
     public string WarningText => (_searched, Install) switch
     {
         (true, null) => Ui.Get("csp.pickExe"),
-        (_, { IsVerifiedVersion: false }) => Ui.Get("csp.unverifiedVersion"),
+        (_, { IsSupportedVersion: false }) => Ui.Get("csp.unverifiedVersion"),
         _ => "",
     };
 

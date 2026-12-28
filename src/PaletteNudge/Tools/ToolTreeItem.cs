@@ -21,9 +21,10 @@ internal sealed record ToolTreeItem(
     /// <summary>화면 읽기 프로그램에 알릴 이름.</summary>
     public string FullText => Detail == "" ? Name : $"{Name}, {Detail}";
 
-    public static List<ToolTreeItem> CreateAll(ToolReadResult read, IReadOnlySet<string>? menuKeys)
+    /// <param name="appKeys">앱이 바로 실행 키와 세트 키로 받는 가상 키 코드. 없으면 null.</param>
+    public static List<ToolTreeItem> CreateAll(ToolReadResult read, IReadOnlySet<string>? menuKeys, IReadOnlySet<int>? appKeys = null)
     {
-        var builder = new KeySequenceBuilder(read, menuKeys);
+        var builder = new KeySequenceBuilder(read, menuKeys, appKeys);
         return read.Tools
             .Select(tool =>
             {
