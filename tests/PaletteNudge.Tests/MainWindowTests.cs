@@ -498,7 +498,7 @@ public sealed class MainWindowTests : IDisposable
             Assert.Contains("초기화하지 않았습니다", window.InfoArea.ResetStatusText.Text);
 
             Press();
-            window.OverlayOptions.IsEnabled = !window.OverlayOptions.IsEnabled;
+            window.ScreenArea.SizeSlider.Value = 130;
             window.Exit();
             Assert.Equal((1, false), (restarts, File.Exists(path)));
             Assert.Single(Directory.GetFiles(_root, "settings.json.reset-*"));
@@ -522,15 +522,15 @@ public sealed class MainWindowTests : IDisposable
         {
             var window = CreateWindow();
             UpdateBindings();
-            Assert.True(window.OverlayArea.GrayButton.IsChecked);
+            Assert.True(window.ScreenArea.GrayButton.IsChecked);
 
-            window.OverlayArea.DarkGrayButton.IsChecked = true;
+            window.ScreenArea.DarkGrayButton.IsChecked = true;
             window.Exit();
             Assert.Equal("darkGray", new SettingsStore(_root).Current.Theme);
 
             window = CreateWindow();
             UpdateBindings();
-            Assert.True(window.OverlayArea.DarkGrayButton.IsChecked);
+            Assert.True(window.ScreenArea.DarkGrayButton.IsChecked);
             window.Exit();
         });
     }
@@ -542,16 +542,16 @@ public sealed class MainWindowTests : IDisposable
         {
             var window = CreateWindow();
             UpdateBindings();
-            Assert.Equal((100, false), (window.OverlayArea.SizeSlider.Value, window.OverlayArea.ResetSizeButton.IsEnabled));
+            Assert.Equal((100, false), (window.ScreenArea.SizeSlider.Value, window.ScreenArea.ResetSizeButton.IsEnabled));
 
-            window.OverlayArea.SizeSlider.Value = 130;
+            window.ScreenArea.SizeSlider.Value = 130;
             window.Exit();
             Assert.Equal(130, new SettingsStore(_root).Current.QuickSlotScale);
 
             window = CreateWindow();
             UpdateBindings();
-            Assert.Equal(130, window.OverlayArea.SizeSlider.Value);
-            window.OverlayArea.ResetSizeButton.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
+            Assert.Equal(130, window.ScreenArea.SizeSlider.Value);
+            window.ScreenArea.ResetSizeButton.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
             window.Exit();
             Assert.Equal(100, new SettingsStore(_root).Current.QuickSlotScale);
         });
@@ -577,7 +577,7 @@ public sealed class MainWindowTests : IDisposable
     }
 
     [Fact]
-    public void 영역은_슬롯_오버레이_CSP_연결_정보_네_개이고_세트는_슬롯_영역에서_바꾼다()
+    public void 영역은_슬롯_화면_CSP_연결_정보_네_개이고_세트는_슬롯_영역에서_바꾼다()
     {
         RunOnStaThread(() =>
         {

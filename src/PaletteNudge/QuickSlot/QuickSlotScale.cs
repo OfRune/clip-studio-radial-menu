@@ -1,5 +1,3 @@
-using PaletteNudge.Overlay;
-
 namespace PaletteNudge.QuickSlot;
 
 /// <summary>원형 퀵슬롯의 크기(ui-ux FR-057). 퍼센트로 고르고 저장한다.</summary>

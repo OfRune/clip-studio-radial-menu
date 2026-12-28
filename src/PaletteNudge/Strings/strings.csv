@@ -106,7 +106,7 @@ info.keysHeader,앱이 받는 키
 info.logsHeader,기록
 info.openLogFolderHint,문제가 생겼을 때 확인할 기록이 있습니다.
 info.resetSettings,앱 설정 초기화
-info.resetSettingsConfirm,"앱 설정을 초기화하고 앱을 다시 시작할까요? 세트, 슬롯 키, 퀵슬롯 키, 화면 설정(색 테마, 퀵슬롯 크기, 오버레이), 직접 지정한 CSP 경로가 처음 상태로 돌아가고 첫 설정 도움이 다시 열립니다. 세트를 남기려면 먼저 ""세트 내보내기""를 해 주세요. CSP 파일은 바꾸지 않습니다. CSP 단축키도 되돌리려면 ""CSP 단축키를 처음 상태로 복원""을 쓰세요. 지금 설정은 {0} 폴더에 settings.json.reset-(날짜와 시각) 파일로 보관합니다."
+info.resetSettingsConfirm,"앱 설정을 초기화하고 앱을 다시 시작할까요? 세트, 슬롯 키, 퀵슬롯 키, 화면 설정(색 테마, 퀵슬롯 크기), 직접 지정한 CSP 경로가 처음 상태로 돌아가고 첫 설정 도움이 다시 열립니다. 세트를 남기려면 먼저 ""세트 내보내기""를 해 주세요. CSP 파일은 바꾸지 않습니다. CSP 단축키도 되돌리려면 ""CSP 단축키를 처음 상태로 복원""을 쓰세요. 지금 설정은 {0} 폴더에 settings.json.reset-(날짜와 시각) 파일로 보관합니다."
 info.resetSettingsFailed,지금 설정 파일을 보관하지 못해 초기화하지 않았습니다. 설정 파일을 연 프로그램을 닫고 다시 눌러 주세요
 info.resetSettingsIntro,세트와 슬롯 키 등 이 앱의 설정을 처음 상태로 되돌리고 앱을 다시 시작합니다. CSP의 단축키는 바뀌지 않습니다.
 info.restoreKeys,앱을 처음 실행했을 때의 CSP 단축키로 되돌립니다. 앱이 지정한 기준 키와 화면색 추출 단축키도 없어집니다.
@@ -140,23 +140,6 @@ main.tab.csp,CSP 연결
 main.tab.info,정보
 main.tab.screen,화면
 main.tab.slots,슬롯
-overlay.empty,슬롯 {0}: 연결 없음
-overlay.emptyWithKey,슬롯 {0} ({1}): 연결 없음
-overlay.keyAndLabel,{0} · {1}
-overlay.openSettings,설정 열기
-overlay.settings.enabled,오버레이 보이기
-overlay.settings.enabledHint,CSP가 활성 창일 때 CSP 위에 슬롯 8개를 보입니다. 오버레이를 우클릭해 끌 수도 있습니다
-overlay.settings.opacity,불투명도
-overlay.settings.opacityValue,{0}%
-overlay.settings.resetHint,주 모니터의 아래쪽 가운데로 돌립니다
-overlay.settings.resetPosition,위치 초기화
-overlay.settings.size,크기
-overlay.settings.title,오버레이
-overlay.size.large,크게
-overlay.size.normal,보통
-overlay.size.small,작게
-overlay.title,paletteNudge
-overlay.turnOff,오버레이 끄기
 plan.menuNotRead,"CSP의 메뉴 단축키를 읽지 못해, 쓰이지 않는 기준 키를 고를 수 없습니다"
 plan.noFreeKey,"쓰이지 않는 기준 키(F13~F24, F9~F12)가 없음"
 plan.noSubTool,서브툴이 없음
@@ -341,7 +324,6 @@ tools.saveDelay,CSP는 바뀐 내용을 늦게 저장합니다. CSP에서 방금
 tools.toolKey,도구 키 {0}
 tray.exit,종료
 tray.open,설정 열기
-tray.overlay,오버레이 켜기/끄기
 tray.preset,세트
 tray.state.caution,PaletteNudge: CSP를 찾지 못했거나 키를 보낼 수 없음
 tray.state.normal,PaletteNudge: CSP 연결됨

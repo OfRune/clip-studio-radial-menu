@@ -81,14 +81,16 @@ public sealed class SettingsStoreTests : IDisposable
     }
 
     [Fact]
-    public void 오버레이_설정을_저장하고_다시_읽으며_없으면_켜진_보통_크기로_시작한다()
+    public void 이전_버전이_남긴_오버레이_항목은_버리고_나머지를_읽으며_다시_저장하지_않는다()
     {
-        Assert.Equal(new OverlaySettings { Enabled = true, Size = "normal", Opacity = 100, Position = null }, new AppSettings().Overlay);
-        var overlay = new OverlaySettings { Enabled = false, Size = "large", Opacity = 60, Position = new OverlayPosition(@"\\.\DISPLAY2", -2000, 300) };
+        Directory.CreateDirectory(Folder);
+        File.WriteAllText(FilePath, "{ \"version\": 2, \"overlay\": { \"enabled\": false, \"position\": { \"monitor\": \"A\", \"x\": 1, \"y\": 2 } }, \"theme\": \"darkGray\" }");
 
-        Assert.True(new SettingsStore(Folder).Save(new AppSettings { Overlay = overlay }));
+        var store = new SettingsStore(Folder);
 
-        Assert.Equal(overlay, new SettingsStore(Folder).Current.Overlay);
+        Assert.Equal(("", "darkGray"), (store.LoadNotice, store.Current.Theme));
+        Assert.True(store.Save(store.Current));
+        Assert.DoesNotContain("overlay", File.ReadAllText(FilePath));
     }
 
     [Fact]
