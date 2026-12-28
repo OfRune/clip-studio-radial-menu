@@ -1,91 +1,56 @@
 # PaletteNudge
 
-[한국어](README.md) | **English**
+[한국어](README.md) | English
 
-**A radial menu and hotkey tool for Clip Studio Paint (CSP) on Windows.**
-Switch brushes and sub tools, run CSP commands, and pick colors right at your cursor, without traveling to the palettes. Free and open source.
+A radial menu for Clip Studio Paint on Windows. Press a key and it opens at your cursor, so you don't have to go back to the palettes to switch brushes.
 
-[**Download the latest version**](https://github.com/OfRune/clip-studio-radial-menu/releases/latest) · Windows 10 or later, 64-bit · Clip Studio Paint 1.x–5.x
+<p align="center">
+  <img src="assets/ring-draw.png" width="360" alt="The drawing set, opened with F1">
+  <img src="assets/ring-edit.png" width="360" alt="The editing set, opened with F2">
+</p>
 
-> **The app's interface is currently in Korean only.**
+[**Download**](https://github.com/OfRune/clip-studio-radial-menu/releases/latest) (Windows 10 or later, 64-bit, Clip Studio Paint 1.x–5.x)
 
-<!-- Image 1: assets/radial-menu.gif — opening the radial menu on the canvas, switching brushes and drawing a line -->
+The app is in Korean only for now. It's unfinished and still changing, so if something looks wrong, please [open an issue](https://github.com/OfRune/clip-studio-radial-menu/issues). English is fine.
 
-## Features
+## Install
 
-### Radial menu
-Each set has its own **set key** (세트 키). Press it to open that set as a ring of eight slices at the cursor.
-- **Hold:** move toward a slice and release the key to run it.
-- **Tap:** the ring stays open so you can click a slice with a mouse or pen.
-- **Color circle in the center:** choose your drawing color without closing the ring.
+1. Download the zip, extract everything and run `PaletteNudge.exe`. It isn't code-signed, so if Windows shows "Windows protected your PC", click "More info" → "Run anyway".
+2. Follow the setup window (첫 설정 도움). It adds a few shortcuts to Clip Studio Paint, so you'll have to close CSP once along the way.
+3. Start CSP again and press <kbd>F1</kbd> on the canvas.
 
-<!-- Image 2: assets/color-picker.gif — picking a color in the center of the ring -->
+If you've only just installed CSP, open and close it once first. Its settings files don't exist until then.
 
-### Sets
-A set is a layout of eight slices, and the same key always opens the same set. Two sets are included to start with, and you can change both their contents and their keys.
-- **F1 Draw (그리기):** G-pen, pencil, eraser, fill, enclose and fill, round watercolor brush, airbrush, blend
-- **F2 Edit (편집):** lasso selection, deselect, invert selection, scale/rotate, free transform, clip to layer below, hue/saturation/luminosity, fit to screen
+## Usage
 
-Slices can hold sub tools, tools, tool groups, or CSP commands. Sub tools are picked from a list read from your own copy of CSP. You can create up to 20 sets and share them as files.
+<kbd>F1</kbd> opens the drawing set and <kbd>F2</kbd> the editing set. Hold the key, move toward a slice and let go to run it. If you tap the key instead, the menu stays open and you can click a slice. The middle is a color picker.
 
-### Direct keys
-Run a sub tool or command with a single key, without opening the ring. You can set up to eight direct keys (바로 실행 키), and they do the same thing whichever set you use.
+You can change the slices and the keys in the settings window, and make up to 20 sets.
 
-<!-- Image 3: assets/slots.png — the slot screen -->
+![Settings window](assets/settings.png)
 
-### Appearance
-Adjust the size of the ring and choose a gray or dark gray theme.
+For something you use all the time, set a direct key (바로 실행 키). It runs without opening the menu.
 
-## Installation
+To open the menu with a pen button, assign a set key such as <kbd>F1</kbd> to the button in your tablet driver. I've mostly tested with a mouse, so let me know if something doesn't work with your tablet.
 
-1. Download `PaletteNudge-<version>-win-x64.zip` from the [latest release](https://github.com/OfRune/clip-studio-radial-menu/releases/latest) and **extract all files**. You don't need to install .NET.
-2. Run `PaletteNudge.exe`. If a "Windows protected your PC" window appears, select "More info", then "Run anyway". It appears because the app isn't code-signed yet.
-3. Follow the first-time setup (첫 설정 도움) to assign the shortcuts the app needs in CSP. It shows you every change first, and applies them only after you confirm and close CSP.
-4. Press F1 or F2 in CSP to open a ring. You can change the **set keys** and the slices on the slot screen (슬롯).
+## Good to know
 
-Run CSP at least once after installing it so that the app can find it.
+- CSP's own F1 (Help) and F2 (Cut) don't work while the app is running. Change the set keys if you need them.
+- The app edits CSP's shortcut settings. It shows you the changes first and backs the files up to `%APPDATA%\paletteNudge\backups`. To undo them, use "CSP 단축키를 처음 상태로 복원" on the info page (정보).
+- Commands are run by pressing their shortcuts for you, so a command with no shortcut needs one in CSP before you can pick it.
+- Closing the window leaves the app in the tray. To quit, right-click the tray icon and choose "종료".
+- Settings and logs stay in `%APPDATA%\paletteNudge` on your PC.
 
-## FAQ
+## Build
 
-### Can I use a radial menu (pie menu) in Clip Studio Paint?
-Yes. Keep PaletteNudge running and press a set key to open a radial menu at the cursor. It opens only while CSP is the active window.
-
-### Does it work with Clip Studio Paint 2.x or later?
-Yes. Versions 1.x through 5.x are supported. If something goes wrong, please [open an issue](https://github.com/OfRune/clip-studio-radial-menu/issues) with your CSP version.
-
-### Does it change my CSP settings?
-It writes a few shortcuts to CSP's shortcut settings files: base keys used to reach sub tools (such as F13–F24) and a shortcut for picking a color from the screen. If a group already has a shortcut, the app uses it as is. It asks you first and backs up the files to `%APPDATA%\paletteNudge\backups`. You can undo the changes with "CSP 단축키를 처음 상태로 복원" (restore CSP shortcuts) on the info screen.
-
-### Does it work with a pen tablet?
-It's designed to open from a pen button: assign a set key to each button in your tablet driver. However, testing so far has mostly been done with a mouse. If you run into a problem with your tablet, please [open an issue](https://github.com/OfRune/clip-studio-radial-menu/issues).
-
-### What happens to F1 and F2 in CSP?
-While the app is running and CSP is the active window, the app receives your set keys and direct keys, so CSP shortcuts on the same keys (Help and Cut for F1 and F2) won't work. You can change or clear them.
-
-### Why can't I select some commands?
-The app runs commands by pressing their CSP shortcuts for you. If a command has no shortcut, assign one in CSP's shortcut settings first.
-
-### How do I quit the app?
-Closing the window leaves it running in the notification area. Right-click its icon and select "종료" (Quit).
-
-### Where is my data stored?
-Settings are saved in `%APPDATA%\paletteNudge`, and activity logs in its `logs` folder. Both stay on your PC.
-
-## Feedback
-
-Please [open an issue](https://github.com/OfRune/clip-studio-radial-menu/issues) with your CSP version, the app version (shown on the info screen), and what you were doing. English is welcome.
-
-## Build from source
-
-Requires the .NET 10 SDK. Built with C# and WPF.
+You need the .NET 10 SDK.
 
 ```bash
 dotnet run --project src/PaletteNudge
-dotnet publish src/PaletteNudge -p:PublishProfile=release -o publish
 ```
 
 ## License
 
-[MIT](LICENSE). Licenses for bundled software are listed in [THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt).
+[MIT](LICENSE). Bundled libraries are listed in [THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt).
 
-Clip Studio Paint is a product of CELSYS. PaletteNudge is an independent project and is not affiliated with CELSYS.
+This is a personal project and isn't affiliated with CELSYS.
