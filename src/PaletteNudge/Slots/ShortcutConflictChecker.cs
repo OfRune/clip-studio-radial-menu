@@ -4,7 +4,7 @@ using PaletteNudge.Strings;
 namespace PaletteNudge.Slots;
 
 /// <summary>
-/// 슬롯 키가 CSP의 단축키와 겹치는지 확인한다(FR-002). 겹쳐도 막지 않고 알리기만 한다. 수정키가 붙은 CSP 단축키는 겹치지 않는 것으로 본다.
+/// 바로 실행 키가 CSP의 단축키와 겹치는지 확인한다(FR-002). 겹쳐도 막지 않고 알리기만 한다. 수정키가 붙은 CSP 단축키는 겹치지 않는 것으로 본다.
 /// CSP가 키를 적는 방법을 모르는 키는 그 부분을 확인하지 못했다고 알리고 지정은 막지 않는다.
 /// </summary>
 /// <param name="toolKeys">도구와 서브툴이 쓰는 CSP 키 번호와 그 이름.</param>

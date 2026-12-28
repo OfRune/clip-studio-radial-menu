@@ -79,7 +79,7 @@ public sealed class SlotKeyReceiverTests : IDisposable
     }
 
     [Fact]
-    public void CSP가_활성일_때_슬롯_키를_누르면_연결된_키를_한_번_보낸다()
+    public void CSP가_활성일_때_바로_실행_키를_누르면_연결된_키를_한_번_보낸다()
     {
         _hotkeys.OnMessage(1);
         Assert.Empty(_sent);
@@ -89,8 +89,8 @@ public sealed class SlotKeyReceiverTests : IDisposable
 
         var (keys, source) = Assert.Single(_sent);
         Assert.Equal([0x7C], keys.VirtualKeys);
-        Assert.Equal("slot1", source);
-        Assert.Contains("\"active\":true,\"registeredSlots\":[1,2,3]", ReadLog());
+        Assert.Equal("directKey1", source);
+        Assert.Contains("\"active\":true,\"registeredDirectKeys\":[1,3]", ReadLog());
     }
 
     [Fact]
@@ -101,11 +101,11 @@ public sealed class SlotKeyReceiverTests : IDisposable
         _hotkeys.OnMessage(1);
 
         Assert.Empty(_sent);
-        Assert.Contains("\"source\":\"slot1\",\"reason\":\"마우스 버튼이 눌려 있음\"", ReadLog());
+        Assert.Contains("\"source\":\"directKey1\",\"reason\":\"마우스 버튼이 눌려 있음\"", ReadLog());
     }
 
     [Fact]
-    public void 같은_슬롯_키를_보낸_뒤_잠깐_안에_다시_누르면_보내지_않는다()
+    public void 같은_바로_실행_키를_보낸_뒤_잠깐_안에_다시_누르면_보내지_않는다()
     {
         _receiver.SetCspActive(true);
         _hotkeys.OnMessage(1);
@@ -113,7 +113,7 @@ public sealed class SlotKeyReceiverTests : IDisposable
         _now = Window - TimeSpan.FromMilliseconds(1);
         _hotkeys.OnMessage(1);
         Assert.Single(_sent);
-        Assert.Contains("\"source\":\"slot1\",\"reason\":\"같은 슬롯 키를 방금 보냄\"", ReadLog());
+        Assert.Contains("\"source\":\"directKey1\",\"reason\":\"같은 바로 실행 키를 방금 보냄\"", ReadLog());
 
         // 건너뛴 눌림은 시간을 새로 재지 않는다. 마지막으로 보낸 때부터 잰다
         _now = Window;
@@ -185,7 +185,7 @@ public sealed class SlotKeyReceiverTests : IDisposable
     }
 
     [Fact]
-    public void 슬롯_키를_꾹_누르면_뗄_때까지_다시_보내지_않는다()
+    public void 바로_실행_키를_꾹_누르면_뗄_때까지_다시_보내지_않는다()
     {
         _receiver.SetCspActive(true);
         _isKeyDown = true;
@@ -196,7 +196,7 @@ public sealed class SlotKeyReceiverTests : IDisposable
         _now = TimeSpan.FromSeconds(0.5);
         _hotkeys.OnMessage(1);
         Assert.Single(_sent);
-        Assert.Contains("\"source\":\"slot1\",\"reason\":\"슬롯 키를 누르고 있음\"", ReadLog());
+        Assert.Contains("\"source\":\"directKey1\",\"reason\":\"바로 실행 키를 누르고 있음\"", ReadLog());
 
         // 아직 누르고 있으면 다시 확인한다
         var check = _releaseCheck;
@@ -212,14 +212,14 @@ public sealed class SlotKeyReceiverTests : IDisposable
     }
 
     [Fact]
-    public void 다른_슬롯_키는_같은_목표여도_바로_보낸다()
+    public void 다른_바로_실행_키는_같은_목표여도_바로_보낸다()
     {
         _receiver.SetCspActive(true);
 
         _hotkeys.OnMessage(1);
         _hotkeys.OnMessage(3);
 
-        Assert.Equal(["slot1", "slot3"], _sent.Select(sent => sent.Item2));
+        Assert.Equal(["directKey1", "directKey3"], _sent.Select(sent => sent.Item2));
     }
 
     [Fact]
@@ -237,13 +237,18 @@ public sealed class SlotKeyReceiverTests : IDisposable
     }
 
     [Fact]
-    public void 연결이_비어_있으면_보내지_않는다()
+    public void 연결이_없는_키는_받지_않아_CSP가_쓰고_연결하면_받고_연결을_지우면_푼다()
     {
         _receiver.SetCspActive(true);
-        _hotkeys.OnMessage(2);
+        Assert.Equal([1, 3], _hotkeys.Registered);
 
+        _slots.Link(_slots.DirectKeys[1], new ToolTreeItem("G펜", "", [], new KeySequence("G펜", [0x7C]), "G"));
+        Assert.Equal([1, 2, 3], _hotkeys.Registered.Order());
+
+        _slots.Unlink(_slots.DirectKeys[1]);
+        Assert.Equal([1, 3], _hotkeys.Registered.Order());
+        _hotkeys.OnMessage(2);
         Assert.Empty(_sent);
-        Assert.Contains("연결이 비어 있음", ReadLog());
     }
 
     [Fact]
@@ -254,7 +259,7 @@ public sealed class SlotKeyReceiverTests : IDisposable
         _hotkeys.OnMessage(1);
 
         Assert.Empty(_sent);
-        Assert.Contains("\"source\":\"slot1\",\"reason\":\"CSP의 도구 정보를 아직 읽지 못했습니다. 위의 \\\"도구 정보 다시 읽기\\\"를 누르세요\"", ReadLog());
+        Assert.Contains("\"source\":\"directKey1\",\"reason\":\"CSP의 도구 정보를 아직 읽지 못했습니다. 위의 \\\"도구 정보 다시 읽기\\\"를 누르세요\"", ReadLog());
     }
 
     [Fact]
@@ -274,15 +279,15 @@ public sealed class SlotKeyReceiverTests : IDisposable
         _receiver.SetCspActive(true);
         _receiver.SetCspActive(false);
         _receiver.SetCspActive(true);
-        var slot = _slots.Slots[0];
+        var slot = _slots.DirectKeys[0];
         Assert.Contains("다른 프로그램", slot.ProblemText);
-        Assert.Equal("", _slots.Slots[1].ProblemText);
+        Assert.Equal("", _slots.DirectKeys[1].ProblemText);
 
-        slot.StartCapture();
-        slot.Press(0x76, hasModifier: false);
+        slot.Key.StartCapture();
+        slot.Key.Press(0x76, hasModifier: false);
 
         Assert.Equal("", slot.ProblemText);
-        Assert.Equal([1, 2, 3], _hotkeys.Registered);
+        Assert.Equal([1, 3], _hotkeys.Registered);
         Assert.Single(ReadLog().Split("RegisterHotKey").Skip(1));
     }
 

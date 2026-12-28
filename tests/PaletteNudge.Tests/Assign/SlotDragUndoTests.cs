@@ -1,4 +1,5 @@
 using PaletteNudge.Slots;
+using PaletteNudge.Tools;
 
 namespace PaletteNudge.Tests.Assign;
 
@@ -25,10 +26,8 @@ public sealed class SlotDragUndoTests : IDisposable
     }
 
     [Fact]
-    public void 칸끼리_놓으면_표시_이름과_함께_맞바꾸고_슬롯_키는_그대로이며_한_번에_되돌린다()
+    public void 칸끼리_놓으면_표시_이름과_함께_맞바꾸고_한_번에_되돌린다()
     {
-        Slot(1).StartCapture();
-        Slot(1).Press(0x74, hasModifier: false);
         _screen.Assign.Drop(_screen.Row("G펜"), Slot(1));
         _screen.Assign.Drop(_screen.Row("저장"), Slot(3));
         Slot(1).Label = "선 따기";
@@ -38,7 +37,6 @@ public sealed class SlotDragUndoTests : IDisposable
         _screen.Assign.Drop(Slot(1), Slot(3));
 
         Assert.Equal(["저장", Empty, "선 따기"], _screen.Names.Take(3));
-        Assert.Equal((0x74, null), (Slot(1).VirtualKey, Slot(3).VirtualKey));
         Assert.Equal((3, 1), (_screen.Assign.SelectedSlot.Number, saved));
         Assert.Equal("선 따기", _screen.Presets.Saved[0].Slots[2].Link?.Label);
         _screen.Presets.Undo();
@@ -57,6 +55,54 @@ public sealed class SlotDragUndoTests : IDisposable
 
         Assert.False(_screen.Presets.CanUndo);
         Assert.Equal("", _screen.Assign.MessageText);
+    }
+
+    [Fact]
+    public void 바로_실행_키의_줄을_고르면_그_줄에_연결하고_그대로_있으며_그룹째_넣기와_되돌리기에_들어가지_않는다()
+    {
+        _screen.Assign.CircleSlot = Slot(3);
+        _screen.Assign.IsDirect = true;
+        _screen.Assign.DirectKey = _screen.Slots.DirectKeys[1];
+        Assert.Equal(("바로 실행 키 2", false), (_screen.Assign.SelectedSlot.Title, _screen.Assign.IsCircle));
+
+        _screen.Assign.Assign(_screen.Row("G펜"));
+        Assert.Equal(("G펜", "바로 실행 키 2에 연결했습니다: G펜"), (_screen.Slots.DirectKeys[1].ListName, _screen.Assign.MessageText));
+        Assert.Same(_screen.Slots.DirectKeys[1], _screen.Assign.SelectedSlot);
+        Assert.All(_screen.Names, name => Assert.Equal(Empty, name));
+        Assert.False(_screen.Presets.CanUndo);
+
+        // 원으로 돌아가면 고르던 칸이 남아 있다
+        _screen.Assign.IsDirect = false;
+        Assert.Same(Slot(3), _screen.Assign.SelectedSlot);
+    }
+
+    [Fact]
+    public void 바로_실행_키에는_서브툴과_도구와_그룹과_기능과_매크로를_모두_연결하고_저장한다()
+    {
+        string[] names = ["G펜", "저장", "저장 두 번"];
+        foreach (var (name, index) in names.Select((name, index) => (name, index)))
+        {
+            _screen.Assign.Drop(_screen.Row(name), Direct(index));
+        }
+
+        _screen.Slots.UseTools(new(ToolReadResult.Empty with
+        {
+            Tools = [new Tool("T", "레이어 이동", [new SubToolGroup("P", "펜", [new SubTool("G", "G펜", 0)], 50)], 51)],
+            UsedKeys = [50, 51],
+            KeyUsers = [new KeyUser("T", "레이어 이동", 51), new KeyUser("P", "펜", 50)],
+        }, new HashSet<string>()));
+        Assert.Equal("", _screen.Slots.Link(Direct(3), Switch(SwitchKind.Tool, "T")));
+        Assert.Equal("", _screen.Slots.Link(Direct(4), Switch(SwitchKind.Group, "P")));
+        foreach (var index in Enumerable.Range(0, 5))
+        {
+            Direct(index).Key.StartCapture();
+            Direct(index).Key.Press(0x70 + index, hasModifier: false);
+        }
+
+        Assert.Equal(["subtool", "feature", "feature", "tool", "group"], _screen.Slots.DirectKeysToSettings().Select(row => row.Link?.Type));
+
+        DirectKeyRow Direct(int index) => _screen.Slots.DirectKeys[index];
+        static ToolTreeItem Switch(SwitchKind kind, string uuid) => new(uuid, "", [], null, null) { Switch = new SwitchTarget(kind, uuid) };
     }
 
     [Fact]

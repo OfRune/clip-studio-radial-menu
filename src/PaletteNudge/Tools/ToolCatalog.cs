@@ -41,7 +41,7 @@ internal sealed class ToolCatalog(ILog log, Func<string, bool>? keepOriginal = n
     /// <summary>메뉴 명령과 자동 동작에 지정된 모든 단축키. 기능 DB의 단축키를 찾는 데 쓴다. 읽지 못했으면 null.</summary>
     public IReadOnlyList<MenuShortcut>? MenuShortcuts { get; private set; }
 
-    /// <summary>앱이 슬롯 키와 세트 키로 받는 키 중 도구 정보에 단축키로도 있는 것의 가상 키 코드. 이런 키는 기준 키로 쓰지 않는다(FR-028).</summary>
+    /// <summary>앱이 바로 실행 키와 세트 키로 받는 키 중 도구 정보에 단축키로도 있는 것의 가상 키 코드. 이런 키는 기준 키로 쓰지 않는다(FR-028).</summary>
     public IReadOnlySet<int> OverlappingAppKeys { get; private set; } = new HashSet<int>();
 
     /// <summary>화면색 추출 단축키의 상태. 도구 정보를 아직 읽지 못했으면 null.</summary>
@@ -56,7 +56,7 @@ internal sealed class ToolCatalog(ILog log, Func<string, bool>? keepOriginal = n
     public bool HasFailed { get; private set; }
 
     /// <summary>앱이 받는 키를 정한다. 기준 키로 쓸 수 있는 단축키가 달라질 때만 목록이 바뀌었다고 알린다.</summary>
-    /// <param name="appKeys">슬롯 키와 세트 키의 가상 키 코드.</param>
+    /// <param name="appKeys">바로 실행 키와 세트 키의 가상 키 코드.</param>
     public void UseAppKeys(IReadOnlySet<int> appKeys)
     {
         _appKeys = appKeys;

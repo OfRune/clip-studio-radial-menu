@@ -50,7 +50,7 @@ internal sealed class ItemListViewModel : INotifyPropertyChanged
     public ItemListViewModel(SlotListViewModel slots, ToolListViewModel tools, FeatureListViewModel features)
     {
         (_slots, _tools, _features) = (slots, tools, features);
-        // 슬롯 키나 도구 정보가 바뀌면 연결할 수 있는 항목도 바뀐다
+        // 바로 실행 키나 도구 정보가 바뀌면 연결할 수 있는 항목도 바뀐다
         slots.PropertyChanged += (_, _) => Update();
         tools.PropertyChanged += (_, _) => Update();
         features.PropertyChanged += (_, _) => Update();

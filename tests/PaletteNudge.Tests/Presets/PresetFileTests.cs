@@ -19,7 +19,7 @@ public sealed class PresetFileTests : IDisposable
     public void Dispose() => Directory.Delete(_root, recursive: true);
 
     [Fact]
-    public void 내보낸_파일에는_슬롯_키가_없고_읽으면_이름과_연결이_그대로다()
+    public void 내보낸_파일에는_바로_실행_키가_없고_읽으면_이름과_연결이_그대로다()
     {
         var preset = Set("스케치", Link("F1", "저장"));
         preset = preset with { Slots = [preset.Slots[0] with { Key = new SlotKeySettings { Vk = F5, Name = "F5" } }] };
@@ -53,7 +53,7 @@ public sealed class PresetFileTests : IDisposable
     }
 
     [Fact]
-    public void 파일에_슬롯_키와_경로가_있어도_읽지_않는다()
+    public void 파일에_바로_실행_키와_경로가_있어도_읽지_않는다()
     {
         File.WriteAllText(FilePath, """
             {
@@ -105,7 +105,7 @@ public sealed class PresetFileTests : IDisposable
     public void 가져오면_목록_끝에_더하고_지금_세트와_슬롯은_그대로다()
     {
         var slots = new SlotListViewModel([new SlotSettings { No = 1, Key = new SlotKeySettings { Vk = F5 }, Link = Link("F1", "저장") }], NullLog.Instance);
-        var presets = new PresetListViewModel([Set("A", Link("F1", "저장"))], "A", slots, _ => true);
+        var presets = new PresetListViewModel([Set("A", Link("F1", "저장"))], slots, _ => true);
         var before = presets.Saved[0];
         var changed = 0;
         presets.Changed += (_, _) => changed++;
@@ -115,9 +115,9 @@ public sealed class PresetFileTests : IDisposable
 
         Assert.Equal(["A", "A 2", "A 3", "B"], presets.Names);
         Assert.Equal(presets.Names, presets.Presets.Select(row => row.Name));
-        Assert.Equal(("A", 1), (presets.ActiveName, changed));
+        Assert.Equal(("A", 1), (presets.CurrentName, changed));
         Assert.Same(before, presets.Saved[0]);
-        Assert.Equal(("F1", F5), (slots.Slots[0].Link?.FeatureId, slots.Slots[0].VirtualKey));
+        Assert.Equal(("F1", F5), (slots.Slots[0].Link?.FeatureId, slots.DirectKeys[0].Key.VirtualKey));
         Assert.Equal("F2", presets.Saved[1].Slots[0].Link?.FeatureId);
     }
 
@@ -127,7 +127,7 @@ public sealed class PresetFileTests : IDisposable
     [InlineData("12345678901234567😀9", "12345678901234567 2")]
     public void 번호를_붙여도_20자를_넘지_않고_글자를_반으로_자르지_않는다(string name, string expected)
     {
-        var presets = new PresetListViewModel([Set(name)], name, new SlotListViewModel([], NullLog.Instance), _ => true);
+        var presets = new PresetListViewModel([Set(name)], new SlotListViewModel([], NullLog.Instance), _ => true);
 
         presets.Import([Set(name)]);
 
@@ -157,7 +157,7 @@ public sealed class PresetFileTests : IDisposable
     public void 자리가_없으면_고를_수_없고_더하지도_않는다()
     {
         var saved = Enumerable.Range(1, PresetListViewModel.MaxCount + 1).Select(number => Set($"세트 {number}")).ToList();
-        var presets = new PresetListViewModel(saved, "세트 1", new SlotListViewModel([], NullLog.Instance), _ => true);
+        var presets = new PresetListViewModel(saved, new SlotListViewModel([], NullLog.Instance), _ => true);
         var choice = new PresetImportViewModel([Set("A")], presets.Room);
 
         Assert.Equal((0, false), (presets.Room, choice.CanImport));

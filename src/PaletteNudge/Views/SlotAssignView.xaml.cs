@@ -8,7 +8,7 @@ using PaletteNudge.Slots;
 
 namespace PaletteNudge.Views;
 
-/// <summary>"슬롯" 탭: 왼쪽 원에서 칸을 고르고 오른쪽 항목을 눌러 연결한다(ui-ux FR-042, FR-058). 화면에 묶인 <see cref="SlotAssignViewModel"/>만 다룬다.</summary>
+/// <summary>"슬롯" 탭: 왼쪽 원이나 바로 실행 키 목록에서 칸을 고르고 오른쪽 항목을 눌러 연결한다(ui-ux FR-042, FR-058). 화면에 묶인 <see cref="SlotAssignViewModel"/>만 다룬다.</summary>
 public partial class SlotAssignView : UserControl
 {
     /// <summary>항목 목록에서 누른 줄. 같은 줄에서 떼야 연결한다.</summary>
@@ -70,6 +70,16 @@ public partial class SlotAssignView : UserControl
         {
             Assign.SaveLabel(LabelBox.Text);
             e.Handled = true;
+        }
+    }
+
+    /// <summary>줄 안의 버튼을 눌러도 그 줄을 고른다. 버튼이 누름을 가져가 목록이 알지 못한다.</summary>
+    private void OnDirectFocus(object sender, KeyboardFocusChangedEventArgs e)
+    {
+        if ((e.OriginalSource as FrameworkElement)?.DataContext is { } data
+            && Assign.Slots.DirectKeys.FirstOrDefault(row => row == data || row.Key == data) is { } row)
+        {
+            Assign.DirectKey = row;
         }
     }
 

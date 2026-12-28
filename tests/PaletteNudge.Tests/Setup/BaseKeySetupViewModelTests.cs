@@ -100,6 +100,7 @@ public sealed class BaseKeySetupViewModelTests : IDisposable
         await setup.ConfirmAsync();
         await setup.ApplyIfCspExitedAsync();
         Assert.True(setup.IsWaiting);
+        Assert.Equal("", setup.NextText);
         Assert.Empty(_applied);
 
         _isCspRunning = false;
@@ -107,6 +108,7 @@ public sealed class BaseKeySetupViewModelTests : IDisposable
         await setup.ApplyIfCspExitedAsync();
 
         Assert.Single(_applied);
+        Assert.Contains("펜 버튼마다 세트 키를 지정하세요", setup.NextText);
         Assert.True(setup is { IsFinished: true, IsApplied: true, CanRetry: false, HasBackup: true });
         Assert.Equal(["도구 › 펜: 1번째 펜0에 F13 지정"], setup.AppliedItems);
         Assert.True(_log.Close(TimeSpan.FromSeconds(30)));

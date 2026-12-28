@@ -6,7 +6,7 @@ using PaletteNudge.Slots;
 
 namespace PaletteNudge.Tests.Presets;
 
-/// <summary>세트 자동 저장, 전환, 만들기, 이름 변경, 삭제(preset FR-011~013).</summary>
+/// <summary>세트 자동 저장, 편집할 세트 고르기, 만들기, 이름 변경, 삭제(preset FR-011~013).</summary>
 public sealed class PresetListViewModelTests : IDisposable
 {
     private const int F5 = 0x74;
@@ -25,7 +25,7 @@ public sealed class PresetListViewModelTests : IDisposable
     }
 
     [Fact]
-    public void 연결을_바꾸면_지금_세트에만_슬롯_키_없이_바로_저장한다()
+    public void 연결을_바꾸면_지금_세트에만_바로_저장하고_바로_실행_키의_연결은_그대로다()
     {
         var slots = Slots(new SlotSettings { No = 1, Key = new SlotKeySettings { Vk = F5 }, Link = Feature("F1", "저장") });
         var presets = Create(slots, "A", Set("A", Feature("F1", "저장")), Set("B", Feature("F2", "자")));
@@ -41,6 +41,7 @@ public sealed class PresetListViewModelTests : IDisposable
         slots.Unlink(slots.Slots[0]);
 
         Assert.Null(presets.Saved[0].Slots[0].Link);
+        Assert.Equal("F1", slots.DirectKeys[0].Link?.FeatureId);
         Assert.All(presets.Saved[0].Slots, slot => Assert.Null(slot.Key));
         Assert.Equal("F2", presets.Saved[1].Slots[0].Link?.FeatureId);
         Assert.Equal(2, changed);
@@ -48,23 +49,40 @@ public sealed class PresetListViewModelTests : IDisposable
     }
 
     [Fact]
-    public void 전환하면_묻지_않고_연결만_바뀌며_한_번_알리고_앞_세트는_그대로다()
+    public void 편집할_세트를_바꾸면_슬롯만_바뀌고_저장할_값과_바로_실행_키는_그대로다()
     {
         var slots = Slots(new SlotSettings { No = 1, Key = new SlotKeySettings { Vk = F5 }, Link = Feature("F1", "저장") });
         var presets = Create(slots, "A", Set("A", Feature("F1", "저장")), Set("B", null, Feature("F2", "자")));
         var changed = 0;
         presets.Changed += (_, _) => changed++;
+        var saved = presets.Saved.ToList();
 
         Assert.True(presets.Apply("B"));
         Assert.True(presets.Apply("B"));
         Assert.False(presets.Apply("없는 세트"));
 
-        Assert.Equal((null, "F2", F5), (slots.Slots[0].Link, slots.Slots[1].Link?.FeatureId, slots.Slots[0].VirtualKey));
-        Assert.Equal(("B", "B", 1), (presets.ActiveName, presets.Current?.Name, changed));
+        Assert.Equal((null, "F2", F5), (slots.Slots[0].Link, slots.Slots[1].Link?.FeatureId, slots.DirectKeys[0].Key.VirtualKey));
+        Assert.Equal("F1", slots.DirectKeys[0].Link?.FeatureId);
+        Assert.Equal(saved, presets.Saved);
+        Assert.Equal(("B", "B", 0), (presets.CurrentName, presets.Current?.Name, changed));
         Assert.Equal("F1", presets.Saved[0].Slots[0].Link?.FeatureId);
         Assert.Empty(_asked);
-        Assert.True(_log.Close(TimeSpan.FromSeconds(30)));
-        Assert.Contains("\"by\":\"preset\"", File.ReadAllText(Assert.Single(Directory.GetFiles(_root))));
+    }
+
+    [Fact]
+    public void 처음에는_첫_세트를_편집하고_창을_다시_열면_첫_세트로_돌아가며_적던_이름은_버린다()
+    {
+        var slots = Slots();
+        var presets = new PresetListViewModel([Set("A", Feature("F1", "저장")), Set("B")], slots, Confirm);
+        Assert.Equal(("A", "F1", ""), (presets.CurrentName, slots.Slots[0].Link?.FeatureId, presets.MessageText));
+
+        presets.Apply("B");
+        presets.StartRename();
+        presets.NameText = "적던 이름";
+        presets.SelectFirst();
+
+        Assert.Equal(("A", "F1", ""), (presets.CurrentName, slots.Slots[0].Link?.FeatureId, presets.MessageText));
+        Assert.Equal((false, "A"), (presets.IsRenaming, presets.NameText));
     }
 
     [Fact]
@@ -76,7 +94,7 @@ public sealed class PresetListViewModelTests : IDisposable
         presets.Add();
 
         Assert.Equal(["세트 1", "세트 3", "세트 2"], presets.Names);
-        Assert.Equal(("세트 2", "세트 2", "3/20"), (presets.ActiveName, presets.NameText, presets.CountText));
+        Assert.Equal(("세트 2", "세트 2", "3/20"), (presets.CurrentName, presets.NameText, presets.CountText));
         Assert.All(slots.Slots, slot => Assert.Null(slot.Link));
         Assert.Equal("F1", presets.Saved[0].Slots[0].Link?.FeatureId);
     }
@@ -121,7 +139,7 @@ public sealed class PresetListViewModelTests : IDisposable
         presets.Rename();
 
         Assert.Equal(["스케치", "B"], presets.Names);
-        Assert.Equal(("스케치", "스케치"), (presets.ActiveName, row?.Name));
+        Assert.Equal(("스케치", "스케치"), (presets.CurrentName, row?.Name));
         Assert.Same(row, presets.Current);
     }
 
@@ -136,13 +154,13 @@ public sealed class PresetListViewModelTests : IDisposable
 
         _answer = false;
         presets.Delete();
-        Assert.Equal((3, deleted), (presets.Saved.Count, presets.ActiveName));
+        Assert.Equal((3, deleted), (presets.Saved.Count, presets.CurrentName));
         _answer = true;
         presets.Delete();
 
         Assert.Equal($"세트 \"{deleted}\"을(를) 삭제할까요? 이 세트의 슬롯 연결과 세트 키도 함께 사라집니다", _asked[^1]);
         Assert.DoesNotContain(deleted, presets.Names);
-        Assert.Equal((next, next, next), (presets.ActiveName, presets.Current?.Name, slots.Slots[0].Link?.FeatureId));
+        Assert.Equal((next, next, next), (presets.CurrentName, presets.Current?.Name, slots.Slots[0].Link?.FeatureId));
         Assert.All(presets.Saved, preset => Assert.Equal(preset.Name, preset.Slots[0].Link?.FeatureId));
     }
 
@@ -167,7 +185,7 @@ public sealed class PresetListViewModelTests : IDisposable
         foreach (var step in new[] { 1, 1, 1, -1, -1 })
         {
             presets.Move(step);
-            visited.Add(presets.ActiveName);
+            visited.Add(presets.CurrentName);
         }
 
         Assert.Equal(["B", "C", "A", "C", "B"], visited);
@@ -178,7 +196,7 @@ public sealed class PresetListViewModelTests : IDisposable
         single.Changed += (_, _) => changed++;
         single.Move(1);
         single.Move(-1);
-        Assert.Equal((false, "A", 0), (single.CanMove, single.ActiveName, changed));
+        Assert.Equal((false, "A", 0), (single.CanMove, single.CurrentName, changed));
     }
 
     [Fact]
@@ -195,11 +213,11 @@ public sealed class PresetListViewModelTests : IDisposable
 
         presets.StartRename();
         presets.Rename();
-        Assert.Equal((false, "A"), (presets.IsRenaming, presets.ActiveName));
+        Assert.Equal((false, "A"), (presets.IsRenaming, presets.CurrentName));
         presets.StartRename();
         presets.NameText = "선화";
         presets.Rename();
-        Assert.Equal((false, "선화"), (presets.IsRenaming, presets.ActiveName));
+        Assert.Equal((false, "선화"), (presets.IsRenaming, presets.CurrentName));
 
         presets.StartRename();
         presets.NameText = "적던 이름";
@@ -216,7 +234,12 @@ public sealed class PresetListViewModelTests : IDisposable
 
     private SlotListViewModel Slots(params SlotSettings[] saved) => new(saved, _log);
 
-    private PresetListViewModel Create(SlotListViewModel slots, string active, params PresetSettings[] saved) => new(saved, active, slots, Confirm);
+    private PresetListViewModel Create(SlotListViewModel slots, string current, params PresetSettings[] saved)
+    {
+        var presets = new PresetListViewModel(saved, slots, Confirm);
+        Assert.True(presets.Apply(current));
+        return presets;
+    }
 
     private bool Confirm(string message)
     {

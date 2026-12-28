@@ -2,7 +2,7 @@ namespace PaletteNudge.Relay;
 
 /// <summary>
 /// 정한 키를 CSP가 활성 창인 동안만 Windows에 등록해서 받는다(FR-005, FR-007).
-/// 키마다 부르는 쪽이 정한 번호로 구분하므로 슬롯 키가 아닌 키도 더할 수 있다.
+/// 키마다 부르는 쪽이 정한 번호로 구분하므로 바로 실행 키가 아닌 키도 더할 수 있다.
 /// </summary>
 /// <param name="register">번호와 가상 키 코드로 등록한다. 등록했으면 null, 아니면 Windows 오류 코드를 돌려준다.</param>
 /// <param name="unregister">번호의 등록을 푼다.</param>

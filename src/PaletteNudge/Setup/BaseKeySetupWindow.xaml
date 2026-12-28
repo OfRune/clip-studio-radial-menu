@@ -181,6 +181,21 @@
                         </Style>
                     </TextBlock.Style>
                 </TextBlock>
+                <TextBlock x:Name="NextText"
+                           DockPanel.Dock="Top"
+                           Text="{Binding NextText, Mode=OneWay}"
+                           TextWrapping="Wrap">
+                    <TextBlock.Style>
+                        <Style TargetType="TextBlock">
+                            <Setter Property="Margin" Value="0,8,0,0" />
+                            <Style.Triggers>
+                                <Trigger Property="Text" Value="">
+                                    <Setter Property="Visibility" Value="Collapsed" />
+                                </Trigger>
+                            </Style.Triggers>
+                        </Style>
+                    </TextBlock.Style>
+                </TextBlock>
                 <StackPanel Margin="0,12,0,0"
                             HorizontalAlignment="Right"
                             DockPanel.Dock="Bottom"

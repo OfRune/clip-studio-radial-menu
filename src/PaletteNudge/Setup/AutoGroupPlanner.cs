@@ -8,7 +8,7 @@ namespace PaletteNudge.Setup;
 /// </summary>
 internal static class AutoGroupPlanner
 {
-    /// <param name="appKeys">앱이 슬롯 키와 세트 키로 받는 가상 키 코드. 없으면 null.</param>
+    /// <param name="appKeys">앱이 바로 실행 키와 세트 키로 받는 가상 키 코드. 없으면 null.</param>
     public static BaseKeyPlan Plan(ToolReadResult read, IReadOnlySet<string>? menuKeys, IReadOnlySet<int>? appKeys = null) =>
         BaseKeyPlanner.Plan(read, menuKeys, AutoGroupTable.GroupUuids, appKeys);
 }

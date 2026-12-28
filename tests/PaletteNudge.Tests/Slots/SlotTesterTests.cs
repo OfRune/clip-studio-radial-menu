@@ -23,7 +23,7 @@ public class SlotTesterTests
     public async Task CSP를_앞으로_가져오려고_시도하고_활성이_되면_그_슬롯의_연결을_한_번_보낸다()
     {
         var list = Create();
-        var slot = list.Slots[0];
+        var slot = list.DirectKeys[0];
         _isActive = true;
 
         await list.TestAsync(slot);
@@ -38,7 +38,7 @@ public class SlotTesterTests
     public async Task 기다리는_동안_남은_시간을_보이고_다른_슬롯은_누를_수_없고_같은_버튼으로_취소한다()
     {
         var list = Create(Linked(2));
-        var (first, second) = (list.Slots[0], list.Slots[1]);
+        var (first, second) = (list.DirectKeys[0], list.DirectKeys[1]);
         var waiting = new List<string>();
         var states = new List<(bool, bool, bool, string)>();
         first.PropertyChanged += (_, _) =>
@@ -77,9 +77,9 @@ public class SlotTesterTests
     {
         var list = Create();
 
-        await list.TestAsync(list.Slots[0]);
+        await list.TestAsync(list.DirectKeys[0]);
 
-        Assert.StartsWith("취소되었습니다. 30초 안에", list.Slots[0].TestText, StringComparison.Ordinal);
+        Assert.StartsWith("취소되었습니다. 30초 안에", list.DirectKeys[0].TestText, StringComparison.Ordinal);
         Assert.Empty(_sent);
     }
 
@@ -89,14 +89,14 @@ public class SlotTesterTests
         var list = Create(Linked(2, "없음"));
         _isActive = true;
 
-        await list.TestAsync(list.Slots[2]);
-        await list.TestAsync(list.Slots[1]);
+        await list.TestAsync(list.DirectKeys[2]);
+        await list.TestAsync(list.DirectKeys[1]);
         _isRunning = false;
-        await list.TestAsync(list.Slots[0]);
+        await list.TestAsync(list.DirectKeys[0]);
 
-        Assert.Equal("연결이 비어 있습니다. 먼저 연결하세요", list.Slots[2].TestText);
-        Assert.Equal("연결을 지금 쓸 수 없어서 보내지 않았습니다", list.Slots[1].TestText);
-        Assert.Equal("CSP가 실행 중이 아닙니다. CSP를 먼저 실행하세요", list.Slots[0].TestText);
+        Assert.Equal("연결이 비어 있습니다. 먼저 연결하세요", list.DirectKeys[2].TestText);
+        Assert.Equal("연결을 지금 쓸 수 없어서 보내지 않았습니다", list.DirectKeys[1].TestText);
+        Assert.Equal("CSP가 실행 중이 아닙니다. CSP를 먼저 실행하세요", list.DirectKeys[0].TestText);
         Assert.Empty(_sent);
         Assert.Equal(0, _broughtForward);
     }
@@ -111,9 +111,9 @@ public class SlotTesterTests
         _isActive = true;
         _result = () => (SendResult)result;
 
-        await list.TestAsync(list.Slots[0]);
+        await list.TestAsync(list.DirectKeys[0]);
 
-        Assert.Equal(text, list.Slots[0].TestText);
+        Assert.Equal(text, list.DirectKeys[0].TestText);
     }
 
     private static SlotSettings Linked(int number, string uuid = "G") =>

@@ -72,16 +72,16 @@ public class SetKeyTests
     }
 
     [Fact]
-    public void 다른_세트_키나_슬롯_키와_같은_키는_서로_거부하고_어디에서_쓰는지_알린다()
+    public void 다른_세트_키나_바로_실행_키와_같은_키는_서로_거부하고_어디에서_쓰는지_알린다()
     {
         var (slots, presets) = Create([Set("A", F6), Set("B")], new SlotSettings { No = 3, Key = new SlotKeySettings { Vk = F5 } });
 
         Press(presets.Presets[1], F5);
-        Assert.Equal((null, "F5은(는) 슬롯 3에서 쓰고 있습니다"), (presets.Presets[1].VirtualKey, presets.Presets[1].ProblemText));
+        Assert.Equal((null, "F5은(는) 바로 실행 키 3에서 쓰고 있습니다"), (presets.Presets[1].VirtualKey, presets.Presets[1].ProblemText));
         presets.Presets[1].Press(F6, hasModifier: false);
         Assert.Equal((null, "F6은(는) 세트 \"A\"에서 쓰고 있습니다"), (presets.Presets[1].VirtualKey, presets.Presets[1].ProblemText));
-        Press(slots.Slots[0], F6);
-        Assert.Equal((null, "F6은(는) 세트 \"A\"에서 쓰고 있습니다"), (slots.Slots[0].VirtualKey, slots.Slots[0].ProblemText));
+        Press(slots.DirectKeys[0].Key, F6);
+        Assert.Equal((null, "F6은(는) 세트 \"A\"에서 쓰고 있습니다"), (slots.DirectKeys[0].Key.VirtualKey, slots.DirectKeys[0].Key.ProblemText));
     }
 
     [Fact]
@@ -102,7 +102,7 @@ public class SetKeyTests
     }
 
     [Fact]
-    public void 저장된_키가_쓸_수_없거나_슬롯_키나_앞_세트와_같으면_그_세트만_비운다()
+    public void 저장된_키가_쓸_수_없거나_바로_실행_키나_앞_세트와_같으면_그_세트만_비운다()
     {
         var (_, presets) = Create(
             [Set("A", F10), Set("B", F5), Set("C", F6), Set("D", F6), Set("E", F2)], new SlotSettings { No = 1, Key = new SlotKeySettings { Vk = F5 } });
@@ -180,6 +180,6 @@ public class SetKeyTests
     private static (SlotListViewModel Slots, PresetListViewModel Presets) Create(PresetSettings[] sets, params SlotSettings[] saved)
     {
         var slots = new SlotListViewModel(saved, NullLog.Instance);
-        return (slots, new PresetListViewModel(sets, sets[0].Name, slots, _ => true));
+        return (slots, new PresetListViewModel(sets, slots, _ => true));
     }
 }

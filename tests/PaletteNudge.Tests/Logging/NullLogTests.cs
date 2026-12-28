@@ -9,7 +9,7 @@ using PaletteNudge.Tools;
 
 namespace PaletteNudge.Tests.Logging;
 
-/// <summary>로그 기능을 빼도(NullLog) 슬롯 키 처리, 키 보내기, 도구 읽기가 그대로 동작한다(FR-049).</summary>
+/// <summary>로그 기능을 빼도(NullLog) 바로 실행 키 처리, 키 보내기, 도구 읽기가 그대로 동작한다(FR-049).</summary>
 public sealed class NullLogTests : IDisposable
 {
     private const int F5 = 0x74;
@@ -19,7 +19,7 @@ public sealed class NullLogTests : IDisposable
     public void Dispose() => Directory.Delete(_root, recursive: true);
 
     [Fact]
-    public void 슬롯_키를_누르면_연결된_키를_보낸다()
+    public void 바로_실행_키를_누르면_연결된_키를_보낸다()
     {
         var slots = new SlotListViewModel(
             [

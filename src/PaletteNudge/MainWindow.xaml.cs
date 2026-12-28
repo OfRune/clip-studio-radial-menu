@@ -90,22 +90,20 @@ public partial class MainWindow : Window
             _log.Write("error", new { call = "FeatureDb.Load", type = _featureDb.Problem });
         }
 
-        var withDefaults = PresetDefaults.Apply(PresetStart.Apply(SlotKeyDefaults.Apply(settings.Current)), _featureDb);
+        var withDefaults = PresetStart.Apply(settings.IsNew ? settings.Current with { Presets = PresetDefaults.Create(_featureDb) } : settings.Current);
         _slots = new SlotListViewModel(withDefaults.Slots, log);
 
         var featureKeys = FeatureKeys.ForWindows(null);
         _featureList = new FeatureListViewModel(_featureDb, featureKeys);
         _slots.UseFeatures(_featureDb, featureKeys);
         _slots.UseTester(new SlotTester(TestSender.ForWindows(_relay), CspProcess.IsRunning, CspProcess.BringForward));
-        _presets = new PresetListViewModel(withDefaults.Presets, withDefaults.ActivePreset, _slots, message => _notices.Confirm(this, message));
+        _presets = new PresetListViewModel(withDefaults.Presets, _slots, message => _notices.Confirm(this, message));
         _tools.UseAppKeys(_slots.AppKeys);
         _slots.Changed += (_, _) => _tools.UseAppKeys(_slots.AppKeys);
-        // 슬롯과 지금 세트를 한 번에 저장해야 도중에 꺼져도 둘이 달라지지 않는다
         _presets.Changed += (_, _) => SaveSettings(_settings.Current with
         {
-            Slots = _slots.ToSettings(),
+            Slots = _slots.DirectKeysToSettings(),
             Presets = _presets.Saved,
-            ActivePreset = _presets.ActiveName,
         });
         InfoArea.ExportPresetsRequested += (_, _) => ExportPresets();
         InfoArea.RestoreKeysRequested += (_, _) => OpenRestore();
@@ -160,7 +158,7 @@ public partial class MainWindow : Window
         };
         UseQuickSlotSize(quickSlotSize.Percent);
         _slots.Changed += (_, _) => ShowPreview();
-        _presets.Changed += (_, _) => ShowPreview();
+        _presets.PropertyChanged += (_, _) => ShowPreview();
         ShowPreview();
 
         void UseQuickSlotSize(int percent)
@@ -210,7 +208,7 @@ public partial class MainWindow : Window
         permissionTimer.Tick += async (_, _) => await CheckPermissionAsync();
         Closed += (_, _) => permissionTimer.Stop();
 
-        // 창을 띄우지 않고 트레이에서만 시작해도 슬롯 키와 감지가 동작해야 한다(FR-020, main-app design 4.1절)
+        // 창을 띄우지 않고 트레이에서만 시작해도 바로 실행 키와 감지가 동작해야 한다(FR-020, main-app design 4.1절)
         _startWatching = () =>
         {
             watcher.Start();
@@ -226,7 +224,7 @@ public partial class MainWindow : Window
     /// <summary>설정을 초기화해 앱을 다시 시작해야 한다(FR-055).</summary>
     internal event EventHandler? RestartRequested;
 
-    /// <summary>슬롯 키를 Windows에 등록하는 곳. 이 창의 핸들로 등록한다.</summary>
+    /// <summary>바로 실행 키를 Windows에 등록하는 곳. 이 창의 핸들로 등록한다.</summary>
     internal HotkeyService Hotkeys => _hotkeys;
 
     /// <summary>트레이 아이콘의 상태(FR-022).</summary>
@@ -235,7 +233,7 @@ public partial class MainWindow : Window
     /// <summary>창을 닫으면 끝내지 않고 숨긴다. 트레이에 상주하는 앱에서 켠다(FR-020).</summary>
     internal bool HidesOnClose { get; init; }
 
-    /// <summary>창을 띄우지 않고 슬롯 키 받기, CSP 감지, 도구 파일과 권한 확인을 시작한다. 여러 번 불러도 한 번만 시작한다.</summary>
+    /// <summary>창을 띄우지 않고 바로 실행 키 받기, CSP 감지, 도구 파일과 권한 확인을 시작한다. 여러 번 불러도 한 번만 시작한다.</summary>
     internal void StartWatching()
     {
         if (_isWatching)
@@ -243,14 +241,14 @@ public partial class MainWindow : Window
             return;
         }
 
-        // 슬롯 키는 이 창의 핸들로 등록하므로, 창을 띄우기 전에 핸들을 만든다
+        // 바로 실행 키는 이 창의 핸들로 등록하므로, 창을 띄우기 전에 핸들을 만든다
         new WindowInteropHelper(this).EnsureHandle();
         _startWatching();
         // 시작을 마친 뒤에 표시해서, 도중에 실패하면 다음 호출(창 열기 등)에서 다시 시작한다
         _isWatching = true;
     }
 
-    /// <summary>슬롯 키 등록을 풀고 창을 닫는다. 트레이의 "종료"에서 부른다(FR-020).</summary>
+    /// <summary>바로 실행 키 등록을 풀고 창을 닫는다. 트레이의 "종료"에서 부른다(FR-020).</summary>
     internal void Exit()
     {
         _isExiting = true;
@@ -265,6 +263,11 @@ public partial class MainWindow : Window
             WindowState = WindowState.Normal;
         }
 
+        if (!IsVisible)
+        {
+            _presets.SelectFirst();
+        }
+
         Show();
         Activate();
     }
@@ -273,10 +276,11 @@ public partial class MainWindow : Window
     /// <param name="number">슬롯 번호(1~8).</param>
     internal void ShowSlot(PresetRow set, int number)
     {
+        // 숨어 있던 창을 열면 첫 세트가 골라지므로 먼저 연다
+        BringToFront();
         _presets.Current = set;
         Pages.SelectedItem = SlotPage;
         _assign.SelectedSlot = _slots.Slots[number - 1];
-        BringToFront();
     }
 
     /// <summary>표시 이름은 칸을 벗어날 때 저장하므로, 입력하던 채로 창을 닫아도 남긴다.</summary>
@@ -286,7 +290,7 @@ public partial class MainWindow : Window
         base.OnClosing(e);
         if (HidesOnClose && !_isExiting)
         {
-            // 창만 숨기고 트레이에 남아 슬롯 키를 계속 처리한다(FR-020)
+            // 창만 숨기고 트레이에 남아 바로 실행 키를 계속 처리한다(FR-020)
             e.Cancel = true;
             Hide();
             return;
@@ -294,7 +298,7 @@ public partial class MainWindow : Window
 
         if (!e.Cancel)
         {
-            // 창 핸들이 없어지기 전에 슬롯 키 등록을 푼다. 끝난 뒤에는 키가 CSP로 그대로 간다
+            // 창 핸들이 없어지기 전에 바로 실행 키 등록을 푼다. 끝난 뒤에는 키가 CSP로 그대로 간다
             _hotkeys.SetActive(false);
         }
     }
@@ -370,7 +374,7 @@ public partial class MainWindow : Window
     }
 
     private void ShowPreview() =>
-        ScreenArea.Preview.ShowSlots([.. _slots.Slots.Select(QuickSlotTarget.Of)], _presets.ActiveName);
+        ScreenArea.Preview.ShowSlots([.. _slots.Slots.Select(QuickSlotTarget.Of)], _presets.CurrentName);
 
     private void SaveSettings(AppSettings settings)
     {

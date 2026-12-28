@@ -105,7 +105,7 @@ public sealed class MainWindowTests : IDisposable
             var window = CreateWindow();
 
             Assert.Contains("기본 상태로 시작했습니다", window.SettingsNotice.Text);
-            Assert.Equal(0x70, SlotsOf(window)[0].VirtualKey);
+            Assert.All(DirectKeysOf(window), row => Assert.Null(row.Key.VirtualKey));
         });
 
         Assert.True(_log.Close(TimeSpan.FromSeconds(30)));
@@ -186,17 +186,28 @@ public sealed class MainWindowTests : IDisposable
     }
 
     [Fact]
-    public void 처음에_기본_슬롯_키를_넣고_바꾼_키를_다음_실행에_되살린다()
+    public void 바로_실행_키는_처음에_비어_있고_키와_연결이_모두_있는_줄만_다음_실행에_되살린다()
     {
         RunOnStaThread(() =>
         {
-            var slots = SlotsOf(CreateWindow());
-            Assert.Equal([0x70, 0x71, 0x72, 0x73, 0x74, 0x75, 0x76, 0x77], slots.Select(row => row.VirtualKey));
-            slots[2].StartCapture();
-            slots[2].Press('Q', hasModifier: false);
-            slots[3].Clear();
+            var window = CreateWindow();
+            var rows = DirectKeysOf(window);
+            Assert.All(rows, row => Assert.Equal((null, null), (row.Key.VirtualKey, row.Link)));
+            foreach (var (index, key) in new[] { (0, 'Q'), (2, 'W') })
+            {
+                rows[index].Key.StartCapture();
+                rows[index].Key.Press(key, hasModifier: false);
+            }
 
-            Assert.Equal([0x70, 0x71, 'Q', null, 0x74, 0x75, 0x76, 0x77], SlotsOf(CreateWindow()).Select(row => row.VirtualKey));
+            var assign = (SlotAssignViewModel)window.SlotArea.DataContext;
+            assign.SelectedSlot = rows[2];
+            assign.Assign(assign.Items.Rows.First(row => row.Feature?.Item.Id == "F0272"));
+
+            var saved = Assert.Single(new SettingsStore(_root).Current.Slots);
+            Assert.Equal((3, 'W', "F0272"), (saved.No, (char)saved.Key!.Vk, saved.Link?.FeatureId));
+            var next = DirectKeysOf(CreateWindow());
+            Assert.Equal([null, null, 'W', null, null, null, null, null], next.Select(row => row.Key.VirtualKey));
+            Assert.Equal("F0272", next[2].Link?.FeatureId);
         });
     }
 
@@ -238,8 +249,13 @@ public sealed class MainWindowTests : IDisposable
             Assert.False(window.IsVisible);
             Assert.False(closed);
 
+            // 숨어 있던 창을 열면 첫 세트를 편집한다. 보이는 창은 편집하던 세트를 지킨다
+            window.Presets.Apply("편집");
             window.BringToFront();
-            Assert.True(window.IsVisible);
+            Assert.Equal((true, "그리기"), (window.IsVisible, window.Presets.CurrentName));
+            window.Presets.Apply("편집");
+            window.BringToFront();
+            Assert.Equal("편집", window.Presets.CurrentName);
 
             window.Exit();
             Assert.True(closed);
@@ -247,21 +263,19 @@ public sealed class MainWindowTests : IDisposable
     }
 
     [Fact]
-    public void 처음_실행에_넣은_기본_프리셋을_저장하고_지운_뒤_다시_실행해도_되살리지_않는다()
+    public void 처음_실행에_기본_세트_2개를_저장하고_지운_뒤_다시_실행해도_되살리지_않는다()
     {
-        // 기본 슬롯 키(F1~F8)를 실제로 등록하지 않도록 슬롯 키 판단은 끝난 설정으로 시작한다
-        new SettingsStore(_root).Save(new AppSettings { SlotKeyDefaultsApplied = true });
         var notices = new NoticeService((_, _, _, _, _) => MessageBoxResult.Yes, () => DateTime.UtcNow);
         RunOnStaThread(() =>
         {
             var window = new MainWindow(new SettingsStore(_root), _log, _log, notices);
-            Assert.Equal(["세트 1", "스케치", "선화·채색", "마무리"], window.Presets.Names);
+            Assert.Equal(["그리기", "편집"], window.Presets.Names);
+            Assert.Equal([0x70, 0x71], window.Presets.Presets.Select(row => row.VirtualKey));
             var saved = new SettingsStore(_root).Current;
-            Assert.True(saved.PresetDefaultsApplied);
-            Assert.Equal((4, "세트 1"), (saved.Presets.Count, saved.ActivePreset));
-            Assert.All(((SlotAssignViewModel)window.SlotArea.DataContext).Slots.Slots, slot => Assert.Null(slot.Link));
+            Assert.Equal((2, 0), (saved.Presets.Count, saved.Slots.Count));
+            Assert.All(((SlotAssignViewModel)window.SlotArea.DataContext).Slots.Slots, slot => Assert.NotNull(slot.Link?.SubToolUuid));
 
-            window.Presets.Apply("스케치");
+            window.Presets.Apply("편집");
             window.Presets.Delete();
             window.Exit();
         });
@@ -269,20 +283,18 @@ public sealed class MainWindowTests : IDisposable
         RunOnStaThread(() =>
         {
             var window = new MainWindow(new SettingsStore(_root), _log, _log);
-            Assert.Equal(["세트 1", "선화·채색", "마무리"], window.Presets.Names);
+            Assert.Equal(["그리기"], window.Presets.Names);
             window.Exit();
         });
     }
 
     [Fact]
-    public void 연결을_바꾸면_지금_세트와_함께_저장하고_다시_실행해도_새_세트가_생기지_않는다()
+    public void 연결을_바꾸면_편집할_세트에_저장하고_다시_실행하면_첫_세트를_편집한다()
     {
-        // 기본 슬롯 키(F1~F8)를 실제로 등록하지 않도록 슬롯 키 판단은 끝난 설정으로 시작한다
-        new SettingsStore(_root).Save(new AppSettings { SlotKeyDefaultsApplied = true });
         RunOnStaThread(() =>
         {
             var window = new MainWindow(new SettingsStore(_root), _log, _log);
-            window.Presets.Apply("마무리");
+            window.Presets.Apply("편집");
             var slots = ((SlotAssignViewModel)window.SlotArea.DataContext).Slots;
             slots.Slots[0].Label = "내 이름";
             slots.Unlink(slots.Slots[1]);
@@ -290,13 +302,13 @@ public sealed class MainWindowTests : IDisposable
         });
 
         var saved = new SettingsStore(_root).Current;
-        var preset = Assert.Single(saved.Presets, preset => preset.Name == saved.ActivePreset);
-        Assert.Equal(("마무리", "내 이름", null), (preset.Name, preset.Slots[0].Link?.Label, preset.Slots[1].Link));
-        Assert.Equal(preset.Slots.Select(slot => slot.Link), saved.Slots.Select(slot => slot.Link));
+        var preset = Assert.Single(saved.Presets, preset => preset.Name == "편집");
+        Assert.Equal(("편집", "내 이름", null), (preset.Name, preset.Slots[0].Link?.Label, preset.Slots[1].Link));
+        Assert.Empty(saved.Slots);
         RunOnStaThread(() =>
         {
             var window = new MainWindow(new SettingsStore(_root), _log, _log);
-            Assert.Equal((4, "마무리"), (window.Presets.Names.Count, window.Presets.ActiveName));
+            Assert.Equal((2, "그리기"), (window.Presets.Names.Count, window.Presets.CurrentName));
             window.Exit();
         });
     }
@@ -305,8 +317,6 @@ public sealed class MainWindowTests : IDisposable
     public void 슬롯_영역에서_세트_키를_지정하면_저장하고_다시_실행해도_남는다()
     {
         const int F6 = 0x75;
-        // 기본 슬롯 키(F1~F8)를 실제로 등록하지 않도록 슬롯 키 판단은 끝난 설정으로 시작한다
-        new SettingsStore(_root).Save(new AppSettings { SlotKeyDefaultsApplied = true });
         RunOnStaThread(() =>
         {
             var window = new MainWindow(new SettingsStore(_root), _log, _log);
@@ -333,11 +343,11 @@ public sealed class MainWindowTests : IDisposable
     }
 
     [Fact]
-    public void 종료하면_창에_등록한_슬롯_키를_Windows에서_모두_푼다()
+    public void 종료하면_창에_등록한_바로_실행_키를_Windows에서_모두_푼다()
     {
         const int F24 = 0x87;
-        // 기본 슬롯 키(F1~F8)를 실제로 등록하지 않도록 슬롯 키가 없는 설정으로 시작한다
-        new SettingsStore(_root).Save(new AppSettings { SlotKeyDefaultsApplied = true });
+        // 기본 세트 키(F1, F2)를 실제로 등록하지 않도록 세트 키가 없는 설정으로 시작한다
+        new SettingsStore(_root).Save(new AppSettings());
         RunOnStaThread(() =>
         {
             var window = new MainWindow(new SettingsStore(_root), _log, _log) { HidesOnClose = true };
@@ -360,7 +370,7 @@ public sealed class MainWindowTests : IDisposable
     }
 
     [Fact]
-    public void 창을_띄우지_않고_시작해도_슬롯_키를_받을_창_핸들을_만든다()
+    public void 창을_띄우지_않고_시작해도_바로_실행_키를_받을_창_핸들을_만든다()
     {
         RunOnStaThread(() =>
         {
@@ -378,7 +388,7 @@ public sealed class MainWindowTests : IDisposable
     [Fact]
     public void 시작하면_설정이_정상이어도_설정_창을_열고_닫아도_트레이에_남는다()
     {
-        new SettingsStore(_root).Save(new AppSettings { FirstRunSetupDone = true, SlotKeyDefaultsApplied = true });
+        new SettingsStore(_root).Save(new AppSettings { FirstRunSetupDone = true });
         RunOnStaThread(() =>
         {
             var shutdowns = 0;
@@ -513,7 +523,7 @@ public sealed class MainWindowTests : IDisposable
         var settings = new SettingsStore(_root).Current;
         Assert.False(settings.FirstRunSetupDone);
         Assert.Null(settings.Csp.ExePath);
-        Assert.Equal(SlotKeyDefaults.Apply(new AppSettings()).Slots.Select(slot => slot.Key), settings.Slots.Select(slot => slot.Key));
+        Assert.Empty(settings.Slots);
     }
 
     [Fact]
@@ -649,7 +659,7 @@ public sealed class MainWindowTests : IDisposable
                 var saved = new SettingsStore(_root).Current;
                 Assert.Equal(before.Presets.Count + 1, saved.Presets.Count);
                 Assert.Equal(before.Presets[0].Name + " 2", saved.Presets[^1].Name);
-                Assert.Equal((before.ActivePreset, before.Csp), (saved.ActivePreset, saved.Csp));
+                Assert.Equal(before.Csp, saved.Csp);
                 Assert.Equal(before.Slots, saved.Slots);
 
                 File.WriteAllText(file, "글자");
@@ -664,7 +674,7 @@ public sealed class MainWindowTests : IDisposable
         });
     }
 
-    private static IReadOnlyList<SlotRow> SlotsOf(MainWindow window) => ((SlotAssignViewModel)window.SlotArea.DataContext).Slots.Slots;
+    private static IReadOnlyList<DirectKeyRow> DirectKeysOf(MainWindow window) => ((SlotAssignViewModel)window.SlotArea.DataContext).Slots.DirectKeys;
 
     private MainWindow CreateWindow() => new(new SettingsStore(_root), _log, _log);
 

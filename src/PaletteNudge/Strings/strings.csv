@@ -6,10 +6,12 @@ app.openFolderFailed,"폴더를 열지 못했습니다.
 app.openLogFolder,로그 폴더 열기
 app.restartFailed,설정은 초기화했지만 앱을 다시 시작하지 못했습니다. 앱을 직접 실행해 주세요
 app.saveFailed,설정을 저장하지 못했습니다. 바꾼 설정은 앱을 끄면 사라집니다
+assign.circle,원형 퀵슬롯
+assign.directKeys,바로 실행 키
 assign.filled,빈 칸에 {0}개를 넣었습니다
 assign.filledPart,빈 칸이 모자라 {0}개 중 {1}개를 넣었습니다
-assign.labelSaved,"슬롯 {0}의 표시 이름을 ""{1}""(으)로 저장했습니다"
-assign.linked,슬롯 {0}에 연결했습니다: {1}
+assign.labelSaved,"{0}의 표시 이름을 ""{1}""(으)로 저장했습니다"
+assign.linked,{0}에 연결했습니다: {1}
 assign.slotList,슬롯 목록
 assign.swapped,슬롯 {0}과(와) 슬롯 {1}의 연결을 맞바꿨습니다
 baseKeys.empty,보여 줄 그룹이 없습니다. CSP의 도구 정보를 읽은 뒤에 보입니다.
@@ -80,6 +82,13 @@ csp.toolsHeader,도구 정보
 csp.unverifiedVersion,지원이 확인되지 않은 버전입니다
 csp.version,버전
 csp.versionUnknown,확인하지 못함
+directKey.clearName,{0}의 키 지우기
+directKey.guide,키 하나로 항목 하나를 바로 실행합니다. 세트와 상관없이 언제나 같은 일을 합니다. 필요할 때만 지정하세요
+directKey.keyInputName,"{0}, 지금 {1}"
+directKey.listName,바로 실행 키 목록
+directKey.needsKey,키를 지정하세요. 키와 연결이 모두 있어야 저장하고 사용합니다
+directKey.needsLink,오른쪽 목록에서 연결할 항목을 누르세요. 키와 연결이 모두 있어야 저장하고 사용합니다
+directKey.title,바로 실행 키 {0}
 feature.problem.noKey,단축키 없음
 feature.problem.noStep,매크로에 단계가 없음
 feature.problem.step,{0} 단계: {1}
@@ -98,17 +107,17 @@ info.clearLogsDone,로그를 모두 지웠습니다
 info.clearLogsFailed,지우지 못한 로그 파일이 있습니다. 로그 파일을 연 프로그램을 닫고 다시 눌러 주세요
 info.clearLogsHint,지운 로그는 되살릴 수 없습니다.
 info.exportPresets,세트 내보내기
-info.exportPresetsHint,다른 PC로 옮기거나 다른 사람에게 줄 수 있습니다. 세트의 이름과 슬롯 연결만 들어가고 세트 키와 슬롯 키는 들어가지 않습니다.
+info.exportPresetsHint,다른 PC로 옮기거나 다른 사람에게 줄 수 있습니다. 세트의 이름과 슬롯 연결만 들어가고 세트 키와 바로 실행 키는 들어가지 않습니다.
 info.importPresets,세트 가져오기
 info.importPresetsHint,받은 파일에서 세트를 골라 더합니다.
-info.keys,"CSP가 활성 창일 때 슬롯 키와 세트 키만 받습니다. 그 키는 CSP로 가지 않으니, 앱이 켜져 있는 동안 CSP에서 같은 단축키는 쓸 수 없습니다. 겹치면 슬롯 화면에서 알립니다. CSP에서 방금 바꾼 단축키가 반영되지 않으면 ""CSP 연결""의 ""도구 정보 다시 읽기""를 눌러 주세요."
+info.keys,"CSP가 활성 창일 때 바로 실행 키와 세트 키만 받습니다. 그 키는 CSP로 가지 않으니, 앱이 켜져 있는 동안 CSP에서 같은 단축키는 쓸 수 없습니다. 겹치면 슬롯 화면에서 알립니다. CSP에서 방금 바꾼 단축키가 반영되지 않으면 ""CSP 연결""의 ""도구 정보 다시 읽기""를 눌러 주세요."
 info.keysHeader,앱이 받는 키
 info.logsHeader,기록
 info.openLogFolderHint,문제가 생겼을 때 확인할 기록이 있습니다.
 info.resetSettings,앱 설정 초기화
-info.resetSettingsConfirm,"앱 설정을 초기화하고 앱을 다시 시작할까요? 세트와 세트 키, 슬롯 키, 화면 설정(색 테마, 퀵슬롯 크기), 직접 지정한 CSP 경로가 처음 상태로 돌아가고 첫 설정 도움이 다시 열립니다. 세트를 남기려면 먼저 ""세트 내보내기""를 해 주세요. CSP 파일은 바꾸지 않습니다. CSP 단축키도 되돌리려면 ""CSP 단축키를 처음 상태로 복원""을 쓰세요. 지금 설정은 {0} 폴더에 settings.json.reset-(날짜와 시각) 파일로 보관합니다."
+info.resetSettingsConfirm,"앱 설정을 초기화하고 앱을 다시 시작할까요? 세트와 세트 키, 바로 실행 키, 화면 설정(색 테마, 퀵슬롯 크기), 직접 지정한 CSP 경로가 처음 상태로 돌아가고 첫 설정 도움이 다시 열립니다. 세트를 남기려면 먼저 ""세트 내보내기""를 해 주세요. CSP 파일은 바꾸지 않습니다. CSP 단축키도 되돌리려면 ""CSP 단축키를 처음 상태로 복원""을 쓰세요. 지금 설정은 {0} 폴더에 settings.json.reset-(날짜와 시각) 파일로 보관합니다."
 info.resetSettingsFailed,지금 설정 파일을 보관하지 못해 초기화하지 않았습니다. 설정 파일을 연 프로그램을 닫고 다시 눌러 주세요
-info.resetSettingsIntro,세트와 슬롯 키 등 이 앱의 설정을 처음 상태로 되돌리고 앱을 다시 시작합니다. CSP의 단축키는 바뀌지 않습니다.
+info.resetSettingsIntro,세트와 바로 실행 키 등 이 앱의 설정을 처음 상태로 되돌리고 앱을 다시 시작합니다. CSP의 단축키는 바뀌지 않습니다.
 info.restoreKeys,앱을 처음 실행했을 때의 CSP 단축키로 되돌립니다. 앱이 지정한 기준 키와 화면색 추출 단축키도 없어집니다.
 info.revertHeader,되돌리기
 info.setsHeader,세트
@@ -130,7 +139,7 @@ link.problem.cannotAssign,기준 키가 없고 지정할 수도 없습니다: {0
 link.problem.cannotSend,이 기능을 보낼 수 없습니다: {0}. CSP에서 단축키를 지정하거나 다른 기능을 고르세요
 link.problem.cannotSwitch,키를 보낼 수 없습니다: {0}
 link.problem.featureMissing,연결한 기능을 기능 목록에서 찾을 수 없습니다. 오른쪽 목록에서 다시 연결하세요
-link.problem.loop,{0}의 슬롯 키와 같아서 보낼 수 없습니다
+link.problem.loop,{0}과(와) 같은 키라서 보낼 수 없습니다
 link.problem.loopSet,{0}의 세트 키와 같아서 보낼 수 없습니다
 link.problem.missing,연결 대상을 찾을 수 없습니다. CSP에서 지웠거나 숨긴 서브툴입니다. 오른쪽 목록에서 다시 연결하세요
 link.problem.needsBaseKey,기준 키가 아직 없습니다. 첫 설정 도움에서 이 그룹에 {0}을(를) 지정하면 동작합니다
@@ -146,12 +155,20 @@ plan.noSubTool,서브툴이 없음
 plan.partialRead,도구 정보의 일부를 읽지 못해 기준 키를 지정할 수 없습니다
 preset.add,새 세트
 preset.added,"""{0}""을(를) 만들었습니다"
-preset.applied,"""{0}""(으)로 바꿨습니다"
+preset.applied,"편집할 세트를 ""{0}""(으)로 바꿨습니다"
 preset.confirm.delete,"세트 ""{0}""을(를) 삭제할까요? 이 세트의 슬롯 연결과 세트 키도 함께 사라집니다"
 preset.count,{0}/{1}
-preset.default.finish,마무리
-preset.default.lineColor,선화·채색
-preset.default.sketch,스케치
+preset.default.airbrush,에어브러시(부드러움)
+preset.default.blend,색 혼합
+preset.default.draw,그리기
+preset.default.edit,편집
+preset.default.enclose,에워싸고 칠하기
+preset.default.eraser,지우개(딱딱함)
+preset.default.fill,채우기(다른 레이어 참조)
+preset.default.gPen,G펜
+preset.default.lasso,올가미 선택
+preset.default.pencil,연필
+preset.default.watercolor,수채 둥근 붓
 preset.delete,삭제
 preset.deleted,"""{0}""을(를) 삭제했습니다"
 preset.goNext,다음 세트
@@ -164,8 +181,6 @@ preset.keyOwner,"세트 ""{0}"""
 preset.listName,세트 목록
 preset.name,세트 이름
 preset.newName,세트 {0}
-preset.previous,이전 연결
-preset.previousNumbered,이전 연결 {0}
 preset.problem.full,세트는 {0}개까지 만들 수 있습니다. 쓰지 않는 세트를 삭제해 주세요
 preset.problem.last,세트가 하나뿐이면 삭제할 수 없습니다
 preset.problem.name,이름은 1~20자로 적어 주세요
@@ -202,7 +217,7 @@ restore.apply,이대로 복원
 restore.change,{0} → {1}
 restore.done,"단축키를 처음 상태로 되돌렸습니다. CSP를 다시 시작해 주세요. 앱이 쓰던 기준 키가 없어져 슬롯이 동작하지 않을 수 있습니다. 다시 쓰려면 ""CSP 연결""에서 첫 설정 도움을 실행해 주세요"
 restore.headline,CSP 단축키를 처음 상태로 되돌립니다
-restore.intro,"CSP의 도구, 그룹, 서브툴 단축키를 앱을 처음 실행했을 때의 값으로 되돌립니다. 그 뒤에 CSP에서 직접 바꾼 단축키도 처음 값으로 돌아갑니다. CSP의 메뉴 단축키는 앱이 지정한 화면색 추출 단축키만 바뀝니다. 브러시와 브러시 설정, 이 앱의 세트와 슬롯 키는 바뀌지 않습니다. 확인하기 전에는 CSP 파일을 건드리지 않고, 고치기 전에 자동으로 백업합니다."
+restore.intro,"CSP의 도구, 그룹, 서브툴 단축키를 앱을 처음 실행했을 때의 값으로 되돌립니다. 그 뒤에 CSP에서 직접 바꾼 단축키도 처음 값으로 돌아갑니다. CSP의 메뉴 단축키는 앱이 지정한 화면색 추출 단축키만 바뀝니다. 브러시와 브러시 설정, 이 앱의 세트와 바로 실행 키는 바뀌지 않습니다. 확인하기 전에는 CSP 파일을 건드리지 않고, 고치기 전에 자동으로 백업합니다."
 restore.noBaseKeys,앱이 아직 CSP에 기준 키를 지정하지 않아 되돌릴 것이 없습니다
 restore.noKey,없음
 restore.noOriginal,"처음 상태를 아직 보관하지 못했습니다. CSP를 한 번 켰다가 종료한 뒤 ""CSP 연결""의 ""도구 정보 다시 읽기""를 눌러 주세요"
@@ -210,7 +225,7 @@ restore.nothingToDo,단축키가 처음 상태와 같아 되돌릴 것이 없습
 restore.readFailed,보관한 단축키나 CSP의 도구 파일을 읽지 못해 되돌리지 않았습니다
 restore.title,CSP 단축키를 처음 상태로 복원
 screen.preview,미리 보기
-sequence.appOverlap,기준 키 {0}: 앱의 슬롯 키나 세트 키와 같음
+sequence.appOverlap,기준 키 {0}: 앱의 바로 실행 키나 세트 키와 같음
 sequence.menuOverlap,기준 키 {0}: 메뉴 명령이나 자동 동작과 겹침
 sequence.missing,CSP에 없는 서브툴
 sequence.noBaseKey,기준 키 없음
@@ -230,7 +245,7 @@ setup.cancel,취소
 setup.close,닫기
 setup.closeCsp,CSP를 종료해 주세요
 setup.closeCspDetail,작업 중인 그림을 저장한 뒤 CSP를 종료해 주세요. 종료되면 자동으로 이어서 진행합니다. 이 앱이 CSP를 강제로 끄지는 않습니다.
-setup.confirmIntro,"슬롯 키는 이 키에서 시작해 원하는 서브툴까지 이동합니다. 아래 내용대로 CSP의 단축키를 바꿉니다. 확인하기 전에는 CSP 파일을 건드리지 않고, 고치기 전에 자동으로 백업합니다."
+setup.confirmIntro,"앱은 이 키에서 시작해 원하는 서브툴까지 이동합니다. 아래 내용대로 CSP의 단축키를 바꿉니다. 확인하기 전에는 CSP 파일을 건드리지 않고, 고치기 전에 자동으로 백업합니다."
 setup.done,단축키를 지정했습니다. CSP를 다시 시작해 주세요
 setup.exclude,이 그룹 제외
 setup.excludeName,{0} 제외
@@ -247,6 +262,7 @@ setup.replaced,기존 단축키 {0}이(가) 없어집니다
 setup.retry,다시 시도
 setup.sequencesHeader,서브툴마다 보낼 키 순서
 setup.sequencesName,{0} 키 순서
+setup.setKeyGuide,"CSP에서 세트 키를 누르면 그 세트의 원형 퀵슬롯이 열립니다. 펜 버튼으로 열려면 펜 드라이버(Wacom, Huion, XP-Pen)에서 펜 버튼마다 세트 키를 지정하세요. 버튼 하나로 여러 세트를 넘길 수는 없습니다"
 setup.skipped,지정하지 않음: {0}
 setup.title,첫 설정 도움
 setup.unexpected,예상하지 못한 오류가 나서 고치지 않았습니다
@@ -255,10 +271,8 @@ setup.working,처리하는 중입니다
 setup.workingDetail,끝날 때까지 CSP를 켜지 말아 주세요.
 setup.workingName,처리하는 중
 slot.clear,지우기
-slot.clearName,슬롯 {0} 키 지우기
-slot.keyInputName,"슬롯 {0} 키, 지금 {1}"
 slot.label,표시 이름
-slot.labelInputName,슬롯 {0} 표시 이름
+slot.labelInputName,{0} 표시 이름
 slot.linkedKeys,키 {0}
 slot.noKey,없음
 slot.noLink,비어 있음
@@ -267,11 +281,11 @@ slot.saveLabel,저장
 slot.saveLabelName,표시 이름 저장
 slot.test,시험 전송
 slot.testCancel,취소
-slot.testCancelName,슬롯 {0} 시험 전송 취소
-slot.testName,슬롯 {0} 시험 전송
+slot.testCancelName,{0} 시험 전송 취소
+slot.testName,{0} 시험 전송
 slot.title,슬롯 {0}
 slot.unlink,연결 지우기
-slot.unlinkName,슬롯 {0} 연결 지우기
+slot.unlinkName,{0} 연결 지우기
 slotKey.notice.numLock,NumLock을 켜야 합니다
 slotKey.notice.typesCharacter,CSP가 활성인 동안 이 키로 글자나 숫자를 입력할 수 없습니다
 slotKey.problem.linkedKey,{0}은(는) {1}에 연결한 키라서 쓸 수 없습니다
@@ -285,8 +299,8 @@ slotKey.reject.editing,"Esc, Enter, Space, Tab, Backspace, Delete는 CSP와 입�
 slotKey.reject.f13to24,F13~F24는 앱이 CSP로 보내는 키라서 쓸 수 없습니다
 slotKey.reject.modifier,"Ctrl, Alt, Shift, Win은 쓸 수 없습니다"
 slotKey.reject.unknown,알 수 없는 키라서 쓸 수 없습니다
-slots.cspMissing,"CSP를 찾지 못했습니다. 슬롯 키는 지금 지정할 수 있습니다. 서브툴을 연결하려면 ""CSP 연결로 가기""를 눌러 CSP를 찾으세요"
-slots.currentSet,지금 세트
+slots.cspMissing,"CSP를 찾지 못했습니다. 세트 키와 바로 실행 키는 지금 지정할 수 있습니다. 서브툴을 연결하려면 ""CSP 연결로 가기""를 눌러 CSP를 찾으세요"
+slots.currentSet,편집할 세트
 slots.emptyHint,오른쪽 목록에서 항목을 눌러 연결하세요
 slots.goToCsp,CSP 연결로 가기
 slots.toolsNotRead,"CSP의 도구 정보를 읽지 못해 서브툴을 고를 수 없습니다. ""도구 정보 다시 읽기""를 누르세요"

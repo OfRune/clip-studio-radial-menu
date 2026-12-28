@@ -33,7 +33,7 @@ internal sealed class AssignFixture : IDisposable
         Slots.UseFeatures(Db, Keys);
         var tools = new ToolListViewModel(_catalog);
         Items = new ItemListViewModel(Slots, tools, new FeatureListViewModel(Db, Keys));
-        Assign = new SlotAssignViewModel(Slots, Items, new PresetListViewModel([new PresetSettings { Name = "세트 1" }], "세트 1", Slots, _ => true));
+        Assign = new SlotAssignViewModel(Slots, Items, new PresetListViewModel([new PresetSettings { Name = "세트 1" }], Slots, _ => true));
         Presets = Assign.Presets;
     }
 
