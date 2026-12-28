@@ -2,6 +2,7 @@ using System.IO;
 using System.Windows.Input;
 using PaletteNudge.Features;
 using PaletteNudge.Logging;
+using PaletteNudge.Presets;
 using PaletteNudge.Relay;
 using PaletteNudge.Settings;
 using PaletteNudge.Slots;
@@ -54,6 +55,24 @@ public sealed class SlotListViewModelTests : IDisposable
         var restored = Create(saved);
         Assert.Equal([null, F5, null, null, null, null, null, null], restored.DirectKeys.Select(row => row.Key.VirtualKey));
         Assert.Equal("G", restored.DirectKeys[1].Link?.SubToolUuid);
+    }
+
+    [Fact]
+    public void 기본_세트의_표시_이름은_CSP의_도구_이름을_읽은_뒤에도_어떤_도구인지_알려_준다()
+    {
+        var links = PresetDefaults.Create(FeatureDb.BuiltIn)[0].Slots;
+        var list = Create();
+        list.ApplyLinks(links);
+
+        list.UseTools(Tools(
+            (links[0].Link!.SubtoolUuid, "G펜", 49),
+            (links[2].Link!.SubtoolUuid, "딱딱함", 50),
+            (links[3].Link!.SubtoolUuid, "다른 레이어 참조", 51),
+            (links[6].Link!.SubtoolUuid, "부드러움", 52)));
+
+        Assert.Equal(
+            ["G펜", "지우개(딱딱함)", "채우기(다른 레이어 참조)", "에어브러시(부드러움)"],
+            new[] { 0, 2, 3, 6 }.Select(index => list.Slots[index].Label));
     }
 
     [Fact]
