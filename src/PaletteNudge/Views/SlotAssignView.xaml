@@ -19,14 +19,6 @@
             <Setter Property="AutomationProperties.LiveSetting" Value="Polite" />
             <Setter Property="Foreground" Value="{DynamicResource SystemFillColorCriticalBrush}" />
         </Style>
-        <Style x:Key="KeyInputButton" BasedOn="{StaticResource {x:Type Button}}" TargetType="Button">
-            <Style.Triggers>
-                <DataTrigger Binding="{Binding HasProblem}" Value="True">
-                    <Setter Property="BorderBrush" Value="{DynamicResource SystemFillColorCriticalBrush}" />
-                    <Setter Property="BorderThickness" Value="2" />
-                </DataTrigger>
-            </Style.Triggers>
-        </Style>
         <views:SlotPieceConverter x:Key="Piece" />
         <!-- 원의 조각. 칸 목록의 줄이라 고르기, 끌기, 화면 읽기가 목록과 같다(FR-058) -->
         <Style x:Key="SlotPiece" TargetType="ListBoxItem">
@@ -151,37 +143,6 @@
                                DockPanel.Dock="Top"
                                Style="{StaticResource HiddenWhenEmpty}"
                                Text="{Binding Slots.EmptyHintText}" />
-                    <!-- 퀵슬롯 키(ui-ux FR-036) -->
-                    <StackPanel Margin="0,8,0,0"
-                                DataContext="{Binding Slots.QuickSlotKey}"
-                                DockPanel.Dock="Bottom">
-                        <StackPanel HorizontalAlignment="Center" Orientation="Horizontal">
-                            <TextBlock VerticalAlignment="Center" Text="{Binding Title}" />
-                            <Button x:Name="QuickSlotKeyButton"
-                                    Width="100"
-                                    Margin="12,0,0,0"
-                                    Padding="10,4"
-                                    AutomationProperties.Name="{Binding KeyInputName}"
-                                    Click="OnSlotKeyClick"
-                                    Content="{Binding KeyText}"
-                                    LostKeyboardFocus="OnSlotKeyLostFocus"
-                                    PreviewKeyDown="OnSlotKeyDown"
-                                    Style="{StaticResource KeyInputButton}" />
-                            <Button Margin="8,0,0,0"
-                                    Padding="10,4"
-                                    AutomationProperties.Name="{Binding ClearName}"
-                                    Click="OnClearSlotKeyClick"
-                                    Content="{s:Ui slot.clear}"
-                                    IsEnabled="{Binding CanClear}" />
-                        </StackPanel>
-                        <TextBlock Margin="0,6,0,0" Style="{StaticResource ProblemText}" Text="{Binding ProblemText}" />
-                        <TextBlock Margin="0,6,0,0" Style="{StaticResource HiddenWhenEmpty}" Text="{Binding NoticeText}" />
-                        <TextBlock Margin="0,6,0,0"
-                                   FontSize="11"
-                                   Foreground="{DynamicResource Theme.MutedText}"
-                                   Text="{s:Ui slots.quickSlotGuide}"
-                                   TextWrapping="Wrap" />
-                    </StackPanel>
                     <!-- 안내 문구가 늘어 자리가 줄면 원을 줄인다 -->
                     <Viewbox StretchDirection="DownOnly">
                         <Grid Width="{x:Static q:QuickSlotLayout.Size}" Height="{x:Static q:QuickSlotLayout.Size}">
@@ -265,21 +226,7 @@
                                DataContext="{Binding SelectedSlot}"
                                DockPanel.Dock="Top"
                                LastChildFill="False">
-                        <Button x:Name="SlotKeyButton"
-                                Width="84"
-                                Padding="6,4"
-                                AutomationProperties.Name="{Binding KeyInputName}"
-                                Click="OnSlotKeyClick"
-                                Content="{Binding KeyText}"
-                                LostKeyboardFocus="OnSlotKeyLostFocus"
-                                PreviewKeyDown="OnSlotKeyDown"
-                                Style="{StaticResource KeyInputButton}" />
-                        <Button Margin="6,0,0,0"
-                                Padding="8,4"
-                                AutomationProperties.Name="{Binding ClearName}"
-                                Click="OnClearSlotKeyClick"
-                                Content="{s:Ui slot.clear}"
-                                IsEnabled="{Binding CanClear}" />
+                        <views:KeyInputBox x:Name="SlotKeyBox" />
                         <Button x:Name="UnlinkButton"
                                 Margin="6,0,0,0"
                                 Padding="8,4"

@@ -50,7 +50,7 @@ public sealed class SettingsStoreTests : IDisposable
     [InlineData("{ \"version\": 1, ")]
     [InlineData("null")]
     [InlineData("{ \"csp\": null }")]
-    [InlineData("{ \"version\": 3, \"csp\": {} }")]
+    [InlineData("{ \"version\": 4, \"csp\": {} }")]
     [InlineData("{ \"version\": 0, \"csp\": {} }")]
     [InlineData("{ \"csp\": { \"exePath\": 3 } }")]
     public void 깨졌거나_더_새로운_버전의_파일은_보관하고_기본값으로_시작하며_알린다(string content)
@@ -72,7 +72,7 @@ public sealed class SettingsStoreTests : IDisposable
     public void 모르는_항목이_있거나_항목이_빠져도_읽는다()
     {
         Directory.CreateDirectory(Folder);
-        File.WriteAllText(FilePath, "{ \"version\": 1, \"나중에 생긴 항목\": [1, 2] }");
+        File.WriteAllText(FilePath, "{ \"version\": 3, \"나중에 생긴 항목\": [1, 2] }");
 
         var store = new SettingsStore(Folder);
 
@@ -81,10 +81,10 @@ public sealed class SettingsStoreTests : IDisposable
     }
 
     [Fact]
-    public void 이전_버전이_남긴_오버레이_항목은_버리고_나머지를_읽으며_다시_저장하지_않는다()
+    public void 파일에_남은_오버레이_항목은_버리고_나머지를_읽으며_다시_저장하지_않는다()
     {
         Directory.CreateDirectory(Folder);
-        File.WriteAllText(FilePath, "{ \"version\": 2, \"overlay\": { \"enabled\": false, \"position\": { \"monitor\": \"A\", \"x\": 1, \"y\": 2 } }, \"theme\": \"darkGray\" }");
+        File.WriteAllText(FilePath, "{ \"version\": 3, \"overlay\": { \"enabled\": false, \"position\": { \"monitor\": \"A\", \"x\": 1, \"y\": 2 } }, \"theme\": \"darkGray\" }");
 
         var store = new SettingsStore(Folder);
 
@@ -93,23 +93,51 @@ public sealed class SettingsStoreTests : IDisposable
         Assert.DoesNotContain("overlay", File.ReadAllText(FilePath));
     }
 
-    [Fact]
-    public void 퀵슬롯_키를_저장하고_다시_읽는다()
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
+    public void 버전이_낮은_파일은_옮기지_않고_보관한_뒤_새로_시작하며_알린다(int version)
     {
-        var key = new SlotKeySettings { Vk = 0x75, Name = "F6" };
+        Directory.CreateDirectory(Folder);
+        var content = $"{{ \"version\": {version}, \"theme\": \"darkGray\", \"quickSlotKey\": {{ \"vk\": 117 }}, \"presets\": [{{ \"name\": \"A\" }}] }}";
+        File.WriteAllText(FilePath, content);
 
-        Assert.True(new SettingsStore(Folder).Save(new AppSettings { QuickSlotKey = key }));
+        var store = new SettingsStore(Folder);
 
-        Assert.Equal(key, new SettingsStore(Folder).Current.QuickSlotKey);
+        Assert.Equal(new AppSettings(), store.Current);
+        var kept = Assert.Single(Directory.GetFiles(Folder));
+        Assert.StartsWith("settings.json.v2-", Path.GetFileName(kept));
+        Assert.Equal(content, File.ReadAllText(kept));
+        Assert.Equal($"이전 버전의 설정 파일이라 새로 시작했습니다. 이전 파일은 {Path.GetFileName(kept)}(으)로 보관했습니다", store.LoadNotice);
+        Assert.True(store.Save(Sample));
+        Assert.Contains("\"version\": 3", File.ReadAllText(FilePath));
+        Assert.Equal("", new SettingsStore(Folder).LoadNotice);
     }
 
     [Fact]
-    public void 프리셋과_적용_중인_프리셋을_슬롯_키_없이_저장하고_다시_읽는다()
+    public void 버전이_낮은_파일을_보관하지_못하면_덮어쓰지_않는다()
+    {
+        Directory.CreateDirectory(Folder);
+        File.WriteAllText(FilePath, "{ \"version\": 2 }");
+
+        SettingsStore store;
+        using (new FileStream(FilePath, FileMode.Open, FileAccess.Read, FileShare.Read))
+        {
+            store = new SettingsStore(Folder);
+        }
+
+        Assert.Contains("저장하지 않습니다", store.LoadNotice);
+        Assert.False(store.Save(Sample));
+        Assert.Equal("{ \"version\": 2 }", File.ReadAllText(FilePath));
+    }
+
+    [Fact]
+    public void 세트와_세트_키와_지금_세트를_저장하고_다시_읽는다()
     {
         var link = new SlotLinkSettings { Type = "feature", FeatureId = "F0005", Label = "저장", SubtoolName = "저장" };
         var settings = new AppSettings
         {
-            Presets = [new PresetSettings { Name = "채색", Slots = [new SlotSettings { No = 1, Link = link }] }],
+            Presets = [new PresetSettings { Name = "채색", Key = new SlotKeySettings { Vk = 0x75, Name = "F6" }, Slots = [new SlotSettings { No = 1, Link = link }] }],
             ActivePreset = "채색",
         };
 
@@ -118,24 +146,8 @@ public sealed class SettingsStoreTests : IDisposable
         var read = new SettingsStore(Folder).Current;
         Assert.Equal("채색", read.ActivePreset);
         var preset = Assert.Single(read.Presets);
+        Assert.Equal(new SlotKeySettings { Vk = 0x75, Name = "F6" }, preset.Key);
         Assert.Equal(("채색", link, null), (preset.Name, Assert.Single(preset.Slots).Link, preset.Slots[0].Key));
-    }
-
-    [Fact]
-    public void 버전_1_파일은_키_조합_연결과_함께_읽고_다음에_저장할_때_버전_2로_적는다()
-    {
-        Directory.CreateDirectory(Folder);
-        File.WriteAllText(
-            FilePath,
-            "{ \"version\": 1, \"slots\": [{ \"no\": 1, \"link\": { \"type\": \"keys\", \"label\": \"저장\", \"keys\": \"Ctrl+S\" } }] }");
-
-        var store = new SettingsStore(Folder);
-
-        Assert.Equal("", store.LoadNotice);
-        Assert.Equal(AppSettings.SupportedVersion, store.Current.Version);
-        Assert.Equal("Ctrl+S", store.Current.Slots[0].Link?.Keys);
-        Assert.True(store.Save(store.Current));
-        Assert.Contains("\"version\": 2", File.ReadAllText(FilePath));
     }
 
     [Fact]

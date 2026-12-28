@@ -8,12 +8,17 @@ using PaletteNudge.Slots;
 
 namespace PaletteNudge.Tests.QuickSlot;
 
-/// <summary>원형 퀵슬롯을 열고 고르고 실행하는 흐름(ui-ux FR-037~040, FR-050, FR-051, FR-053, FR-054, main-app D22).</summary>
+/// <summary>원형 퀵슬롯을 열고 고르고 실행하는 흐름(ui-ux FR-037~040, FR-050, FR-051, FR-053, main-app D22, D45).</summary>
 public sealed class QuickSlotServiceTests : IDisposable
 {
     private const int F5 = 0x74;
     private const int F6 = 0x75;
     private const int F7 = 0x76;
+    private const int F8 = 0x77;
+
+    /// <summary>세트 1과 세트 2의 세트 키 등록 번호. 슬롯 키가 1~8을 쓴다.</summary>
+    private const int Set1 = 9;
+    private const int Set2 = 10;
 
     private readonly string _root = Directory.CreateTempSubdirectory("paletteNudge-test-").FullName;
     private readonly LogService _log;
@@ -43,13 +48,12 @@ public sealed class QuickSlotServiceTests : IDisposable
                 new SlotSettings { No = 1, Link = Link("Ctrl+F13") },
                 new SlotSettings { No = 5, Key = new SlotKeySettings { Vk = F5 }, Link = Link("Ctrl+F14") },
             ],
-            _log,
-            new SlotKeySettings { Vk = F6 });
-        // 세트 2에는 슬롯 1만, 세트 3에는 슬롯 3만 있다
+            _log);
+        // 세트 2에는 슬롯 1만, 세트 3에는 슬롯 3만 있고 세트 3은 세트 키가 없다
         _presets = new PresetListViewModel(
             [
-                new PresetSettings { Name = "세트 1", Slots = _slots.LinksToSettings() },
-                new PresetSettings { Name = "세트 2", Slots = [new SlotSettings { No = 1, Link = Link("Ctrl+F21") }] },
+                new PresetSettings { Name = "세트 1", Key = new SlotKeySettings { Vk = F6 }, Slots = _slots.LinksToSettings() },
+                new PresetSettings { Name = "세트 2", Key = new SlotKeySettings { Vk = F7 }, Slots = [new SlotSettings { No = 1, Link = Link("Ctrl+F21") }] },
                 new PresetSettings { Name = "세트 3", Slots = [new SlotSettings { No = 3, Link = Link("Ctrl+F23") }] },
             ],
             "세트 1",
@@ -58,7 +62,6 @@ public sealed class QuickSlotServiceTests : IDisposable
         _hotkeys = new HotkeyService((_, key) => key == _takenKey ? 1409 : null, _ => { });
         var probes = new QuickSlotProbes(() => _isCspActive, _down.Contains, () => _isMouseDown, () => _cursor);
         _service = new QuickSlotService(
-            _slots,
             _presets,
             _hotkeys,
             _view,
@@ -114,7 +117,7 @@ public sealed class QuickSlotServiceTests : IDisposable
 
         Assert.False(_view.IsOpen);
         Assert.Equal([("Ctrl+F14", "quickSlot5")], _sent);
-        Assert.Contains("\"state\":\"open\",\"openMs\":0", ReadLog());
+        Assert.Contains("\"state\":\"open\",\"preset\":\"세트 1\",\"openMs\":0", ReadLog());
         Assert.Contains("\"state\":\"pick\",\"slot\":5,\"releaseDelayMs\":15", ReadLog());
     }
 
@@ -197,7 +200,7 @@ public sealed class QuickSlotServiceTests : IDisposable
         Assert.False(_view.IsOpen);
 
         _isCspActive = true;
-        _hotkeys.OnMessage(QuickSlotService.HotkeyId);
+        _hotkeys.OnMessage(Set1);
         Tick();
         Assert.Equal((false, 1), (_view.IsOpen, _view.OpenCount));
         await Release(press);
@@ -240,7 +243,7 @@ public sealed class QuickSlotServiceTests : IDisposable
     public async Task 누르고_있는_동안의_반복_신호와_슬롯_키_신호로는_다시_열지_않는다()
     {
         var press = Press();
-        _hotkeys.OnMessage(QuickSlotService.HotkeyId);
+        _hotkeys.OnMessage(Set1);
         _hotkeys.OnMessage(5);
         Assert.Equal((true, 1), (_view.IsOpen, _view.OpenCount));
         _now += QuickSlotService.ToggleLimit;
@@ -450,7 +453,7 @@ public sealed class QuickSlotServiceTests : IDisposable
     public async Task 열어_둔_원의_빈_조각을_누르면_닫은_뒤_그_번호를_알리고_연결이_있는_조각은_알리지_않는다()
     {
         var clicked = new List<(int, bool)>();
-        _service.EmptyClicked += number => clicked.Add((number, _view.IsOpen));
+        _service.EmptyClicked += (_, number) => clicked.Add((number, _view.IsOpen));
         var press = Stay();
         Click(1, 1, 100);
         await press;
@@ -469,10 +472,10 @@ public sealed class QuickSlotServiceTests : IDisposable
     {
         var press = Stay();
         _down.Add(F6);
-        _hotkeys.OnMessage(QuickSlotService.HotkeyId);
+        _hotkeys.OnMessage(Set1);
         Tick();
         Assert.False(_view.IsOpen);
-        _hotkeys.OnMessage(QuickSlotService.HotkeyId);
+        _hotkeys.OnMessage(Set1);
         Tick();
         Assert.Equal((false, 1), (_view.IsOpen, _view.OpenCount));
         await Release(press);
@@ -509,105 +512,166 @@ public sealed class QuickSlotServiceTests : IDisposable
         Assert.Contains($"\"state\":\"close\",\"reason\":\"{reason}\"", ReadLog());
     }
 
-    [Theory]
-    [InlineData(true)]
-    [InlineData(false)]
-    public async Task 원에서_세트를_넘기면_닫지_않고_조각과_실행_대상이_새_세트로_바뀐다(bool stays)
+    [Fact]
+    public async Task 세트_키는_편집하는_세트와_상관없이_언제나_그_세트의_원을_연다()
     {
         var saves = 0;
         _presets.Changed += (_, _) => saves++;
-        var registered = _hotkeys.Registered.ToArray();
-        var press = stays ? Stay() : Press();
+        var press = Press(F7);
+        Assert.Equal(("세트 2", "Ctrl+F21"), (_view.SetName, _view.Targets[0].Label));
+        MoveTo(500, 350);
+        await Release(press, F7);
+        Assert.Equal([("Ctrl+F21", "quickSlot1")], _sent);
 
-        _view.Move(1);
+        _cursor = (500, 500);
+        _presets.Apply("세트 3");
+        press = Press(F7);
+        Assert.Equal("세트 2", _view.SetName);
+        _now += QuickSlotService.ToggleLimit;
+        await Release(press, F7);
+
+        // 저장은 편집할 세트를 바꿀 때 한 번뿐이다
+        Assert.Equal(("세트 3", 1), (_presets.ActiveName, saves));
+    }
+
+    [Fact]
+    public void 세트_키가_없는_세트는_등록하지_않아_열_수_없다()
+    {
+        Assert.Equal([5, Set1, Set2], _hotkeys.Registered);
+
+        _ = _service.ReceiveAsync(QuickSlotService.IdOf(_presets.Presets[2]));
+
+        Assert.False(_view.IsOpen);
+    }
+
+    [Fact]
+    public async Task 세트_키를_누르고_있는_동안_다른_세트_키는_무시하고_로그에_남긴다()
+    {
+        var press = Press();
+        _down.Add(F7);
+        _hotkeys.OnMessage(Set2);
         Tick();
-
-        Assert.Equal((true, "세트 2", "세트 2", 1), (_view.IsOpen, _presets.ActiveName, _view.Sets?.Active, saves));
-        Assert.Equal(["Ctrl+F21", "", ""], _view.Targets.Take(3).Select(target => target.Label));
-        Assert.Equal(registered, _hotkeys.Registered);
-        Assert.Empty(_sent);
+        Assert.Equal(("세트 1", 1), (_view.SetName, _view.OpenCount));
 
         MoveTo(500, 350);
-        if (stays)
-        {
-            Click(1, 1, 100);
-        }
-        else
-        {
-            _ = Release(press);
-        }
+        await Release(press);
 
+        Assert.Equal([("Ctrl+F13", "quickSlot1")], _sent);
+        Assert.Contains("다른 세트 키를 누르고 있음", ReadLog());
+    }
+
+    [Fact]
+    public async Task 열어_둔_원에서_다른_세트_키를_누르면_그_자리에서_그_세트로_바뀌고_그_키를_떼도_남는다()
+    {
+        var press = Stay();
+        _cursor = (520, 510);
+        _down.Add(F7);
+        _hotkeys.OnMessage(Set2);
+        Tick();
+        _down.Remove(F7);
+        Tick();
+
+        Assert.Equal((true, 1, "세트 2"), (_view.IsOpen, _view.OpenCount, _view.SetName));
+        Assert.Equal(["Ctrl+F21", "", ""], _view.Targets.Take(3).Select(target => target.Label));
+        Assert.Equal((500, 500), _view.OpenedAt);
+        Assert.Equal("세트 1", _presets.ActiveName);
+        Assert.Empty(_sent);
+
+        Click(1, 1, 100);
         await press;
         Assert.Equal([("Ctrl+F21", "quickSlot1")], _sent);
-        Assert.Equal("세트 2", _presets.ActiveName);
-        Assert.Contains("\"by\":\"preset\"", ReadLog());
+        Assert.Contains("\"state\":\"switch\",\"preset\":\"세트 2\"", ReadLog());
     }
 
     [Fact]
-    public void 이전과_다음은_끝에서_반대쪽_끝으로_가고_목록에서도_고를_수_있다()
+    public async Task 바꾼_뒤에는_바꾼_세트의_키로_닫히고_앞_세트의_키로_되돌아간다()
     {
-        _ = Stay();
-        _view.Move(-1);
-        Assert.Equal("세트 3", _view.Sets?.Active);
-        _view.Move(1);
-        Assert.Equal("세트 1", _view.Sets?.Active);
-        _view.PickSet("세트 2");
-        Assert.Equal("세트 2", _view.Sets?.Active);
-        Assert.Equal(["세트 1", "세트 2", "세트 3"], _view.Sets?.Names);
+        var press = Stay();
+        _hotkeys.OnMessage(Set2);
+        _hotkeys.OnMessage(Set1);
+        Assert.Equal(("세트 1", "Ctrl+F13"), (_view.SetName, _view.Targets[0].Label));
+        _hotkeys.OnMessage(Set2);
+
+        _down.Add(F7);
+        _hotkeys.OnMessage(Set2);
+        Tick();
+        Assert.False(_view.IsOpen);
+        _hotkeys.OnMessage(Set2);
+        Tick();
+        Assert.Equal((false, 1), (_view.IsOpen, _view.OpenCount));
+        await Release(press, F7);
+        Assert.Empty(_sent);
     }
 
     [Fact]
-    public void 세트가_그대로면_설정_창에서_바꾼_연결을_원에_반영하지_않는다()
+    public async Task 세트를_바꾼_키를_누른_채_실행하면_그_키를_뗄_때까지_다시_열지_않는다()
+    {
+        var press = Stay();
+        _down.Add(F7);
+        _hotkeys.OnMessage(Set2);
+        Click(1, 1, 100);
+        Assert.Equal([("Ctrl+F21", "quickSlot1")], _sent);
+
+        // 앱이 키를 보낸 뒤의 반복 신호
+        _hotkeys.OnMessage(Set2);
+        Tick();
+        Assert.Equal((false, 1), (_view.IsOpen, _view.OpenCount));
+
+        await Release(press, F7);
+        _ = Press(F7);
+        Assert.Equal(2, _view.OpenCount);
+    }
+
+    [Fact]
+    public async Task 누른_조각은_세트를_바꾸면_새_세트의_조각으로_실행하지_않는다()
+    {
+        var press = Stay();
+        _cursor = At(1);
+        _view.Press(1);
+        _hotkeys.OnMessage(Set2);
+        _view.Release();
+        Tick();
+        Tick();
+
+        Assert.Equal((true, "세트 2"), (_view.IsOpen, _view.SetName));
+        Assert.Empty(_sent);
+        _hotkeys.OnMessage(Set2);
+        Tick();
+        await press;
+    }
+
+    [Fact]
+    public void 열어_둔_원에서_연_세트를_지우거나_연결을_바꿔도_원은_그대로이고_다른_세트로는_바꿀_수_있다()
     {
         _ = Stay();
         _slots.ApplyLinks([new SlotSettings { No = 1, Link = Link("Ctrl+F20") }]);
-
-        _view.PickSet("세트 1");
-        Assert.Equal("Ctrl+F13", _view.Targets[0].Label);
-
-        _presets.Apply("세트 3");
         _presets.Delete();
-        _presets.Delete();
-        _view.Move(1);
         Assert.Equal("Ctrl+F13", _view.Targets[0].Label);
+        Drag(1, At(5));
+        Drop();
+        Assert.Equal("Ctrl+F21", _presets.Saved[0].Slots.Single(slot => slot.No == 1).Link?.Keys);
+
+        _hotkeys.OnMessage(Set2);
+        Assert.Equal(("세트 2", "Ctrl+F21"), (_view.SetName, _view.Targets[0].Label));
     }
 
     [Fact]
-    public async Task 원이_닫혀_있으면_세트를_넘기지_않는다()
+    public async Task 편집하지_않는_세트의_원에서_순서를_바꾸면_그_세트에만_저장한다()
     {
-        var press = Stay();
-        _isCspActive = false;
+        var saves = 0;
+        _presets.Changed += (_, _) => saves++;
+        var press = Press(F7);
+        _ = Release(press, F7);
+
+        Drag(1, At(3));
+        Drop();
+
+        Assert.Equal((true, 1, "", "Ctrl+F21"), (_view.IsOpen, saves, _view.Targets[0].Label, _view.Targets[2].Label));
+        Assert.Equal((null, "Ctrl+F21"), (_presets.Saved[1].Slots[0].Link, _presets.Saved[1].Slots[2].Link?.Keys));
+        AssertNotSwapped();
+        _hotkeys.OnMessage(Set2);
         Tick();
         await press;
-
-        _view.Move(1);
-
-        Assert.Equal("세트 1", _presets.ActiveName);
-    }
-
-    [Theory]
-    [InlineData(true)]
-    [InlineData(false)]
-    public async Task 세트_목록을_펼친_동안은_목록_아래의_조각을_고르지_않는다(bool stays)
-    {
-        var press = stays ? Stay() : Press();
-        _view.IsListOpen = true;
-        MoveTo(500, 650);
-        Assert.Null(_view.Highlighted);
-        _view.IsListOpen = false;
-        Tick();
-        Assert.Equal(5, _view.Highlighted);
-
-        _view.IsListOpen = true;
-        Tick();
-        _now += QuickSlotService.ToggleLimit;
-        if (!stays)
-        {
-            await Release(press);
-        }
-
-        Assert.Empty(_sent);
-        Assert.Equal(stays, _view.IsOpen);
     }
 
     [Theory]
@@ -698,7 +762,7 @@ public sealed class QuickSlotServiceTests : IDisposable
                 _isCspActive = false;
                 break;
             default:
-                _hotkeys.OnMessage(reason == "again" ? QuickSlotService.HotkeyId : 5);
+                _hotkeys.OnMessage(reason == "again" ? Set1 : 5);
                 break;
         }
 
@@ -710,20 +774,20 @@ public sealed class QuickSlotServiceTests : IDisposable
     }
 
     [Fact]
-    public void 떼기_전에_누름이_끊기면_취소하고_끄는_동안에는_세트를_넘기지_않는다()
+    public void 떼기_전에_누름이_끊기면_취소하고_끄는_동안에는_세트를_바꾸지_않는다()
     {
         _ = Stay();
         Drag(1, At(5));
-        _view.Move(1);
-        Assert.Equal("세트 1", _presets.ActiveName);
+        _hotkeys.OnMessage(Set2);
+        Assert.Equal("세트 1", _view.SetName);
 
         _view.LosePress();
         Assert.Null(_view.Dragged);
         Drop();
         AssertNotSwapped();
 
-        _view.Move(1);
-        Assert.Equal("세트 2", _presets.ActiveName);
+        _hotkeys.OnMessage(Set2);
+        Assert.Equal("세트 2", _view.SetName);
     }
 
     [Fact]
@@ -780,7 +844,7 @@ public sealed class QuickSlotServiceTests : IDisposable
         Tick();
         Assert.True(_view.IsOpen);
 
-        _hotkeys.OnMessage(QuickSlotService.HotkeyId);
+        _hotkeys.OnMessage(Set1);
         Tick();
         Assert.False(_view.IsOpen);
         await Task.Yield();
@@ -814,7 +878,7 @@ public sealed class QuickSlotServiceTests : IDisposable
         _isCspActive = reason != "inactive";
         if (reason == "again")
         {
-            _hotkeys.OnMessage(QuickSlotService.HotkeyId);
+            _hotkeys.OnMessage(Set1);
         }
 
         if (reason == "held")
@@ -838,7 +902,7 @@ public sealed class QuickSlotServiceTests : IDisposable
         var press = Stay();
         _view.PressColor();
         _view.PickColor(510, 520);
-        _hotkeys.OnMessage(QuickSlotService.HotkeyId);
+        _hotkeys.OnMessage(Set1);
         Tick();
         await press;
         _cursor = (500, 500);
@@ -873,29 +937,38 @@ public sealed class QuickSlotServiceTests : IDisposable
     }
 
     [Fact]
-    public void 퀵슬롯_키를_바꾸거나_지우면_등록도_바뀌고_등록하지_못하면_칸에_알린다()
+    public void 세트_키를_바꾸거나_지우거나_세트를_지우면_등록도_바뀌고_등록하지_못하면_그_세트에만_알린다()
     {
-        Assert.Contains(QuickSlotService.HotkeyId, _hotkeys.Registered);
+        var (first, second) = (_presets.Presets[0], _presets.Presets[1]);
+        first.Clear();
+        Assert.Equal([5, Set2], _hotkeys.Registered);
 
-        _slots.QuickSlotKey.Clear();
-        Assert.DoesNotContain(QuickSlotService.HotkeyId, _hotkeys.Registered);
-
-        _takenKey = F7;
-        _slots.QuickSlotKey.StartCapture();
-        _slots.QuickSlotKey.Press(F7, hasModifier: false);
-        Assert.Equal("다른 프로그램이 이 키를 쓰고 있습니다", _slots.QuickSlotKey.ProblemText);
+        _takenKey = F8;
+        first.StartCapture();
+        first.Press(F8, hasModifier: false);
+        Assert.Equal(("다른 프로그램이 이 키를 쓰고 있습니다", ""), (first.ProblemText, second.ProblemText));
         Assert.All(_slots.Slots, slot => Assert.False(slot.IsKeyTaken));
+
+        _presets.Apply("세트 2");
+        _presets.Delete();
+        Assert.Equal([5], _hotkeys.Registered);
+        _presets.Add();
+        var added = _presets.Presets[^1];
+        added.StartCapture();
+        added.Press(F7, hasModifier: false);
+        Assert.Equal([5, QuickSlotService.IdOf(added)], _hotkeys.Registered);
+        Assert.NotEqual(Set2, QuickSlotService.IdOf(added));
     }
 
     /// <summary>
-    /// 퀵슬롯 키를 누른다. xUnit은 기다린 뒤의 일을 다른 스레드로 넘기지만, 앱에서는 모두 화면 스레드에서 차례로 돈다.
+    /// 세트 키를 누른다. xUnit은 기다린 뒤의 일을 다른 스레드로 넘기지만, 앱에서는 모두 화면 스레드에서 차례로 돈다.
     /// 여기서도 <see cref="Tick"/> 안에서 바로 이어지게 해, PC가 바쁠 때 순서가 달라지지 않게 한다.
     /// </summary>
-    private Task Press()
+    private Task Press(int key = F6)
     {
         SynchronizationContext.SetSynchronizationContext(null);
-        _down.Add(F6);
-        return _service.ReceiveAsync(QuickSlotService.HotkeyId);
+        _down.Add(key);
+        return _service.ReceiveAsync(key == F6 ? Set1 : Set2);
     }
 
     private void MoveTo(int x, int y)
@@ -923,9 +996,9 @@ public sealed class QuickSlotServiceTests : IDisposable
         },
         TimeSpan.FromSeconds(30)));
 
-    private Task Release(Task press)
+    private Task Release(Task press, int key = F6)
     {
-        _down.Remove(F6);
+        _down.Remove(key);
         Tick();
         return press;
     }
@@ -1018,13 +1091,7 @@ public sealed class QuickSlotServiceTests : IDisposable
 
         public (int X, int Y) DragMoved { get; private set; }
 
-        public event Action<int>? SetMoved;
-
-        public event Action<string>? SetPicked;
-
-        public bool IsListOpen { get; set; }
-
-        public QuickSlotSets? Sets { get; private set; }
+        public string SetName { get; private set; } = "";
 
         public Exception? Error { get; set; }
 
@@ -1038,7 +1105,7 @@ public sealed class QuickSlotServiceTests : IDisposable
 
         public IReadOnlyList<QuickSlotTarget> Targets { get; private set; } = [];
 
-        public QuickSlotCircle Open(IReadOnlyList<QuickSlotTarget> targets, QuickSlotSets sets, (int X, int Y) cursor)
+        public QuickSlotCircle Open(IReadOnlyList<QuickSlotTarget> targets, string setName, (int X, int Y) cursor)
         {
             if (Error is not null)
             {
@@ -1046,17 +1113,13 @@ public sealed class QuickSlotServiceTests : IDisposable
             }
 
             (IsOpen, OpenedAt, Highlighted) = (true, cursor, null);
-            Show(targets, sets);
+            Show(targets, setName);
             OpenCount++;
             // 실제 창처럼 열 때마다 다른 원이다
             return Circle with { };
         }
 
-        public void Show(IReadOnlyList<QuickSlotTarget> targets, QuickSlotSets sets) => (Targets, Sets) = (targets, sets);
-
-        public void Move(int step) => SetMoved?.Invoke(step);
-
-        public void PickSet(string name) => SetPicked?.Invoke(name);
+        public void Show(IReadOnlyList<QuickSlotTarget> targets, string setName) => (Targets, SetName) = (targets, setName);
 
         public void ShowDrag(int? number, (int X, int Y) moved) => (Dragged, DragMoved) = (number, moved);
 

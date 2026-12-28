@@ -10,7 +10,7 @@ internal static class BaseKeyPlanner
 {
     /// <param name="menuKeys">메뉴 명령과 자동 동작이 수정키 없이 쓰는 키의 이름. 읽지 못했으면 null.</param>
     /// <param name="groupUuids">계획할 그룹의 고유 ID. 이 순서로 키를 나눠 주고, 계획도 이 순서다. CSP에 없는 그룹은 건너뛴다.</param>
-    /// <param name="appKeys">앱이 슬롯 키와 퀵슬롯 키로 받는 가상 키 코드. 없으면 null.</param>
+    /// <param name="appKeys">앱이 슬롯 키와 세트 키로 받는 가상 키 코드. 없으면 null.</param>
     public static BaseKeyPlan Plan(
         ToolReadResult read, IReadOnlySet<string>? menuKeys, IReadOnlyList<string> groupUuids, IReadOnlySet<int>? appKeys = null)
     {

@@ -12,7 +12,7 @@ using PaletteNudge.Views;
 
 namespace PaletteNudge.Tests.Views;
 
-/// <summary>원형 퀵슬롯 창(ui-ux FR-037, FR-039, FR-050, FR-051, FR-054).</summary>
+/// <summary>원형 퀵슬롯 창(ui-ux FR-037, FR-039, FR-050, FR-051).</summary>
 public class QuickSlotWindowTests
 {
     [Fact]
@@ -24,7 +24,7 @@ public class QuickSlotWindowTests
             IQuickSlotView view = window;
             var monitor = NativeMethods.GetMonitors().First(area => area.IsPrimary);
 
-            var circle = view.Open(Targets(), Sets(3), (monitor.Left + 1, monitor.Top + 1));
+            var circle = view.Open(Targets(), "세트 1", (monitor.Left + 1, monitor.Top + 1));
 
             var handle = new WindowInteropHelper(window).Handle;
             var (x, y, width, _) = NativeMethods.GetWindowBounds(handle);
@@ -41,7 +41,7 @@ public class QuickSlotWindowTests
 
             view.Hide();
             Assert.False(window.IsVisible);
-            view.Open(Targets(), Sets(3), (monitor.Left + 600, monitor.Top + 500));
+            view.Open(Targets(), "세트 1", (monitor.Left + 600, monitor.Top + 500));
             Assert.True(window.IsVisible);
             window.Close();
         });
@@ -55,7 +55,7 @@ public class QuickSlotWindowTests
             var window = CreateWindow();
             IQuickSlotView view = window;
             var monitor = NativeMethods.GetMonitors().First(area => area.IsPrimary);
-            view.Open(Targets(), Sets(3), (monitor.Left + 600, monitor.Top + 500));
+            view.Open(Targets(), "세트 1", (monitor.Left + 600, monitor.Top + 500));
             var got = new List<string>();
             view.Pressed += number => got.Add($"누름 {number}");
             view.Released += () => got.Add("뗌");
@@ -70,106 +70,39 @@ public class QuickSlotWindowTests
     }
 
     [Fact]
-    public void 휠은_한_눈금이_모일_때마다_위는_이전_아래는_다음_세트로_넘긴다()
+    public void 휠은_쓰지_않고_굴린_양을_그대로_알린다()
     {
         RunOnStaThread(() =>
         {
-            var window = Open(setCount: 3);
-            var moved = new List<int>();
-            window.SetMoved += moved.Add;
+            var window = Open();
+            var turned = new List<int>();
+            window.WheelTurned += turned.Add;
 
             Assert.True(Wheel(window, 60));
-            Assert.Empty(moved);
-            Wheel(window, 60);
-            Assert.Equal([-1], moved);
-            Wheel(window, -240);
-            Assert.Equal([-1, 1, 1], moved);
-            Wheel(window, 90);
-            Wheel(window, -30);
-            Wheel(window, -60);
-            Assert.Equal(3, moved.Count);
-            Wheel(window, -30);
-            Assert.Equal([-1, 1, 1, 1], moved);
-            window.Close();
-        });
-    }
+            Assert.True(Wheel(window, -240));
 
-    [Theory]
-    [InlineData(1, false)]
-    [InlineData(2, true)]
-    public void 가운데에_지금_세트_이름을_보이고_버튼으로_넘기며_하나뿐이면_누를_수_없다(int count, bool canMove)
-    {
-        RunOnStaThread(() =>
-        {
-            var window = Open(count);
-            var moved = new List<int>();
-            window.SetMoved += moved.Add;
-            var pressed = 0;
-            ((IQuickSlotView)window).Pressed += _ => pressed++;
-
-            Assert.Equal("세트 1", ((TextBlock)window.SetNameButton.Content).Text);
-            Assert.Equal((canMove, canMove), (window.PreviousSetButton.IsEnabled, window.NextSetButton.IsEnabled));
-            Click(window.PreviousSetButton);
-            Click(window.NextSetButton);
-            Assert.Equal([-1, 1], moved);
-            Raise(window.SetNameButton, Mouse.MouseDownEvent);
-            Assert.Equal(0, pressed);
-            Assert.All(FindAll<Button>(window), button => Assert.False(button.Focusable));
+            Assert.Equal([60, -240], turned);
             window.Close();
         });
     }
 
     [Fact]
-    public void 이름을_누르면_지금_세트가_보이게_목록을_펼치고_휠은_목록을_움직이며_고르면_접는다()
+    public void 원_아래에_세트_이름만_보이고_눌러도_조각을_누른_것이_아니며_다시_보이면_이름이_바뀐다()
     {
         RunOnStaThread(() =>
         {
-            var window = Open(20, active: 12);
-            var (moved, picked) = (new List<int>(), new List<string>());
-            window.SetMoved += moved.Add;
-            window.SetPicked += picked.Add;
-            Assert.Equal(Visibility.Collapsed, window.SetList.Visibility);
-
-            Click(window.SetNameButton);
-            window.UpdateLayout();
-            Assert.Equal((true, Visibility.Visible), (window.IsListOpen, window.SetList.Visibility));
-            Assert.Equal(11 * QuickSlotLayout.SetRowHeight, window.SetList.VerticalOffset);
-            // 목록이 원 밖으로 나가면 그 부분의 입력이 원 바깥을 누른 것이 된다
-            var corner = window.SetList.TranslatePoint(new Point(window.SetList.ActualWidth, window.SetList.ActualHeight), (UIElement)window.Content);
-            Assert.True((corner - new Point(QuickSlotLayout.Center, QuickSlotLayout.Center)).Length < QuickSlotLayout.OuterRadius);
-
-            Wheel(window, 120);
-            window.UpdateLayout();
-            Assert.Equal(10 * QuickSlotLayout.SetRowHeight, window.SetList.VerticalOffset);
-            Assert.Empty(moved);
-
-            Click(FindAll<Button>(window.SetList).Single(button => button.DataContext is QuickSlotSetRow { Name: "세트 5" }));
-            Assert.Equal(["세트 5"], picked);
-            Assert.False(window.IsListOpen);
-            window.Close();
-        });
-    }
-
-    [Fact]
-    public void 목록_밖을_누르면_목록만_접고_누른_조각은_알리지_않으며_목록_안을_누르면_접지_않는다()
-    {
-        RunOnStaThread(() =>
-        {
-            var window = Open(setCount: 3);
+            var window = Open();
             var pressed = new List<int?>();
             ((IQuickSlotView)window).Pressed += pressed.Add;
-            Click(window.SetNameButton);
+
+            Assert.Equal("세트 1", window.SetNameText.Text);
+            Assert.Empty(FindAll<Button>(window));
+            Raise(window.SetNameText, Mouse.MouseDownEvent);
+            Assert.Equal([null], pressed);
+
+            ((IQuickSlotView)window).Show(Targets(), "선화");
             window.UpdateLayout();
-
-            Raise(FindAll<Button>(window.SetList).First(), Mouse.PreviewMouseDownEvent);
-            Assert.True(window.IsListOpen);
-
-            var piece = (UIElement)window.InputHitTest(new Point(QuickSlotLayout.Center, 20));
-            var args = Raise(piece, Mouse.PreviewMouseDownEvent);
-            Assert.Equal((false, true), (window.IsListOpen, args.Handled));
-            Assert.Empty(pressed);
-
-            Assert.False(Raise(piece, Mouse.PreviewMouseDownEvent).Handled);
+            Assert.Equal("선화", window.SetNameText.Text);
             window.Close();
         });
     }
@@ -179,7 +112,7 @@ public class QuickSlotWindowTests
     {
         RunOnStaThread(() =>
         {
-            var window = Open(setCount: 1);
+            var window = Open();
             IQuickSlotView view = window;
             var root = (UIElement)window.Content;
             var scale = NativeMethods.GetWindowBounds(new WindowInteropHelper(window).Handle).Width / QuickSlotLayout.Size;
@@ -211,7 +144,7 @@ public class QuickSlotWindowTests
     {
         RunOnStaThread(() =>
         {
-            var window = Open(setCount: 1);
+            var window = Open();
             ((IQuickSlotView)window).ShowDrag(1, (0, 0));
             window.UpdateLayout();
 
@@ -226,7 +159,7 @@ public class QuickSlotWindowTests
     {
         RunOnStaThread(() =>
         {
-            var window = Open(setCount: 1);
+            var window = Open();
             var colors = window.Colors;
             foreach (var degrees in new[] { 0.0, 45, 130, 213, 359 })
             {
@@ -253,7 +186,7 @@ public class QuickSlotWindowTests
     {
         RunOnStaThread(() =>
         {
-            var window = Open(setCount: 1);
+            var window = Open();
             var colors = window.Colors;
             var picked = new List<(int X, int Y)>();
             ((IQuickSlotView)window).ColorPicked += picked.Add;
@@ -285,7 +218,7 @@ public class QuickSlotWindowTests
     {
         RunOnStaThread(() =>
         {
-            var window = Open(setCount: 1);
+            var window = Open();
             var colors = window.Colors;
             Pick(colors, colors.Shade, new Point(50, 20));
             Assert.Equal(Visibility.Hidden, colors.Bubble.Visibility);
@@ -325,7 +258,7 @@ public class QuickSlotWindowTests
     {
         RunOnStaThread(() =>
         {
-            var window = Open(setCount: 1);
+            var window = Open();
             var hit = (DependencyObject)window.InputHitTest(new Point(QuickSlotLayout.Center + distance, QuickSlotLayout.Center));
 
             Assert.Equal(expected, window.Colors.Shade.IsAncestorOf(hit) ? "사각형" : window.Colors.Hue.IsAncestorOf(hit) ? "고리" : "");
@@ -338,7 +271,7 @@ public class QuickSlotWindowTests
     {
         RunOnStaThread(() =>
         {
-            var window = Open(setCount: 1);
+            var window = Open();
             IQuickSlotView view = window;
             var got = new List<string>();
             view.Pressed += _ => got.Add("조각");
@@ -378,12 +311,11 @@ public class QuickSlotWindowTests
     {
         RunOnStaThread(() =>
         {
-            var window = Open(setCount: 1);
+            var window = Open();
             var root = (UIElement)window.Content;
             var row = window.SetRowPanel;
             Assert.Equal(new Point(QuickSlotLayout.Center - QuickSlotLayout.SetRowWidth / 2, QuickSlotLayout.SetRowTop), row.TranslatePoint(default, root));
             Assert.Equal((QuickSlotLayout.SetRowWidth, QuickSlotLayout.SetRowHeight), (row.ActualWidth, row.ActualHeight));
-            Assert.Equal(row.ActualWidth, row.Children.Cast<FrameworkElement>().Sum(button => button.ActualWidth + button.Margin.Left + button.Margin.Right));
             Assert.Equal(
                 new Point(QuickSlotLayout.Center, QuickSlotLayout.Center),
                 window.Colors.Shade.TranslatePoint(new Point(ColorPalette.Side / 2, ColorPalette.Side / 2), root));
@@ -415,18 +347,13 @@ public class QuickSlotWindowTests
         Assert.InRange(pixel[0] - expected.B, -12, 12);
     }
 
-    private static QuickSlotWindow Open(int setCount, int active = 1)
+    private static QuickSlotWindow Open()
     {
         var window = CreateWindow();
         var monitor = NativeMethods.GetMonitors().First(area => area.IsPrimary);
-        ((IQuickSlotView)window).Open(Targets(), Sets(setCount, active), (monitor.Left + 600, monitor.Top + 500));
+        ((IQuickSlotView)window).Open(Targets(), "세트 1", (monitor.Left + 600, monitor.Top + 500));
         return window;
     }
-
-    private static QuickSlotSets Sets(int count, int active = 1) =>
-        new([.. Enumerable.Range(1, count).Select(number => $"세트 {number}")], $"세트 {active}");
-
-    private static void Click(Button button) => button.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
 
     /// <returns>휠을 처리한 것으로 표시했는지.</returns>
     private static bool Wheel(QuickSlotWindow window, int delta)
@@ -469,7 +396,7 @@ public class QuickSlotWindowTests
             Assert.NotEmpty(shownAt);
             Assert.All(shownAt, at => Assert.DoesNotContain(monitors, area => at.X + at.Width > area.Left && at.X < area.Right));
 
-            var circle = ((IQuickSlotView)window).Open(Targets(), Sets(3), ((monitor.Left + monitor.Right) / 2, (monitor.Top + monitor.Bottom) / 2));
+            var circle = ((IQuickSlotView)window).Open(Targets(), "세트 1", ((monitor.Left + monitor.Right) / 2, (monitor.Top + monitor.Bottom) / 2));
             Assert.InRange(circle.CenterX, monitor.Left, monitor.Right);
             window.Close();
             window.Prepare();
@@ -481,7 +408,7 @@ public class QuickSlotWindowTests
     public void 조각에_이름을_보이고_보낼_수_없는_조각은_비어_보이며_강조는_하나만_한다()
     {
         var content = new QuickSlotViewModel();
-        content.Show(Targets(), Sets(3));
+        content.Show(Targets(), "세트 1");
 
         Assert.Equal(["펜", "비어 있음", "지운 붓"], content.Pieces.Take(3).Select(piece => piece.Label));
         Assert.Equal([true, false, false], content.Pieces.Take(3).Select(piece => piece.IsReady));
@@ -489,7 +416,7 @@ public class QuickSlotWindowTests
         content.Highlight(1);
         content.Highlight(3);
         Assert.Equal([3], content.Pieces.Where(piece => piece.IsHighlighted).Select(piece => piece.Number));
-        content.Show(Targets(), Sets(3));
+        content.Show(Targets(), "세트 1");
         Assert.DoesNotContain(content.Pieces, piece => piece.IsHighlighted);
     }
 
@@ -530,11 +457,11 @@ public class QuickSlotWindowTests
             IQuickSlotView view = window;
             var monitor = NativeMethods.GetMonitors().First(area => area.IsPrimary);
             var cursor = ((monitor.Left + monitor.Right) / 2, (monitor.Top + monitor.Bottom) / 2);
-            var normal = view.Open(Targets(), Sets(3), cursor);
+            var normal = view.Open(Targets(), "세트 1", cursor);
             view.Hide();
 
             window.Percent = percent;
-            var circle = view.Open(Targets(), Sets(3), cursor);
+            var circle = view.Open(Targets(), "세트 1", cursor);
 
             // 작은 모니터에서는 들어가는 만큼만 커진다
             var (_, _, width, height) = NativeMethods.GetWindowBounds(new WindowInteropHelper(window).Handle);
@@ -551,7 +478,7 @@ public class QuickSlotWindowTests
 
             window.Percent = 100;
             view.Hide();
-            Assert.Equal(normal.OuterRadius, view.Open(Targets(), Sets(3), cursor).OuterRadius);
+            Assert.Equal(normal.OuterRadius, view.Open(Targets(), "세트 1", cursor).OuterRadius);
             window.Close();
         });
     }

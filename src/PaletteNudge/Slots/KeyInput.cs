@@ -1,10 +1,11 @@
 using System.ComponentModel;
 using System.Windows.Input;
+using PaletteNudge.Settings;
 using PaletteNudge.Strings;
 
 namespace PaletteNudge.Slots;
 
-/// <summary>사용자가 직접 누르는 키 하나의 입력(FR-041). 슬롯 키와 퀵슬롯 키가 같은 규칙을 쓴다(slot-config FR-001, ui-ux FR-036).</summary>
+/// <summary>사용자가 직접 누르는 키 하나의 입력(FR-041). 슬롯 키와 세트 키가 같은 규칙을 쓴다(slot-config FR-001, ui-ux FR-036).</summary>
 /// <param name="virtualKey">저장된 키. 없으면 null.</param>
 internal abstract class KeyInput(int? virtualKey) : INotifyPropertyChanged
 {
@@ -125,6 +126,9 @@ internal abstract class KeyInput(int? virtualKey) : INotifyPropertyChanged
     }
 
     public void Clear() => Set(null);
+
+    /// <summary>설정 파일에 저장할 값. 지정하지 않았으면 null.</summary>
+    public SlotKeySettings? ToSettings() => VirtualKey is { } key ? new SlotKeySettings { Vk = key, Name = SlotKeyRules.NameOf(key) } : null;
 
     /// <summary>지정한 키가 CSP 단축키와 겹치는지 확인한 결과를 바꾼다.</summary>
     public void SetCspCheck(string conflict, string notice)

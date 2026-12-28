@@ -140,7 +140,7 @@ public sealed class PresetListViewModelTests : IDisposable
         _answer = true;
         presets.Delete();
 
-        Assert.Equal($"세트 \"{deleted}\"을(를) 삭제할까요? 이 세트의 슬롯 연결도 함께 사라집니다", _asked[^1]);
+        Assert.Equal($"세트 \"{deleted}\"을(를) 삭제할까요? 이 세트의 슬롯 연결과 세트 키도 함께 사라집니다", _asked[^1]);
         Assert.DoesNotContain(deleted, presets.Names);
         Assert.Equal((next, next, next), (presets.ActiveName, presets.Current?.Name, slots.Slots[0].Link?.FeatureId));
         Assert.All(presets.Saved, preset => Assert.Equal(preset.Name, preset.Slots[0].Link?.FeatureId));

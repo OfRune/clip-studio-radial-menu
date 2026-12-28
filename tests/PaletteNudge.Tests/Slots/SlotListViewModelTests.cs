@@ -500,7 +500,7 @@ public sealed class SlotListViewModelTests : IDisposable
     }
 
     [Fact]
-    public void 서브툴을_고를_때_보내는_키는_저장된_설정에_있어도_슬롯_키나_퀵슬롯_키로_받지_않는다()
+    public void 서브툴을_고를_때_보내는_키는_저장된_설정에_있어도_슬롯_키나_세트_키로_받지_않는다()
     {
         foreach (var baseKey in KeyValueTable.BaseKeys)
         {
@@ -512,10 +512,11 @@ public sealed class SlotListViewModelTests : IDisposable
             Assert.All(items, item => Assert.NotNull(item.Keys));
             foreach (var sent in items.SelectMany(item => item.Keys!.VirtualKeys).Distinct())
             {
-                var list = new SlotListViewModel([Saved(2, sent)], _log, new SlotKeySettings { Vk = sent });
+                var list = new SlotListViewModel([Saved(2, sent)], _log);
+                var presets = new PaletteNudge.Presets.PresetListViewModel([new PresetSettings { Name = "A", Key = new SlotKeySettings { Vk = sent } }], "A", list, _ => true);
                 list.UseTools(tools);
 
-                Assert.Equal((null, null), (list.Slots[1].VirtualKey, list.QuickSlotKey.VirtualKey));
+                Assert.Equal((null, null), (list.Slots[1].VirtualKey, presets.Presets[0].VirtualKey));
                 Assert.All(items, item => Assert.Equal(("", ""), (list.Link(list.Slots[0], item), list.Slots[0].LinkProblemText)));
             }
         }

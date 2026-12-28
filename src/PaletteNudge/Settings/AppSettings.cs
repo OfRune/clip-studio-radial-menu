@@ -3,8 +3,8 @@ namespace PaletteNudge.Settings;
 /// <summary>설정 파일(settings.json)에 저장하는 값. 항목은 기능을 만들면서 늘린다.</summary>
 internal sealed record AppSettings
 {
-    /// <summary>2부터 기능 고르기 연결(feature)을 저장한다. 1인 파일은 그대로 읽고 다음에 저장할 때 2로 적는다.</summary>
-    public const int SupportedVersion = 2;
+    /// <summary>3부터 세트마다 세트 키를 저장한다. 이보다 낮은 파일은 옮기지 않고 보관한 뒤 새로 시작한다(settings-storage FR-014).</summary>
+    public const int SupportedVersion = 3;
 
     /// <summary>파일 형식의 버전. 형식이 바뀌어도 이전 파일을 읽을 수 있게 함께 저장한다.</summary>
     public int Version { get; init; } = SupportedVersion;
@@ -28,9 +28,6 @@ internal sealed record AppSettings
     /// <summary>슬롯 1~8에 지정한 값. 빠진 슬롯은 비어 있는 것으로 본다(FR-001).</summary>
     public IReadOnlyList<SlotSettings> Slots { get; init; } = [];
 
-    /// <summary>원형 퀵슬롯을 부르는 키(ui-ux FR-036). 지정하지 않았으면 null이고 원형 퀵슬롯이 꺼진다.</summary>
-    public SlotKeySettings? QuickSlotKey { get; init; }
-
     /// <summary>색 테마의 이름. gray, darkGray 중 하나. 모르는 값은 gray로 본다(app-ui FR-056).</summary>
     public string Theme { get; init; } = "gray";
 
@@ -47,6 +44,9 @@ internal sealed record AppSettings
 internal sealed record PresetSettings
 {
     public string Name { get; init; } = "";
+
+    /// <summary>이 세트의 원형 퀵슬롯을 여는 세트 키(ui-ux FR-036). 지정하지 않았으면 null이고 CSP에서 열 수 없다.</summary>
+    public SlotKeySettings? Key { get; init; }
 
     /// <summary>슬롯 1~8의 연결. 슬롯 키는 넣지 않는다(preset FR-011).</summary>
     public IReadOnlyList<SlotSettings> Slots { get; init; } = [];

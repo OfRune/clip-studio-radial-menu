@@ -31,8 +31,13 @@ internal sealed class SlotListViewModel : INotifyPropertyChanged
     private SlotTester? _tester;
     private bool _isCspMissing;
 
-    /// <param name="quickSlotKey">저장된 퀵슬롯 키. 쓸 수 없는 키이거나 슬롯 키와 같으면 비워 둔다.</param>
-    public SlotListViewModel(IReadOnlyList<SlotSettings?> saved, ILog log, SlotKeySettings? quickSlotKey = null)
+    /// <summary>세트마다 하나씩 있는 세트 키의 입력칸.</summary>
+    private IReadOnlyList<KeyInput> _setKeys = [];
+
+    /// <summary>연결을 마지막으로 확인할 때 앱이 받던 키.</summary>
+    private IReadOnlySet<int> _checkedKeys = new HashSet<int>();
+
+    public SlotListViewModel(IReadOnlyList<SlotSettings?> saved, ILog log)
     {
         _log = log;
         var rows = new List<SlotRow>();
@@ -47,9 +52,6 @@ internal sealed class SlotListViewModel : INotifyPropertyChanged
         }
 
         Slots = rows;
-        var isQuickUsable = quickSlotKey is { Vk: var quick } && SlotKeyRules.FindProblem(quick) is null && rows.All(row => row.VirtualKey != quick);
-        QuickSlotKey = new QuickSlotKeyInput(isQuickUsable ? quickSlotKey!.Vk : null, FindProblem);
-        QuickSlotKey.KeyChanged += OnKeyChanged;
         CheckShortcuts();
         foreach (var row in rows)
         {
@@ -57,6 +59,8 @@ internal sealed class SlotListViewModel : INotifyPropertyChanged
             row.LabelChanged += (_, _) => Changed?.Invoke(this, EventArgs.Empty);
             Resolve(row, row.Link);
         }
+
+        _checkedKeys = AppKeys;
     }
 
     public event PropertyChangedEventHandler? PropertyChanged;
@@ -72,11 +76,8 @@ internal sealed class SlotListViewModel : INotifyPropertyChanged
 
     public IReadOnlyList<SlotRow> Slots { get; }
 
-    /// <summary>원형 퀵슬롯을 부르는 키(ui-ux FR-036).</summary>
-    public QuickSlotKeyInput QuickSlotKey { get; }
-
     /// <summary>앱이 받는 키를 지정하는 칸 모두. 같은 키를 두 곳에 쓸 수 없다.</summary>
-    private IEnumerable<KeyInput> KeyInputs => [.. Slots, QuickSlotKey];
+    private IEnumerable<KeyInput> KeyInputs => [.. Slots, .. _setKeys];
 
     /// <summary>앱이 받는 키의 가상 키 코드. CSP로 보내면 앱이 다시 받으므로 서브툴의 기준 키로 쓰지 않는다(FR-028).</summary>
     public IReadOnlySet<int> AppKeys => KeyInputs.Select(input => input.VirtualKey).OfType<int>().ToHashSet();
@@ -99,6 +100,32 @@ internal sealed class SlotListViewModel : INotifyPropertyChanged
             NotifyAll();
         }
     }
+
+    /// <summary>세트 키의 입력칸을 알린다. 세트를 더하거나 지웠을 때, 세트 키나 세트 이름이 바뀌었을 때 부른다.</summary>
+    public void UseSetKeys(IReadOnlyList<KeyInput> inputs)
+    {
+        _setKeys = inputs;
+        var isChanged = !_checkedKeys.SetEquals(AppKeys);
+        CheckKeys();
+        if (isChanged)
+        {
+            Changed?.Invoke(this, EventArgs.Empty);
+        }
+
+        NotifyAll();
+    }
+
+    /// <summary>저장한 연결을 지금 도구 정보와 단축키로 확인한 칸 8개. 화면의 칸은 바꾸지 않는다.</summary>
+    public IReadOnlyList<SlotRow> Read(IReadOnlyList<SlotSettings> saved) =>
+    [
+        .. Enumerable.Range(1, SlotCount).Select(number =>
+        {
+            var link = FindSaved(saved, number);
+            var row = new SlotRow(number, null, link, FindProblem);
+            Resolve(row, link);
+            return row;
+        }),
+    ];
 
     /// <summary>기능 DB와, 다시 읽은 사용자의 CSP 단축키로 기능 연결을 다시 확인한다.</summary>
     public void UseFeatures(FeatureDb features, FeatureKeys keys)
@@ -245,14 +272,12 @@ internal sealed class SlotListViewModel : INotifyPropertyChanged
         CheckShortcuts();
     }
 
-    public SlotKeySettings? QuickSlotKeyToSettings() => ToSettings(QuickSlotKey);
-
     public IReadOnlyList<SlotSettings> ToSettings() =>
     [
         .. Slots.Select(slot => new SlotSettings
         {
             No = slot.Number,
-            Key = ToSettings(slot),
+            Key = slot.ToSettings(),
             Link = slot.Link is { } link ? ToSettings(link) : null,
         }),
     ];
@@ -269,8 +294,7 @@ internal sealed class SlotListViewModel : INotifyPropertyChanged
         var isChanged = false;
         foreach (var slot in Slots)
         {
-            var link = saved.FirstOrDefault(item => item.No == slot.Number)?.Link is { } target ? FromSettings(target) : null;
-            isChanged |= ChangeLink(slot, link, "preset");
+            isChanged |= ChangeLink(slot, FindSaved(saved, slot.Number), "preset");
         }
 
         _history.Clear();
@@ -301,8 +325,9 @@ internal sealed class SlotListViewModel : INotifyPropertyChanged
         return link is null ? null : (link with { Description = saved.Description }).WithLabel(saved.Label);
     }
 
-    private static SlotKeySettings? ToSettings(KeyInput input) =>
-        input.VirtualKey is { } key ? new SlotKeySettings { Vk = key, Name = SlotKeyRules.NameOf(key) } : null;
+    // 설정 파일을 직접 고쳐 빈 항목이 들어 있을 수 있다
+    private static SlotLink? FindSaved(IReadOnlyList<SlotSettings?> saved, int number) =>
+        saved.FirstOrDefault(item => item?.No == number)?.Link is { } target ? FromSettings(target) : null;
 
     private static SlotLinkSettings ToSettings(SlotLink link) => new()
     {
@@ -352,20 +377,26 @@ internal sealed class SlotListViewModel : INotifyPropertyChanged
         feature.Steps.Any(step => step.Modifiers.Count == 0 && step.VirtualKeys.Contains((ushort)virtualKey));
 
     private static string DescribeLoop(KeyInput used) =>
-        used is SlotRow ? Ui.Format("link.problem.loop", used.Title) : Ui.Get("link.problem.loopQuickSlot");
+        used is SlotRow ? Ui.Format("link.problem.loop", used.Title) : Ui.Format("link.problem.loopSet", used.Title);
 
     private void OnKeyChanged(object? sender, EventArgs e)
     {
-        // 앱이 받는 키와 겹쳐 막아 둔 연결이 풀리거나 새로 막힐 수 있다. 기준 키로 쓰던 단축키도 마찬가지다
-        _builder = _builder?.WithAppKeys(AppKeys);
+        CheckKeys();
+        Changed?.Invoke(this, EventArgs.Empty);
+        NotifyAll();
+    }
+
+    /// <summary>앱이 받는 키와 겹쳐 막아 둔 연결이 풀리거나 새로 막힐 수 있어 다시 확인한다. 기준 키로 쓰던 단축키도 마찬가지다.</summary>
+    private void CheckKeys()
+    {
+        _checkedKeys = AppKeys;
+        _builder = _builder?.WithAppKeys(_checkedKeys);
         foreach (var slot in Slots)
         {
             Resolve(slot, slot.Link);
         }
 
         CheckShortcuts();
-        Changed?.Invoke(this, EventArgs.Empty);
-        NotifyAll();
     }
 
     /// <summary>사용자의 조작 하나로 칸들의 연결을 바꾸고 한 단계로 기록한다. 저장은 모두 바꾼 뒤에 한 번 알린다.</summary>
@@ -508,7 +539,8 @@ internal sealed class SlotListViewModel : INotifyPropertyChanged
         }
     }
 
-    private string? FindProblem(KeyInput input, int virtualKey)
+    /// <summary>이 칸에 쓸 수 없는 키면 이유, 쓸 수 있으면 null.</summary>
+    internal string? FindProblem(KeyInput input, int virtualKey)
     {
         if (SlotKeyRules.FindProblem(virtualKey) is { } problem)
         {
@@ -517,7 +549,7 @@ internal sealed class SlotListViewModel : INotifyPropertyChanged
 
         var name = SlotKeyRules.NameOf(virtualKey);
         return KeyInputs.FirstOrDefault(other => other != input && other.VirtualKey == virtualKey) is { } used
-            ? used is SlotRow ? Ui.Format("slotKey.problem.usedBySlot", name, used.Title) : Ui.Format("slotKey.problem.usedByQuickSlot", name)
+            ? Ui.Format("slotKey.problem.used", name, used.Title)
             : Slots.FirstOrDefault(other => SendsAlone(other, virtualKey)) is { } linked
                 ? Ui.Format("slotKey.problem.linkedKey", name, linked.Title)
                 : null;

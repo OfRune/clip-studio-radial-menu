@@ -47,7 +47,7 @@ internal static class QuickSlotLayout
     public const double OuterRadius = 186;
     public const double InnerRadius = 82;
 
-    /// <summary>원 아래의 세트 줄(FR-054). 창의 높이는 이 줄까지다.</summary>
+    /// <summary>원 아래의 세트 이름 줄(FR-037). 창의 높이는 이 줄까지다.</summary>
     public const double SetRowTop = 390;
     public const double SetRowWidth = 124;
     public const double SetRowHeight = 28;
