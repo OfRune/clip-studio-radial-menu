@@ -153,9 +153,7 @@ internal sealed class KeySequenceBuilder
 
                 return Build(group.SubTools, start, target, _stepKeys.Without(_appKeys)) is { } keys
                     ? new SequenceResult(keys, start, "")
-                    : new SequenceResult(null, null, _stepKeys is { Previous: null, Next: null }
-                        ? Ui.Get("sequence.noStepKey")
-                        : Ui.Get("sequence.stepKeyOverlap"));
+                    : new SequenceResult(null, null, _stepKeys.ProblemText);
             }
         }
 

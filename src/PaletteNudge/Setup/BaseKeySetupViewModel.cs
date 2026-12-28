@@ -138,7 +138,7 @@ internal sealed class BaseKeySetupViewModel : KeyEditViewModel
     }
 
     private PlanRow CreateRow(BaseKeyPlanItem item) =>
-        PlanRow.Create(item, (_source.StepKeys ?? SubToolStepKeys.Default).Without(_source.AppKeys ?? new HashSet<int>()));
+        PlanRow.Create(item, _source.StepKeys ?? SubToolStepKeys.Default, _source.AppKeys ?? new HashSet<int>());
 
     private static IEnumerable<PlanRow> ColorRows(ColorPickKey key) => PlanRow.Create(key) is { } row ? [row] : [];
 }

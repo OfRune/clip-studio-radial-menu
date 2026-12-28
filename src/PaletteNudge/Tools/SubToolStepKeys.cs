@@ -1,6 +1,7 @@
 using PaletteNudge.Features;
 using PaletteNudge.Relay;
 using PaletteNudge.Slots;
+using PaletteNudge.Strings;
 
 namespace PaletteNudge.Tools;
 
@@ -22,6 +23,9 @@ internal sealed record SubToolStepKeys(KeyCombination? Previous, KeyCombination?
     /// <param name="characterOf">가상 키가 입력하는 글자. 기호 키를 찾을 때 쓴다.</param>
     public static SubToolStepKeys From(IReadOnlyList<MenuShortcut>? shortcuts, Func<int, char?> characterOf) =>
         shortcuts is null ? Default : new(Find(shortcuts, PreviousCommand, characterOf), Find(shortcuts, NextCommand, characterOf));
+
+    /// <summary>앱이 받는 키를 빼고 나서 옮길 키가 없을 때 알릴 이유. CSP에 단축키가 없는 것과 앱이 받는 키와 겹치는 것을 구분한다.</summary>
+    public string ProblemText => this is { Previous: null, Next: null } ? Ui.Get("sequence.noStepKey") : Ui.Get("sequence.stepKeyOverlap");
 
     /// <summary>앱이 바로 실행 키와 세트 키로 받는 키를 뺀다. 보내면 CSP로 가지 않고 앱이 다시 받는다.</summary>
     public SubToolStepKeys Without(IReadOnlySet<int> appKeys) => new(Without(Previous, appKeys), Without(Next, appKeys));
