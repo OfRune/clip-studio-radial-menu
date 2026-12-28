@@ -33,13 +33,43 @@ For something you use all the time, set a direct key (바로 실행 키). It run
 
 To open the menu with a pen button, assign a set key such as <kbd>F1</kbd> to the button in your tablet driver. I've mostly tested with a mouse, so let me know if something doesn't work with your tablet.
 
-## Good to know
+## Before you use it
 
-- CSP's own F1 (Help) and F2 (Cut) don't work while the app is running. Change the set keys if you need them.
-- The app edits CSP's shortcut settings. It shows you the changes first and backs the files up to `%APPDATA%\paletteNudge\backups`. To undo them, use "CSP 단축키를 처음 상태로 복원" on the info page (정보).
-- Commands are run by pressing their shortcuts for you, so a command with no shortcut needs one in CSP before you can pick it.
+- CSP's own F1 (Help) and F2 (Cut) don't work while the app is running. Change the set keys if you need them. The same goes for any key you use as a direct key.
 - Closing the window leaves the app in the tray. To quit, right-click the tray icon and choose "종료".
-- Settings and logs stay in `%APPDATA%\paletteNudge` on your PC.
+- Commands are run by pressing their shortcuts for you, so a command with no shortcut needs one in CSP before you can pick it.
+- Deleting the app doesn't remove the shortcuts it added to CSP. [Undo the changes](#undoing-the-changes) first.
+
+## What it changes
+
+In Clip Studio Paint, it changes **shortcuts only**. Your brushes and brush settings aren't touched.
+
+- **Sub tool shortcuts:** in 10 common groups such as pen, pencil and eraser, one sub tool gets a key from F13–F24 (or F9–F12 if those run out). The app presses that key to get to the group. If the group already has a usable shortcut, the app uses that instead. If an existing shortcut has to be replaced, the list shows which one.
+- **Screen color picking (화면색 추출):** used by the color picker in the middle of the menu. If it has no shortcut, the app sets Ctrl+Alt+Shift+F24, or one of F13–F23 with the same modifiers if that is taken.
+
+If you put a sub tool from another group in a slice, that group may need a shortcut too. The app asks you first in the same way.
+
+<img src="assets/setup.png" width="480" alt="The setup window listing the shortcuts to be changed">
+
+You see the list first, and nothing changes until you click "이대로 지정" (apply). The files are backed up to `%APPDATA%\paletteNudge\backups` right before the change.
+
+The app's own settings and logs stay in `%APPDATA%\paletteNudge` on your PC.
+
+## Undoing the changes
+
+1. In the settings window, open "정보" (Info) and click **CSP 단축키를 처음 상태로 복원** (restore CSP shortcuts).
+
+   <img src="assets/info.png" width="640" alt="The restore option on the info page">
+
+2. Check the list of shortcuts and click "이대로 복원" (restore).
+
+   <img src="assets/restore.png" width="480" alt="The list of shortcuts to be restored">
+
+3. If CSP is open, save your work and close it. The shortcuts are restored once it closes.
+
+This puts your shortcuts back to what they were when you first ran the app. **Tool and sub tool shortcuts you changed yourself after that are reverted too**, so check the list in step 2. To use the app again afterwards, run the setup (첫 설정 도움) from "CSP 연결".
+
+To reset only the app's own settings, such as sets and keys, use "앱 설정 초기화" just below it. CSP shortcuts stay as they are.
 
 ## Build
 
