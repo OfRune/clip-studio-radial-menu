@@ -61,6 +61,16 @@ public class BaseKeyPlannerTests
     }
 
     [Fact]
+    public void 새로_지정할_키도_앱이_받는_키는_고르지_않는다()
+    {
+        SubToolGroup[] groups = [Group("a", 0), Group("b", 0)];
+
+        var plan = BaseKeyPlanner.Plan(FakeRead.Of(groups), new HashSet<string>(), ["a", "b"], new HashSet<int> { 0x7C, 0x7E });
+
+        Assert.Equal(["F14", "F16"], plan.Items.Select(item => item.Base?.Key.Name));
+    }
+
+    [Fact]
     public void 겹치는_F13이_있어도_쓸_수_있는_다른_단축키가_있으면_그것을_쓴다()
     {
         var plan = Plan([Group("a", F13, LetterA), Group("b", F13)]);

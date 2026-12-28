@@ -26,7 +26,8 @@ internal static class BaseKeyPlanner
 
         var builder = new KeySequenceBuilder(read, menuKeys, appKeys);
         var freeKeys = new Queue<BaseKey>(KeyValueTable.BaseKeys
-            .Where(key => !read.UsedKeys.Contains(key.CspValue) && !menuKeys.Contains(key.Name)));
+            .Where(key => !read.UsedKeys.Contains(key.CspValue) && !menuKeys.Contains(key.Name)
+                && appKeys?.Contains(key.VirtualKey) != true));
         var groups = read.Tools
             .SelectMany(tool => tool.Groups.Select(group => (tool, group)))
             .DistinctBy(item => item.group.Uuid)
