@@ -285,7 +285,7 @@ internal static class NativeMethods
         public uint Flags;
     }
 
-    /// <summary>창을 누르거나 보여도 활성 창이 되지 않게 하고, 작업 표시줄과 Alt+Tab에 보이지 않게 한다(mapping-overlay FR-009).</summary>
+    /// <summary>창을 누르거나 보여도 활성 창이 되지 않게 하고, 작업 표시줄과 Alt+Tab에 보이지 않게 한다(ui-ux FR-039).</summary>
     internal static void MakeNoActivate(nint window)
     {
         var style = GetWindowLongPtr(window, ExtendedStyleIndex);
@@ -303,23 +303,42 @@ internal static class NativeMethods
     internal static void MoveWindow(nint window, int x, int y) =>
         SetWindowPos(window, 0, x, y, 0, 0, SetPosNoSize | SetPosNoZOrder | SetPosNoActivate);
 
+    /// <summary>활성 창에서 커서 아래에 있는 부분으로 휠을 보낸다. 원이 그 위를 덮고 있어 Windows가 원으로 보낸 휠이다(ui-ux FR-039).</summary>
+    /// <param name="delta">굴린 양. 위쪽이 양수다.</param>
+    internal static void SendWheelToActiveWindow(int delta)
+    {
+        var (x, y) = GetCursorPosition();
+        var window = GetForegroundWindow();
+        while (window != 0)
+        {
+            var local = new Point { X = x, Y = y };
+            ScreenToClient(window, ref local);
+            var child = ChildWindowFromPointEx(window, local, SkipUnusableChildren);
+            if (child == 0 || child == window)
+            {
+                break;
+            }
+
+            window = child;
+        }
+
+        var keys = (IsKeyDown(0x10) ? WheelWithShift : 0) | (IsKeyDown(0x11) ? WheelWithControl : 0);
+        PostMessage(window, MouseWheelMessage, (delta << 16) | keys, (y << 16) | (x & 0xFFFF));
+    }
+
     /// <summary>마우스 커서의 화면 좌표(물리 픽셀).</summary>
     internal static (int X, int Y) GetCursorPosition() => GetCursorPos(out var point) ? (point.X, point.Y) : (0, 0);
 
-    /// <summary>창이 가장 많이 걸친 모니터의 장치 이름.</summary>
-    internal static string MonitorNameOf(nint window) =>
-        GetMonitorInfo(MonitorFromWindow(window, MonitorDefaultToNearest), out var info) ? info.Device : "";
-
     /// <summary>연결된 모니터와 작업 영역(물리 픽셀).</summary>
-    internal static IReadOnlyList<Overlay.MonitorArea> GetMonitors()
+    internal static IReadOnlyList<QuickSlot.MonitorArea> GetMonitors()
     {
-        var monitors = new List<Overlay.MonitorArea>();
+        var monitors = new List<QuickSlot.MonitorArea>();
         EnumDisplayMonitors(0, 0, (monitor, _, _, _) =>
         {
             if (GetMonitorInfo(monitor, out var info))
             {
                 var work = info.Work;
-                monitors.Add(new Overlay.MonitorArea(info.Device, work.Left, work.Top, work.Right, work.Bottom, (info.Flags & MonitorInfoPrimary) != 0));
+                monitors.Add(new QuickSlot.MonitorArea(info.Device, work.Left, work.Top, work.Right, work.Bottom, (info.Flags & MonitorInfoPrimary) != 0));
             }
 
             return true;
@@ -327,13 +346,19 @@ internal static class NativeMethods
         return monitors;
     }
 
+    private const int MouseWheelMessage = 0x020A;
+    private const int WheelWithShift = 0x0004;
+    private const int WheelWithControl = 0x0008;
+
+    /// <summary>보이지 않거나 쓸 수 없거나 투명한 자식 창은 건너뛴다.</summary>
+    private const uint SkipUnusableChildren = 0x0007;
+
     private const int ExtendedStyleIndex = -20;
     private const nint ExStyleNoActivate = 0x08000000;
     private const nint ExStyleToolWindow = 0x00000080;
     private const uint SetPosNoSize = 0x0001;
     private const uint SetPosNoZOrder = 0x0004;
     private const uint SetPosNoActivate = 0x0010;
-    private const uint MonitorDefaultToNearest = 2;
     private const uint MonitorInfoPrimary = 1;
 
     /// <summary>창을 눌렀을 때 활성으로 만들지 묻는 창 메시지(WM_MOUSEACTIVATE).</summary>
@@ -391,7 +416,15 @@ internal static class NativeMethods
     private static extern bool GetCursorPos(out Point point);
 
     [DllImport("user32.dll")]
-    private static extern nint MonitorFromWindow(nint window, uint flags);
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool ScreenToClient(nint window, ref Point point);
+
+    [DllImport("user32.dll")]
+    private static extern nint ChildWindowFromPointEx(nint parent, Point point, uint flags);
+
+    [DllImport("user32.dll", EntryPoint = "PostMessageW")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool PostMessage(nint window, int message, nint wParam, nint lParam);
 
     [DllImport("user32.dll", EntryPoint = "GetMonitorInfoW", CharSet = CharSet.Unicode)]
     [return: MarshalAs(UnmanagedType.Bool)]

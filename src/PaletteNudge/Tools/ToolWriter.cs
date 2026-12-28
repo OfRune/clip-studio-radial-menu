@@ -49,7 +49,7 @@ internal sealed class ToolWriter(string backupRoot, Func<bool> isCspRunning, ILo
     // 앱이 문구 파일을 읽은 뒤의 문구를 쓰도록 부를 때마다 만든다
     private static ToolWriteResult PlanChanged => new(ToolWriteStatus.PlanChanged, Ui.Get("write.planChanged"));
 
-    /// <param name="install">찾은 CSP. 동작을 확인한 버전이 아니면 고치지 않는다.</param>
+    /// <param name="install">찾은 CSP. 지원하는 버전이 아니면 고치지 않는다.</param>
     /// <param name="settingsFolder">CSP 설정 폴더.</param>
     /// <param name="plan">사용자가 확인한 계획.</param>
     public ToolWriteResult Apply(CspInstall? install, string settingsFolder, BaseKeyPlan plan)
@@ -83,7 +83,7 @@ internal sealed class ToolWriter(string backupRoot, Func<bool> isCspRunning, ILo
     }
 
     /// <summary>단축키를 앱이 처음 보관한 값으로 되돌린다(settings-storage FR-015). 단축키가 아닌 값은 바꾸지 않는다.</summary>
-    /// <param name="install">찾은 CSP. 동작을 확인한 버전이 아니면 고치지 않는다.</param>
+    /// <param name="install">찾은 CSP. 지원하는 버전이 아니면 고치지 않는다.</param>
     /// <param name="settingsFolder">CSP 설정 폴더.</param>
     /// <param name="plan">사용자가 확인한 계획.</param>
     public ToolWriteResult Restore(CspInstall? install, string settingsFolder, KeyRestorePlan plan)
@@ -247,7 +247,7 @@ internal sealed class ToolWriter(string backupRoot, Func<bool> isCspRunning, ILo
             return problem;
         }
 
-        if (install is not { IsVerifiedVersion: true })
+        if (install is not { IsSupportedVersion: true })
         {
             return Ui.Get("write.unverifiedVersion");
         }
@@ -272,7 +272,8 @@ internal sealed class ToolWriter(string backupRoot, Func<bool> isCspRunning, ILo
     private static BaseKeyPlan PlanAgain(string settingsFolder, BaseKeyPlan plan) => BaseKeyPlanner.Plan(
         ToolReader.Read(CspSettingsFolder.ToolFilePathIn(settingsFolder)),
         MenuShortcutReader.Read(CspSettingsFolder.MenuShortcutPathIn(settingsFolder)),
-        plan.Items.Select(item => item.Group.Uuid).ToList()) with
+        plan.Items.Select(item => item.Group.Uuid).ToList(),
+        plan.AppKeys) with
     {
         ColorKey = plan.ColorKey is null ? null : ColorPickKey.Read(CspSettingsFolder.MenuShortcutPathIn(settingsFolder)),
     };

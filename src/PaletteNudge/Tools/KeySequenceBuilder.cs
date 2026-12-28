@@ -23,11 +23,13 @@ internal sealed class KeySequenceBuilder
     private readonly List<SubToolGroup> _groups;
     private readonly HashSet<int> _sharedKeys;
     private readonly IReadOnlySet<string>? _menuKeys;
+    private readonly IReadOnlySet<int> _appKeys;
 
     /// <param name="menuKeys">메뉴 명령과 자동 동작이 수정키 없이 쓰는 키의 이름. 모르면 null이고 겹침을 확인하지 않는다.</param>
-    public KeySequenceBuilder(ToolReadResult read, IReadOnlySet<string>? menuKeys)
+    /// <param name="appKeys">앱이 바로 실행 키와 세트 키로 받는 가상 키 코드. 보내면 앱이 다시 받으므로 기준 키로 쓰지 않는다. 없으면 null.</param>
+    public KeySequenceBuilder(ToolReadResult read, IReadOnlySet<string>? menuKeys, IReadOnlySet<int>? appKeys = null)
     {
-        (_read, _menuKeys) = (read, menuKeys);
+        (_read, _menuKeys, _appKeys) = (read, menuKeys, appKeys ?? new HashSet<int>());
         _groups = read.Tools.SelectMany(tool => tool.Groups).ToList();
         // 숨긴 서브툴과 겹쳐도 안 되므로 목록이 아니라 파일의 모든 키를 본다
         _sharedKeys = read.UsedKeys
@@ -37,46 +39,66 @@ internal sealed class KeySequenceBuilder
             .ToHashSet();
     }
 
+    /// <summary>같은 도구 정보로, 앱이 받는 키만 바꾼 계산기.</summary>
+    public KeySequenceBuilder WithAppKeys(IReadOnlySet<int> appKeys) => new(_read, _menuKeys, appKeys);
+
     /// <summary>목록에 보이는 서브툴을 고유 ID로 찾는다. 지웠거나 숨긴 서브툴이면 null.</summary>
     public SubTool? Find(string uuid) => _groups.SelectMany(group => group.SubTools).FirstOrDefault(subTool => subTool.Uuid == uuid);
 
-    /// <summary>단축키가 기준 키(F13~F24, F9~F12)인 서브툴 중 그룹에서 가장 앞의 것을 찾는다.</summary>
+    /// <summary>
+    /// 그룹에서 단축키를 기준 키로 쓸 수 있는 서브툴을 찾는다. 앱이 지정하는 키(F13~F24, F9~F12)를 먼저, 그다음 사용자가 지정해 둔 키를 본다.
+    /// 같은 종류가 여럿이면 그룹에서 가장 앞의 것이다. 쓸 수 있는 것이 없으면 가장 먼저 본 키의 이유를 돌려준다.
+    /// </summary>
     public BaseResult FindBase(SubToolGroup group)
     {
-        var found = group.SubTools
-            .Select((subTool, index) => (subTool, index, key: KeyValueTable.FindBaseKey(subTool.ShortcutKey)))
-            .FirstOrDefault(item => item.key is not null);
-        if (found.key is not { } key)
+        var results = group.SubTools
+            .Select((subTool, index) => (SubTool: subTool, Index: index))
+            .Where(item => item.SubTool.ShortcutKey != 0)
+            .OrderBy(item => KeyValueTable.FindBaseKey(item.SubTool.ShortcutKey) is null)
+            .Select(item => CheckBase(item.SubTool, item.Index))
+            .ToList();
+        return results.FirstOrDefault(result => result.Base is not null)
+            ?? results.FirstOrDefault()
+            ?? new BaseResult(null, Ui.Get("sequence.noBaseKey"));
+    }
+
+    private BaseResult CheckBase(SubTool subTool, int index)
+    {
+        var name = KeyValueTable.NameOf(subTool.ShortcutKey);
+        if (KeyValueTable.FindSendable(subTool.ShortcutKey) is not { } key)
         {
-            return new BaseResult(null, Ui.Get("sequence.noBaseKey"));
+            return new BaseResult(null, Ui.Format("sequence.unknownKey", name));
         }
 
         // 같은 키를 여러 서브툴이 가지면 누를 때마다 번갈아 선택되어 시작 위치를 알 수 없다
-        if (_sharedKeys.Contains(key.CspValue))
-        {
-            return new BaseResult(null, Ui.Format("sequence.toolOverlap", key.Name));
-        }
-
-        return _menuKeys?.Contains(key.Name) == true
-            ? new BaseResult(null, Ui.Format("sequence.menuOverlap", key.Name))
-            : new BaseResult(new BaseSubTool(found.subTool, found.index, key), "");
+        return _sharedKeys.Contains(key.CspValue) ? new BaseResult(null, Ui.Format("sequence.toolOverlap", name))
+            : _menuKeys?.Contains(name) == true ? new BaseResult(null, Ui.Format("sequence.menuOverlap", name))
+            : _appKeys.Contains(key.VirtualKey) ? new BaseResult(null, Ui.Format("sequence.appOverlap", name))
+            : new BaseResult(new BaseSubTool(subTool, index, key), "");
     }
 
     /// <summary>
-    /// 서브툴이 든 그룹에 기준 키가 하나도 없으면, 그 그룹에 남은 기준 키를 지정하는 계획(FR-031 남은 기준 키).
-    /// 그룹에 이미 기준 키가 있으면(겹쳐 쓸 수 없어도) 새로 지정하지 않으므로 null이다. 서브툴이 목록에 없어도 null이다.
+    /// 그룹에 기준 키를 새로 지정해야 하는지. 쓸 수 있는 단축키가 있으면 지정하지 않는다.
+    /// 앱이 지정하는 키가 이미 있는데 겹쳐 쓸 수 없을 때도, 겹치는 키가 그대로 남으므로 지정하지 않고 이유를 알린다.
+    /// </summary>
+    public bool NeedsNewKey(SubToolGroup group) =>
+        FindBase(group).Base is null && group.SubTools.All(subTool => KeyValueTable.FindBaseKey(subTool.ShortcutKey) is null);
+
+    /// <summary>
+    /// 서브툴이 든 그룹에 기준 키를 새로 지정해야 하면, 그 그룹에 남은 기준 키를 지정하는 계획(FR-031 남은 기준 키).
+    /// 새로 지정하지 않는 그룹이면(<see cref="NeedsNewKey"/>) null이다. 서브툴이 목록에 없어도 null이다.
     /// </summary>
     /// <returns>지정할 수 있으면 <see cref="BaseKeyPlanItem.Base"/>가 있고, 없으면 <see cref="BaseKeyPlanItem.Problem"/>에 이유가 있다.</returns>
     public BaseKeyPlanItem? PlanBaseFor(string subToolUuid)
     {
         var tool = _read.Tools.FirstOrDefault(tool => tool.Groups.Any(group => group.SubTools.Any(subTool => subTool.Uuid == subToolUuid)));
         var group = tool?.Groups.First(group => group.SubTools.Any(subTool => subTool.Uuid == subToolUuid));
-        if (tool is null || group is null || group.SubTools.Any(subTool => KeyValueTable.FindBaseKey(subTool.ShortcutKey) is not null))
+        if (tool is null || group is null || !NeedsNewKey(group))
         {
             return null;
         }
 
-        var plan = BaseKeyPlanner.Plan(_read, _menuKeys, [group.Uuid]);
+        var plan = BaseKeyPlanner.Plan(_read, _menuKeys, [group.Uuid], _appKeys);
         return plan.Items.FirstOrDefault() ?? new BaseKeyPlanItem(tool.Name, group, null, plan.Problem);
     }
 

@@ -9,7 +9,9 @@ namespace PaletteNudge.Setup;
 /// <summary>첫 설정 도움이 계획을 세우는 데 쓰는 CSP의 지금 상태.</summary>
 /// <param name="MenuKeys">메뉴 명령과 자동 동작이 수정키 없이 쓰는 키의 이름. 읽지 못했으면 null.</param>
 /// <param name="ColorKey">화면색 추출 단축키의 상태. 이번에 지정하지 않으면 null.</param>
-internal sealed record SetupSource(ToolReadResult Read, IReadOnlySet<string>? MenuKeys, ColorPickKey? ColorKey = null);
+/// <param name="AppKeys">앱이 바로 실행 키와 세트 키로 받는 가상 키 코드. 없으면 null.</param>
+internal sealed record SetupSource(
+    ToolReadResult Read, IReadOnlySet<string>? MenuKeys, ColorPickKey? ColorKey = null, IReadOnlySet<int>? AppKeys = null);
 
 /// <summary>첫 설정 도움(FR-031, FR-046). 그룹을 고르는 단계 없이 바뀔 내용 확인에서 시작한다.</summary>
 internal sealed class BaseKeySetupViewModel : KeyEditViewModel
@@ -49,7 +51,15 @@ internal sealed class BaseKeySetupViewModel : KeyEditViewModel
 
     public override string ApplyText => Ui.Get("setup.apply");
 
+    /// <summary>모든 그룹에 쓸 수 있는 기준 키가 있고 화면색 추출 단축키도 있어, 고치거나 알릴 것이 없는지(FR-031).</summary>
+    public bool IsAlreadyDone =>
+        _plan is { Problem: "", Items.Count: > 0, ColorKey.State: ColorPickKeyState.Assigned }
+        && _plan.Items.All(item => item is { Base: not null, IsChange: false });
+
     protected override string DoneText => Ui.Get("setup.done");
+
+    /// <summary>펜 버튼으로 원을 여는 방법(ui-ux FR-046).</summary>
+    protected override string GuideText => Ui.Get("setup.setKeyGuide");
 
     protected override bool HasChanges => _plan.HasChanges;
 
@@ -111,9 +121,8 @@ internal sealed class BaseKeySetupViewModel : KeyEditViewModel
 
     protected override void ShowPlan(string notice)
     {
-        _plan = BaseKeyPlanner.Plan(_source.Read, _source.MenuKeys, _groupUuids.Where(uuid => !_excluded.Contains(uuid)).ToList())
-            with
-        { ColorKey = _source.ColorKey };
+        var groupUuids = _groupUuids.Where(uuid => !_excluded.Contains(uuid)).ToList();
+        _plan = BaseKeyPlanner.Plan(_source.Read, _source.MenuKeys, groupUuids, _source.AppKeys) with { ColorKey = _source.ColorKey };
         ShowConfirm(
             [.. _plan.Items.Select(PlanRow.Create), .. _plan is { Problem: "", ColorKey: { } key } ? ColorRows(key) : []],
             _plan.Problem != "" ? _plan.Problem

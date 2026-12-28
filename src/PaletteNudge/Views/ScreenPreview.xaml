@@ -11,13 +11,6 @@
             <ResourceDictionary.MergedDictionaries>
                 <ResourceDictionary Source="ScreenParts.xaml" />
             </ResourceDictionary.MergedDictionaries>
-            <BooleanToVisibilityConverter x:Key="VisibleWhenTrue" />
-            <Style x:Key="SetPart" TargetType="Border">
-                <Setter Property="Height" Value="{x:Static q:QuickSlotLayout.SetRowHeight}" />
-                <Setter Property="Background" Value="{DynamicResource Theme.Card}" />
-                <Setter Property="CornerRadius" Value="4" />
-                <Setter Property="TextElement.Foreground" Value="{DynamicResource Theme.Text}" />
-            </Style>
         </ResourceDictionary>
     </UserControl.Resources>
     <!-- CSP의 캔버스처럼 흰 바탕이다 -->
@@ -47,41 +40,21 @@
                     <Ellipse Width="164" Height="164" Fill="{DynamicResource Theme.Center}" />
                     <v:ColorArea HorizontalAlignment="Center" VerticalAlignment="Center" />
                 </Grid>
-                <StackPanel Width="{x:Static q:QuickSlotLayout.SetRowWidth}"
-                            HorizontalAlignment="Center"
-                            VerticalAlignment="Bottom"
-                            Orientation="Horizontal">
-                    <Border Width="26" Style="{StaticResource SetPart}">
-                        <TextBlock HorizontalAlignment="Center" VerticalAlignment="Center" Text="◀" />
-                    </Border>
-                    <Border Width="66" Margin="3,0" Style="{StaticResource SetPart}">
-                        <TextBlock Margin="4,0"
-                                   HorizontalAlignment="Center"
-                                   VerticalAlignment="Center"
-                                   FontSize="12"
-                                   Text="{Binding SetName}"
-                                   TextTrimming="CharacterEllipsis" />
-                    </Border>
-                    <Border Width="26" Style="{StaticResource SetPart}">
-                        <TextBlock HorizontalAlignment="Center" VerticalAlignment="Center" Text="▶" />
-                    </Border>
-                </StackPanel>
+                <Border Width="{x:Static q:QuickSlotLayout.SetRowWidth}"
+                        Height="{x:Static q:QuickSlotLayout.SetRowHeight}"
+                        HorizontalAlignment="Center"
+                        VerticalAlignment="Bottom"
+                        Background="{DynamicResource Theme.Card}"
+                        CornerRadius="4">
+                    <TextBlock Margin="4,0"
+                               HorizontalAlignment="Center"
+                               VerticalAlignment="Center"
+                               FontSize="12"
+                               Foreground="{DynamicResource Theme.Text}"
+                               Text="{Binding SetName}"
+                               TextTrimming="CharacterEllipsis" />
+                </Border>
             </Grid>
-            <ItemsControl x:Name="Icons"
-                          Margin="0,0,0,14"
-                          HorizontalAlignment="Center"
-                          VerticalAlignment="Bottom"
-                          Focusable="False"
-                          ItemTemplate="{StaticResource OverlayIcon}"
-                          ItemsSource="{Binding Icons}"
-                          Opacity="{Binding Opacity}"
-                          Visibility="{Binding IsEnabled, Converter={StaticResource VisibleWhenTrue}}">
-                <ItemsControl.ItemsPanel>
-                    <ItemsPanelTemplate>
-                        <StackPanel Orientation="Horizontal" />
-                    </ItemsPanelTemplate>
-                </ItemsControl.ItemsPanel>
-            </ItemsControl>
         </Grid>
     </Border>
 </UserControl>

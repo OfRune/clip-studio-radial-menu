@@ -8,6 +8,7 @@ internal sealed class ToolListViewModel : INotifyPropertyChanged
 {
     private readonly ToolCatalog _catalog;
     private ToolReadResult _shown = ToolReadResult.Empty;
+    private IReadOnlySet<int> _shownAppKeys = new HashSet<int>();
     private List<ToolTreeItem> _all = [];
     private string _searchText = "";
 
@@ -57,10 +58,10 @@ internal sealed class ToolListViewModel : INotifyPropertyChanged
     private void Update()
     {
         // 목록을 새로 만들면 펼친 항목이 접히므로, 읽는 중이거나 실패했을 때는 그대로 둔다
-        if (!ReferenceEquals(_shown, _catalog.Result))
+        if (!ReferenceEquals(_shown, _catalog.Result) || !_shownAppKeys.SetEquals(_catalog.OverlappingAppKeys))
         {
-            _shown = _catalog.Result;
-            _all = ToolTreeItem.CreateAll(_shown, _catalog.MenuKeys);
+            (_shown, _shownAppKeys) = (_catalog.Result, _catalog.OverlappingAppKeys);
+            _all = ToolTreeItem.CreateAll(_shown, _catalog.MenuKeys, _shownAppKeys);
             Search();
         }
 

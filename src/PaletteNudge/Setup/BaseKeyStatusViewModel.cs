@@ -30,7 +30,7 @@ internal sealed class BaseKeyStatusViewModel : INotifyPropertyChanged
 
     private void Update()
     {
-        _groups = BaseKeyStatusRow.CreateAll(_catalog.Result, _catalog.MenuKeys);
+        _groups = BaseKeyStatusRow.CreateAll(_catalog.Result, _catalog.MenuKeys, _catalog.OverlappingAppKeys);
         Rows = _catalog.ColorKey is { } colorKey ? [.. _groups, BaseKeyStatusRow.Create(colorKey)] : _groups;
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(string.Empty));
     }

@@ -9,7 +9,7 @@ namespace PaletteNudge.Logging;
 
 /// <summary>
 /// 동작 로그를 사용자 PC의 파일에 한 줄 JSON으로 쓴다(FR-049). 쓰기는 별도 작업에서 하고, 실패해도 앱은 계속 동작한다.
-/// 슬롯 키가 아닌 키 입력과 그림 파일의 이름은 넣지 않는다.
+/// 바로 실행 키가 아닌 키 입력과 그림 파일의 이름은 넣지 않는다.
 /// </summary>
 internal sealed class LogService : ILog, IDisposable
 {

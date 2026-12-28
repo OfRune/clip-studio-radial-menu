@@ -1,13 +1,15 @@
 using System.IO;
 using System.Security.Cryptography;
 using System.Text;
+using Microsoft.Data.Sqlite;
 using PaletteNudge.Csp;
 using PaletteNudge.Logging;
 
 namespace PaletteNudge.Tools;
 
 /// <summary>
-/// 앱이 CSP 설정 폴더를 처음 찾았을 때의 단축키 파일을 한 번만 보관한다(settings-storage FR-015).
+/// 앱이 CSP 설정 폴더를 처음 찾았을 때의 단축키 파일을 CSP 버전 구분마다 한 번만 보관한다(settings-storage FR-015).
+/// 1.x와 5.x는 같은 설정 폴더를 쓰므로, 나누지 않으면 5.x의 단축키를 1.x의 값으로 되돌리게 된다.
 /// 보관한 뒤에는 덮어쓰지 않는다. CSP 폴더에는 쓰지 않는다.
 /// </summary>
 /// <param name="backupRoot">백업을 모아 둘 폴더.</param>
@@ -18,19 +20,20 @@ internal sealed class OriginalKeys(string backupRoot, ILog log)
 
     private const string Prefix = "Original-";
 
-    /// <summary>보관한 도구 파일의 경로. 보관하지 않았으면 null.</summary>
+    /// <summary>지금 도구 파일과 버전 구분이 같은, 보관한 도구 파일의 경로. 보관하지 않았으면 null.</summary>
     /// <param name="settingsFolder">CSP 설정 폴더.</param>
-    public string? FindToolFile(string settingsFolder)
-    {
-        var path = Path.Combine(FolderOf(settingsFolder), Path.GetFileName(CspSettingsFolder.ToolFilePathIn(settingsFolder)));
-        return File.Exists(path) ? path : null;
-    }
+    /// <exception cref="Exception"><see cref="ToolDatabase.IsFailure"/>가 참인 예외. 버전 구분을 읽지 못했다.</exception>
+    public string? FindToolFile(string settingsFolder) =>
+        FindFolder(settingsFolder, ReadVersionGroup(CspSettingsFolder.ToolFilePathIn(settingsFolder))) is { } folder ? ToolFileIn(folder) : null;
 
-    /// <summary>보관한 메뉴 단축키 파일의 경로. 보관하지 않았으면 null.</summary>
+    /// <summary>도구 파일과 함께 보관한 메뉴 단축키 파일의 경로. 보관하지 않았으면 null.</summary>
     /// <param name="settingsFolder">CSP 설정 폴더.</param>
+    /// <exception cref="Exception"><see cref="ToolDatabase.IsFailure"/>가 참인 예외. 버전 구분을 읽지 못했다.</exception>
     public string? FindMenuFile(string settingsFolder)
     {
-        var path = Path.Combine(FolderOf(settingsFolder), Path.GetFileName(CspSettingsFolder.MenuShortcutPathIn(settingsFolder)));
+        var path = FindToolFile(settingsFolder) is { } toolFile
+            ? Path.Combine(Path.GetDirectoryName(toolFile)!, Path.GetFileName(CspSettingsFolder.MenuShortcutPathIn(settingsFolder)))
+            : null;
         return File.Exists(path) ? path : null;
     }
 
@@ -40,21 +43,27 @@ internal sealed class OriginalKeys(string backupRoot, ILog log)
     {
         lock (Gate)
         {
-            if (FindToolFile(settingsFolder) is not null)
-            {
-                return true;
-            }
-
-            var target = FolderOf(settingsFolder);
             // 도중에 꺼져도 반쯤 복사한 폴더를 보관본으로 보지 않게, 다 확인한 뒤에 이름을 바꾼다
-            var temporary = Path.Combine(backupRoot, "tmp-" + Path.GetFileName(target));
+            var temporary = Path.Combine(backupRoot, "tmp-" + Path.GetFileName(FolderOf(settingsFolder)));
             try
             {
+                var versionGroup = ReadVersionGroup(CspSettingsFolder.ToolFilePathIn(settingsFolder));
+                if (FindFolder(settingsFolder, versionGroup) is not null)
+                {
+                    return true;
+                }
+
+                var target = FolderOf(settingsFolder, versionGroup);
                 DeleteIfExists(temporary);
-                var oldest = FindOldestBackup();
+                var oldest = FindOldestBackup(versionGroup);
                 Directory.CreateDirectory(temporary);
                 var toolCopy = CopyInto(temporary, oldest ?? CspSettingsFolder.ToolFilePathIn(settingsFolder));
                 CheckToolFile(toolCopy);
+                if (ReadVersionGroup(toolCopy) != versionGroup)
+                {
+                    throw new IOException("보관하는 동안 도구 파일의 버전이 바뀌었습니다");
+                }
+
                 MenuShortcutReader.ReadAll(CopyInto(temporary, CspSettingsFolder.MenuShortcutPathIn(settingsFolder)));
                 Directory.Move(temporary, target);
                 log.Write("setup", new { step = "original", folder = target, from = oldest });
@@ -70,6 +79,46 @@ internal sealed class OriginalKeys(string backupRoot, ILog log)
         }
     }
 
+    /// <summary>버전 구분이 같은 보관본의 폴더. 없으면 null.</summary>
+    private string? FindFolder(string settingsFolder, string versionGroup)
+    {
+        var folder = FolderOf(settingsFolder, versionGroup);
+        if (File.Exists(ToolFileIn(folder)))
+        {
+            return folder;
+        }
+
+        // 버전을 나누지 않던 앱(0.0.2까지)이 보관한 폴더
+        var unversioned = FolderOf(settingsFolder);
+        return File.Exists(ToolFileIn(unversioned)) && ReadVersionGroup(ToolFileIn(unversioned)) == versionGroup ? unversioned : null;
+    }
+
+    private static string ToolFileIn(string folder) => Path.Combine(folder, Path.GetFileName(CspSettingsFolder.ToolFilePathIn("")));
+
+    /// <summary>
+    /// 도구 파일을 저장한 CSP의 버전 구분. 새 CSP를 설치하고 아직 실행하지 않았을 수 있어 실행 파일의 버전으로 정하지 않는다.
+    /// 138(1.13.2)과 146(5.2.2)은 실제 파일로 확인했고 나머지 경계는 추정이다.
+    /// </summary>
+    private static string ReadVersionGroup(string toolFile) => ToolDatabase.Read(toolFile, ReadFileVersion) switch
+    {
+        null or <= 138 => "v1",
+        <= 144 => "v2-4",
+        _ => "v5",
+    };
+
+    /// <returns>버전이 적혀 있지 않으면 null.</returns>
+    private static long? ReadFileVersion(SqliteConnection connection)
+    {
+        using var command = connection.CreateCommand();
+        command.CommandText = "SELECT * FROM Manager LIMIT 1";
+        using var reader = command.ExecuteReader();
+        var column = Enumerable.Range(0, reader.FieldCount)
+            .FirstOrDefault(index => reader.GetName(index).Equals("Version", StringComparison.OrdinalIgnoreCase), -1);
+        return column >= 0 && reader.Read() ? reader.GetValue(column) as long? : null;
+    }
+
+    private string FolderOf(string settingsFolder, string versionGroup) => $"{FolderOf(settingsFolder)}-{versionGroup}";
+
     /// <summary>CSP 설정 폴더가 여럿이면 섞이지 않게 폴더마다 따로 둔다.</summary>
     private string FolderOf(string settingsFolder)
     {
@@ -79,9 +128,9 @@ internal sealed class OriginalKeys(string backupRoot, ILog log)
 
     /// <summary>
     /// 보관 기능이 없던 버전에서 앱이 고치기 전에 만든 가장 오래된 백업의 도구 파일. 없으면 null.
-    /// 백업에는 어느 설정 폴더의 것인지 적혀 있지 않아, 처음 보관하는 폴더에만 쓴다.
+    /// 백업에는 어느 설정 폴더의 것인지 적혀 있지 않아, 처음 보관하는 폴더에만 쓴다. 버전 구분이 다른 백업도 쓰지 않는다.
     /// </summary>
-    private string? FindOldestBackup()
+    private string? FindOldestBackup(string versionGroup)
     {
         if (!Directory.Exists(backupRoot) || Directory.EnumerateDirectories(backupRoot, Prefix + "*").Any())
         {
@@ -90,8 +139,8 @@ internal sealed class OriginalKeys(string backupRoot, ILog log)
 
         return Directory.EnumerateDirectories(backupRoot, ToolWriter.BackupPrefix + "*")
             .Order(StringComparer.Ordinal)
-            .Select(folder => Path.Combine(folder, Path.GetFileName(CspSettingsFolder.ToolFilePathIn(""))))
-            .FirstOrDefault(IsReadable);
+            .Select(ToolFileIn)
+            .FirstOrDefault(file => IsReadable(file) && ReadVersionGroup(file) == versionGroup);
     }
 
     private static bool IsReadable(string toolFile)

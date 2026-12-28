@@ -3,8 +3,8 @@ namespace PaletteNudge.Settings;
 /// <summary>설정 파일(settings.json)에 저장하는 값. 항목은 기능을 만들면서 늘린다.</summary>
 internal sealed record AppSettings
 {
-    /// <summary>2부터 기능 고르기 연결(feature)을 저장한다. 1인 파일은 그대로 읽고 다음에 저장할 때 2로 적는다.</summary>
-    public const int SupportedVersion = 2;
+    /// <summary>3부터 세트마다 세트 키를 저장한다. 이보다 낮은 파일은 옮기지 않고 보관한 뒤 새로 시작한다(settings-storage FR-014).</summary>
+    public const int SupportedVersion = 3;
 
     /// <summary>파일 형식의 버전. 형식이 바뀌어도 이전 파일을 읽을 수 있게 함께 저장한다.</summary>
     public int Version { get; init; } = SupportedVersion;
@@ -17,22 +17,8 @@ internal sealed record AppSettings
     /// <summary>첫 실행의 기준 키 지정 화면을 자동으로 열었는지. 한 번만 연다(FR-031).</summary>
     public bool FirstRunSetupDone { get; init; }
 
-    /// <summary>
-    /// 기본 슬롯 키(F1~F8)를 넣을지 이미 판단했는지. 한 번만 판단하므로, 사용자가 지운 슬롯 키는 되살아나지 않는다(FR-001).
-    /// </summary>
-    public bool SlotKeyDefaultsApplied { get; init; }
-
-    /// <summary>기본 프리셋 3개를 넣을지 판단했는지. 사용자가 지운 기본 프리셋을 다시 넣지 않는다.</summary>
-    public bool PresetDefaultsApplied { get; init; }
-
-    /// <summary>슬롯 1~8에 지정한 값. 빠진 슬롯은 비어 있는 것으로 본다(FR-001).</summary>
+    /// <summary>바로 실행 키 1~8. 세트와 상관없고, 키와 연결이 모두 있는 것만 저장한다(FR-001).</summary>
     public IReadOnlyList<SlotSettings> Slots { get; init; } = [];
-
-    /// <summary>원형 퀵슬롯을 부르는 키(ui-ux FR-036). 지정하지 않았으면 null이고 원형 퀵슬롯이 꺼진다.</summary>
-    public SlotKeySettings? QuickSlotKey { get; init; }
-
-    /// <summary>연결 상태 오버레이(mapping-overlay FR-009, ui-ux FR-045).</summary>
-    public OverlaySettings Overlay { get; init; } = new();
 
     /// <summary>색 테마의 이름. gray, darkGray 중 하나. 모르는 값은 gray로 본다(app-ui FR-056).</summary>
     public string Theme { get; init; } = "gray";
@@ -42,51 +28,27 @@ internal sealed record AppSettings
 
     /// <summary>이름을 붙인 슬롯 연결 묶음, 화면 이름은 세트(preset FR-011). 최대 20개.</summary>
     public IReadOnlyList<PresetSettings> Presets { get; init; } = [];
-
-    /// <summary>지금 세트의 이름. 이 세트의 연결은 <see cref="Slots"/>의 연결과 같다(preset FR-011).</summary>
-    public string? ActivePreset { get; init; }
 }
 
 internal sealed record PresetSettings
 {
     public string Name { get; init; } = "";
 
-    /// <summary>슬롯 1~8의 연결. 슬롯 키는 넣지 않는다(preset FR-011).</summary>
+    /// <summary>이 세트의 원형 퀵슬롯을 여는 세트 키(ui-ux FR-036). 지정하지 않았으면 null이고 CSP에서 열 수 없다.</summary>
+    public SlotKeySettings? Key { get; init; }
+
+    /// <summary>슬롯 1~8의 연결. 키는 넣지 않는다(preset FR-011).</summary>
     public IReadOnlyList<SlotSettings> Slots { get; init; } = [];
 }
-
-internal sealed record OverlaySettings
-{
-    public const string Small = "small";
-    public const string Normal = "normal";
-    public const string Large = "large";
-    public const int MinOpacity = 30;
-    public const int MaxOpacity = 100;
-
-    public bool Enabled { get; init; } = true;
-
-    /// <summary>아이콘 크기. small, normal, large 중 하나. 모르는 값은 normal로 본다.</summary>
-    public string Size { get; init; } = Normal;
-
-    /// <summary>불투명도(%). 30~100이고 범위를 벗어난 값은 가까운 끝값으로 본다.</summary>
-    public int Opacity { get; init; } = MaxOpacity;
-
-    /// <summary>사용자가 옮긴 위치. 옮기지 않았으면 null이고 주 모니터의 아래쪽 가운데에 둔다.</summary>
-    public OverlayPosition? Position { get; init; }
-}
-
-/// <summary>오버레이 창 왼쪽 위의 화면 좌표(물리 픽셀)와 그 모니터.</summary>
-/// <param name="Monitor">모니터의 장치 이름. 예: \\.\DISPLAY1</param>
-internal sealed record OverlayPosition(string Monitor, int X, int Y);
 
 internal sealed record SlotSettings
 {
     public int No { get; init; }
 
-    /// <summary>슬롯 키. 지정하지 않았으면 null.</summary>
+    /// <summary>바로 실행 키. 세트의 슬롯이면 null.</summary>
     public SlotKeySettings? Key { get; init; }
 
-    /// <summary>슬롯 키로 실행할 동작. 슬롯 키와 따로 바꿀 수 있다(FR-003). 연결하지 않았으면 null.</summary>
+    /// <summary>실행할 동작(FR-003). 연결하지 않았으면 null.</summary>
     public SlotLinkSettings? Link { get; init; }
 }
 

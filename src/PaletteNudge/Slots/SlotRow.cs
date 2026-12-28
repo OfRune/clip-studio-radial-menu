@@ -1,26 +1,28 @@
+using System.ComponentModel;
 using PaletteNudge.Relay;
 using PaletteNudge.Strings;
 
 namespace PaletteNudge.Slots;
 
-/// <summary>슬롯 한 줄의 상태. 슬롯 키 입력(FR-001, FR-041)과 연결(FR-003).</summary>
-/// <param name="number">슬롯 번호(1~8).</param>
-/// <param name="virtualKey">저장된 슬롯 키. 없으면 null.</param>
+/// <summary>연결 칸 하나의 상태(FR-003). 세트의 슬롯이고, 키가 있는 칸은 <see cref="DirectKeyRow"/>다.</summary>
+/// <param name="number">칸 번호(1~8).</param>
 /// <param name="link">저장된 연결. 없으면 null.</param>
-/// <param name="findProblem">이 슬롯에 쓸 수 없는 키면 이유를, 쓸 수 있으면 null을 돌려준다.</param>
-internal sealed class SlotRow(int number, int? virtualKey, SlotLink? link, Func<SlotRow, int, string?> findProblem)
-    : KeyInput(virtualKey)
+internal class SlotRow(int number, SlotLink? link) : INotifyPropertyChanged
 {
+    public event PropertyChangedEventHandler? PropertyChanged;
+
     /// <summary>사용자가 표시 이름을 바꿨다.</summary>
     public event EventHandler? LabelChanged;
 
     public int Number => number;
 
-    public override string Title => Ui.Format("slot.title", number);
+    public virtual string Title => Ui.Format("slot.title", number);
 
-    public override string KeyInputName => Ui.Format("slot.keyInputName", number, KeyName);
+    /// <summary>칸의 키를 쓸 수 없는 이유. 키가 없는 칸이면 빈 문자열.</summary>
+    public virtual string ProblemText => "";
 
-    public override string ClearName => Ui.Format("slot.clearName", number);
+    /// <summary>칸의 키에 대한 안내. 키가 없는 칸이면 빈 문자열.</summary>
+    public virtual string NoticeText => "";
 
     public SlotLink? Link { get; private set; } = link;
 
@@ -42,9 +44,9 @@ internal sealed class SlotRow(int number, int? virtualKey, SlotLink? link, Func<
         }
     }
 
-    public string LabelInputName => Ui.Format("slot.labelInputName", number);
+    public string LabelInputName => Ui.Format("slot.labelInputName", Title);
 
-    /// <summary>슬롯 키를 누르면 보낼 키 순서. 연결이 없거나 쓸 수 없으면 null.</summary>
+    /// <summary>실행하면 보낼 키 순서. 연결이 없거나 쓸 수 없으면 null.</summary>
     public KeySequence? Keys { get; private set; }
 
     /// <summary>연결이 있는데 쓸 수 없는 이유.</summary>
@@ -74,7 +76,7 @@ internal sealed class SlotRow(int number, int? virtualKey, SlotLink? link, Func<
     public string MarkTip => string.Join("\n", new[] { ProblemText, LinkProblemText, NoticeText, LinkNoticeText }.Where(text => text != ""));
 
     /// <summary>화면 읽기 프로그램이 읽을 칸의 이름과 상태.</summary>
-    public string FullText => string.Join(", ", new[] { Title, ListName, KeyName, ProblemText, LinkProblemText }.Where(text => text != ""));
+    public virtual string FullText => string.Join(", ", new[] { Title, ListName, LinkProblemText }.Where(text => text != ""));
 
     /// <summary>시험 전송의 진행이나 결과. 시험하지 않았으면 빈 문자열.</summary>
     public string TestText { get; private set; } = "";
@@ -87,9 +89,9 @@ internal sealed class SlotRow(int number, int? virtualKey, SlotLink? link, Func<
 
     public string TestButtonText => IsTesting ? Ui.Get("slot.testCancel") : Ui.Get("slot.test");
 
-    public string TestButtonName => IsTesting ? Ui.Format("slot.testCancelName", number) : Ui.Format("slot.testName", number);
+    public string TestButtonName => IsTesting ? Ui.Format("slot.testCancelName", Title) : Ui.Format("slot.testName", Title);
 
-    public string UnlinkButtonName => Ui.Format("slot.unlinkName", number);
+    public string UnlinkButtonName => Ui.Format("slot.unlinkName", Title);
 
     public bool CanUnlink => Link is not null;
 
@@ -114,5 +116,6 @@ internal sealed class SlotRow(int number, int? virtualKey, SlotLink? link, Func<
         NotifyAll();
     }
 
-    protected override string? FindProblem(int virtualKey) => findProblem(this, virtualKey);
+    // 이름이 비어 있으면 모든 속성이 바뀐 것으로 본다
+    protected void NotifyAll() => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(string.Empty));
 }
