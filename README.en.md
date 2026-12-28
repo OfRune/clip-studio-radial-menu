@@ -44,8 +44,8 @@ To open the menu with a pen button, assign a set key such as <kbd>F1</kbd> to th
 
 In Clip Studio Paint, it changes **shortcuts only**. Your brushes and brush settings aren't touched.
 
-- **Sub tool shortcuts:** in 10 common groups such as pen, pencil and eraser, one sub tool gets a key from F13–F24 (or F9–F12 if those run out). The app presses that key to get to the group. If the group already has a usable shortcut, the app uses that instead.
-- **Screen color picking (화면색 추출):** used by the color picker in the middle of the menu. If it has no shortcut, the app sets Ctrl+Alt+Shift+F24.
+- **Sub tool shortcuts:** in 10 common groups such as pen, pencil and eraser, one sub tool gets a key from F13–F24 (or F9–F12 if those run out). The app presses that key to get to the group. If the group already has a usable shortcut, the app uses that instead. If an existing shortcut has to be replaced, the list shows which one.
+- **Screen color picking (화면색 추출):** used by the color picker in the middle of the menu. If it has no shortcut, the app sets Ctrl+Alt+Shift+F24, or one of F13–F23 with the same modifiers if that is taken.
 
 If you put a sub tool from another group in a slice, that group may need a shortcut too. The app asks you first in the same way.
 
