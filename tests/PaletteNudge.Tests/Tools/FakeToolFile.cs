@@ -31,6 +31,13 @@ internal static class FakeToolFile
         }
     }
 
+    /// <summary>앞뒤 서브툴로 가는 명령을 더한다. 실제 CSP의 단축키 표에는 늘 있고 기본 단축키는 쉼표와 마침표다.</summary>
+    public static void AddStepCommands(string path, string previous = ",", string next = ".")
+    {
+        AddMenuCommand(path, "subtoolprevioussubtool", previous);
+        AddMenuCommand(path, "subtoolnextsubtool", next);
+    }
+
     /// <summary>메뉴 명령 하나를 더한다. CSP는 단축키가 없는 명령의 키 자리에 글자 NULL을 적는다.</summary>
     public static void AddMenuCommand(string path, string command, string key = "NULL", int modifier = 0) =>
         Execute(path, $"INSERT INTO shortcutmenu VALUES ('advancedcommand', '{command}', '{key}', {modifier})");

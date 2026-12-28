@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.IO;
 using PaletteNudge.Csp;
 using PaletteNudge.Logging;
+using PaletteNudge.Slots;
 
 namespace PaletteNudge.Tools;
 
@@ -41,7 +42,10 @@ internal sealed class ToolCatalog(ILog log, Func<string, bool>? keepOriginal = n
     /// <summary>메뉴 명령과 자동 동작에 지정된 모든 단축키. 기능 DB의 단축키를 찾는 데 쓴다. 읽지 못했으면 null.</summary>
     public IReadOnlyList<MenuShortcut>? MenuShortcuts { get; private set; }
 
-    /// <summary>앱이 바로 실행 키와 세트 키로 받는 키 중 도구 정보에 단축키로도 있는 것의 가상 키 코드. 이런 키는 기준 키로 쓰지 않는다(FR-028).</summary>
+    /// <summary>그룹 안에서 앞뒤 서브툴로 가는 CSP의 단축키. 단축키를 읽지 못했으면 CSP의 기본 단축키다.</summary>
+    public SubToolStepKeys StepKeys { get; private set; } = SubToolStepKeys.Default;
+
+    /// <summary>앱이 바로 실행 키와 세트 키로 받는 키 중 앱이 서브툴을 고를 때 CSP로 보내는 단축키이기도 한 것의 가상 키 코드. 이런 키는 보내지 않는다(FR-028).</summary>
     public IReadOnlySet<int> OverlappingAppKeys { get; private set; } = new HashSet<int>();
 
     /// <summary>화면색 추출 단축키의 상태. 도구 정보를 아직 읽지 못했으면 null.</summary>
@@ -79,6 +83,7 @@ internal sealed class ToolCatalog(ILog log, Func<string, bool>? keepOriginal = n
 
         _folder = folder;
         Result = ToolReadResult.Empty;
+        StepKeys = SubToolStepKeys.Default;
         FindOverlappingAppKeys();
         _firstSubTools = null;
         _newSubTools.Clear();
@@ -164,6 +169,7 @@ internal sealed class ToolCatalog(ILog log, Func<string, bool>? keepOriginal = n
         if (result is not null)
         {
             Result = result;
+            StepKeys = SubToolStepKeys.ForWindows(menuShortcuts);
             FindOverlappingAppKeys();
             FindNewSubTools(result);
             var menuCommands = menuShortcuts is null ? null : MenuShortcutReader.CommandsOf(menuShortcuts);
@@ -180,6 +186,7 @@ internal sealed class ToolCatalog(ILog log, Func<string, bool>? keepOriginal = n
     private void FindOverlappingAppKeys() => OverlappingAppKeys = Result.UsedKeys
         .Select(KeyValueTable.VirtualKeyOf)
         .OfType<ushort>()
+        .Concat(new[] { StepKeys.Previous, StepKeys.Next }.OfType<KeyCombination>().Where(keys => !keys.HasModifier).Select(keys => keys.VirtualKey))
         .Select(key => (int)key)
         .Where(_appKeys.Contains)
         .ToHashSet();

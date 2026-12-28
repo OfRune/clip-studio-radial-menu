@@ -60,6 +60,72 @@ public class KeySequenceBuilderTests
         Assert.Equal([(ushort)0x87, (ushort)0xBC], Build("c", group).Keys?.VirtualKeys);
     }
 
+    [Theory]
+    [InlineData("[", 0, "]", 0, "b", "F13 ]")]
+    [InlineData("[", 0, "]", 0, "d", "F13 [")]
+    [InlineData("F5", 0, "F6", 0, "c", "F13 F6 F6")]
+    [InlineData("NULL", 0, ".", 0, "d", "F13 . . .")] // 이전 키가 없으면 앞으로만 돈다
+    [InlineData(",", 0, "NULL", 0, "b", "F13 , , ,")] // 다음 키가 없으면 뒤로만 돈다
+    [InlineData(",", 4, ".", 4, "c", "F13 Ctrl+. Ctrl+.")]
+    public void CSP에서_바꾼_이전과_다음_보조_도구_단축키로_옮긴다(
+        string previous, int previousModifier, string next, int nextModifier, string target, string expected)
+    {
+        var group = Group(("a", F13), ("b", 0), ("c", 0), ("d", 0));
+
+        var keys = Build(group, StepKeys((previous, previousModifier), (next, nextModifier)), target).Keys!;
+
+        Assert.Equal(expected, keys.KeysText);
+        Assert.Equal(expected.Split(' ').Length, keys.VirtualKeys.Count);
+    }
+
+    [Fact]
+    public void 옮길_키에_수정키가_있으면_그_단계에서만_수정키를_누른다()
+    {
+        var keys = Build(Group(("a", F13), ("b", 0), ("c", 0)), StepKeys((",", 0), (".", 6)), "b").Keys!;
+
+        Assert.Equal([(ushort)0x7C, KeySequence.Period], keys.VirtualKeys);
+        Assert.Equal([[], [KeySequence.Ctrl, KeySequence.Shift]], keys.Steps.Select(step => step.Modifiers));
+        Assert.Equal(("subTool", "b"), (keys.LinkType, keys.TargetUuid));
+    }
+
+    [Fact]
+    public void 옮길_키가_모두_없으면_기준_서브툴만_고를_수_있고_나머지는_이유를_알린다()
+    {
+        var group = Group(("a", F13), ("b", 0));
+        var none = StepKeys(("NULL", 0), ("NULL", 0));
+
+        Assert.Equal("F13", Build(group, none, "a").Keys?.KeysText);
+        var result = Build(group, none, "b");
+        Assert.Null(result.Keys);
+        Assert.Contains("다음 보조 도구", result.Problem);
+    }
+
+    [Fact]
+    public void 앱이_받는_키로는_옮기지_않는다()
+    {
+        const int F5 = 0x74;
+        const int F6 = 0x75;
+        var read = FakeRead.Of([Group(("a", F13), ("b", 0), ("c", 0), ("d", 0))]);
+        var builder = new KeySequenceBuilder(read, menuKeys: null, new HashSet<int> { F6 }, StepKeys(("F5", 0), ("F6", 0)));
+
+        Assert.Equal("F13 F5 F5 F5", builder.Build("b").Keys?.KeysText);
+        Assert.Contains("바로 실행 키와 같습니다", builder.WithAppKeys(new HashSet<int> { F5, F6 }).Build("b").Problem);
+        // 수정키가 붙은 키는 앱이 받지 않는다
+        var combined = new KeySequenceBuilder(read, menuKeys: null, new HashSet<int> { F6 }, StepKeys(("NULL", 0), ("F6", 4)));
+        Assert.Equal("F13 Ctrl+F6", combined.Build("b").Keys?.KeysText);
+    }
+
+    [Fact]
+    public void 단축키를_읽지_못하면_기본_단축키를_쓰고_수정키가_없는_단축키를_먼저_쓴다()
+    {
+        Assert.Equal(SubToolStepKeys.Default, SubToolStepKeys.From(null, NoCharacter));
+        Assert.Equal(SubToolStepKeys.Default, SubToolStepKeys.From(DefaultMenuShortcuts.All, NoCharacter));
+
+        var keys = SubToolStepKeys.From(
+            [new("subtoolnextsubtool", "F5", 4), new("subtoolnextsubtool", "모르는 키", 0), new("subtoolnextsubtool", "F6", 0)], NoCharacter);
+        Assert.Equal((null, "F6"), (keys.Previous, keys.Next?.Text));
+    }
+
     [Fact]
     public void 기준_키가_여러_개면_그룹에서_가장_앞의_것이_기준이다()
     {
@@ -256,6 +322,18 @@ public class KeySequenceBuilderTests
 
     private static (int, string) BaseOf(SubToolGroup group) =>
         new KeySequenceBuilder(FakeRead.Of([group]), new HashSet<string>()).FindBase(group).Base is { } found ? (found.Index, found.Key.Name) : default;
+
+    private static char? NoCharacter(int virtualKey) => null;
+
+    private static SubToolStepKeys StepKeys((string Name, int Modifier) previous, (string Name, int Modifier) next) => SubToolStepKeys.From(
+        [
+            .. new[] { new MenuShortcut("subtoolprevioussubtool", previous.Name, previous.Modifier), new MenuShortcut("subtoolnextsubtool", next.Name, next.Modifier) }
+                .Where(shortcut => shortcut.KeyName != "NULL"),
+        ],
+        key => key switch { 0xDB => '[', 0xDD => ']', _ => null });
+
+    private static SequenceResult Build(SubToolGroup group, SubToolStepKeys stepKeys, string target) =>
+        new KeySequenceBuilder(FakeRead.Of([group]), menuKeys: null, stepKeys: stepKeys).Build(target);
 
     private static SequenceResult Build(string target, params SubToolGroup[] groups) =>
         new KeySequenceBuilder(FakeRead.Of(groups), menuKeys: null).Build(target);

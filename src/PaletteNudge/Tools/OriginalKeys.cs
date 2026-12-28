@@ -97,7 +97,6 @@ internal sealed class OriginalKeys(string backupRoot, ILog log)
 
     /// <summary>
     /// 도구 파일을 저장한 CSP의 버전 구분. 새 CSP를 설치하고 아직 실행하지 않았을 수 있어 실행 파일의 버전으로 정하지 않는다.
-    /// 138(1.13.2)과 146(5.2.2)은 실제 파일로 확인했고 나머지 경계는 추정이다.
     /// </summary>
     private static string ReadVersionGroup(string toolFile) => ToolDatabase.Read(toolFile, ReadFileVersion) switch
     {

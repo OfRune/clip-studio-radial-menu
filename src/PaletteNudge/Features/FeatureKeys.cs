@@ -42,15 +42,20 @@ internal sealed partial class FeatureKeys(IReadOnlyList<MenuShortcut>? shortcuts
 
         foreach (var (name, modifier) in candidates)
         {
-            if (MenuKeyNames.ToVirtualKey(name, characterOf) is { } key)
+            if (ToCombination(name, modifier, characterOf) is { } keys)
             {
-                return new FeatureKeyResult(
-                    new KeyCombination((modifier & CtrlBit) != 0, (modifier & ShiftBit) != 0, (modifier & AltBit) != 0, key), "");
+                return new FeatureKeyResult(keys, "");
             }
         }
 
         return new FeatureKeyResult(null, Ui.Format("feature.problem.unknownKey", candidates[0].KeyName));
     }
+
+    /// <summary>CSP 단축키 파일의 키 이름과 수정키 비트를 보낼 키로 바꾼다. 모르는 키면 null.</summary>
+    public static KeyCombination? ToCombination(string keyName, int modifier, Func<int, char?> characterOf) =>
+        MenuKeyNames.ToVirtualKey(keyName, characterOf) is { } key
+            ? new KeyCombination((modifier & CtrlBit) != 0, (modifier & ShiftBit) != 0, (modifier & AltBit) != 0, key)
+            : null;
 
     /// <summary>
     /// 기능을 CSP로 보낼 키 순서로 바꾼다. 매크로는 단계마다 단축키를 찾고, 하나라도 보낼 수 없으면 그 단계와 이유를 알린다.

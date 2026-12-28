@@ -348,7 +348,7 @@ public partial class MainWindow : Window
         if (!_tools.IsReading)
         {
             var isRead = _tools.LastReadAt is not null;
-            _slots.UseTools(isRead ? new KeySequenceBuilder(_tools.Result, _tools.MenuKeys) : null);
+            _slots.UseTools(isRead ? new KeySequenceBuilder(_tools.Result, _tools.MenuKeys, stepKeys: _tools.StepKeys) : null);
             _slots.UseShortcuts(isRead ? new ShortcutConflictChecker(_tools.Result.KeyOwners, _tools.MenuCommands) : null);
             // 단축키 파일을 읽지 못했으면 CSP 기본 단축키로 보내고 그렇다고 알린다
             var featureKeys = FeatureKeys.ForWindows(isRead ? _tools.MenuShortcuts : null);
@@ -569,13 +569,14 @@ public partial class MainWindow : Window
 
         var writer = CreateWriter();
         var setup = new BaseKeySetupViewModel(
-            new SetupSource(_tools.Result, _tools.MenuKeys, withColorKey ? _tools.ColorKey : null, _slots.AppKeys),
+            new SetupSource(_tools.Result, _tools.MenuKeys, withColorKey ? _tools.ColorKey : null, _slots.AppKeys, _tools.StepKeys),
             groupUuids,
             () => new SetupSource(
                 ToolReader.Read(CspSettingsFolder.ToolFilePathIn(folder)),
                 MenuShortcutReader.Read(CspSettingsFolder.MenuShortcutPathIn(folder)),
                 withColorKey ? ColorPickKey.Read(CspSettingsFolder.MenuShortcutPathIn(folder)) : null,
-                _slots.AppKeys),
+                _slots.AppKeys,
+                SubToolStepKeys.ForWindows(MenuShortcutReader.ReadAll(CspSettingsFolder.MenuShortcutPathIn(folder)))),
             CspProcess.IsRunning,
             plan => writer.Apply(install, folder, plan),
             _log);

@@ -23,7 +23,7 @@ internal static class MenuKeyNames
     /// CSP의 기본 단축키는 일본어 키보드의 키 이름으로 적혀 있다. 한국어와 영문 키보드에서 Shift를 눌러야 나오는 기호는
     /// 일본어 키보드에서 그 글자가 적힌 키의 가상 키로 보낸다.
     /// </summary>
-    private static readonly Dictionary<char, ushort> JapaneseKeys = new() { ['^'] = 0xDE, ['@'] = 0xC0, [':'] = 0xBA };
+    private static readonly Dictionary<char, ushort> JapaneseKeys = new() { ['^'] = 0xDE, ['@'] = 0xC0, [':'] = 0xBA, [','] = 0xBC, ['.'] = 0xBE };
 
     /// <summary>
     /// 키 이름에 맞는 가상 키. 기호는 지금 키보드 배열에서 그 글자를 입력하는 키를 찾고, 없으면 일본어 키보드의 키를 쓴다.

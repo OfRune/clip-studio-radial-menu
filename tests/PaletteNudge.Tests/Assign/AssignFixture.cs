@@ -29,6 +29,7 @@ internal sealed class AssignFixture : IDisposable
     {
         FakeToolFile.CreatePens(Prepare(CspSettingsFolder.ToolFilePathIn(_root)));
         FakeToolFile.CreateMenu(Prepare(CspSettingsFolder.MenuShortcutPathIn(_root)), ("0", 0));
+        FakeToolFile.AddStepCommands(CspSettingsFolder.MenuShortcutPathIn(_root));
         Slots = new SlotListViewModel(new SlotSettings?[SlotListViewModel.SlotCount], NullLog.Instance);
         Slots.UseFeatures(Db, Keys);
         var tools = new ToolListViewModel(_catalog);

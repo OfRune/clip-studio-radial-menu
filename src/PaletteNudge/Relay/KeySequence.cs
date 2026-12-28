@@ -1,3 +1,5 @@
+using PaletteNudge.Slots;
+
 namespace PaletteNudge.Relay;
 
 /// <summary>CSP로 한 번에 보낼 키 순서.</summary>
@@ -23,8 +25,8 @@ internal sealed record KeySequence(string Name, IReadOnlyList<ushort> VirtualKey
     public IReadOnlyList<ushort> Modifiers { get; init; } = [];
 
     /// <summary>
-    /// 기능(단축키 기능, 매크로)의 단계. 단계마다 수정키가 달라 따로 적고, 키 사이 간격은 단계 사이에 둔다. 단계는 키를 하나씩 가지며
-    /// <see cref="VirtualKeys"/>는 단계의 키를 차례로 모은 것이다. 기능이 아니면 비어 있다.
+    /// 기능(단축키 기능, 매크로)이나 수정키가 붙은 키로 옮기는 서브툴의 단계. 단계마다 수정키가 달라 따로 적고, 키 사이 간격은 단계 사이에 둔다. 단계는 키를 하나씩 가지며
+    /// <see cref="VirtualKeys"/>는 단계의 키를 차례로 모은 것이다. 수정키를 단계마다 나눌 필요가 없으면 비어 있다.
     /// </summary>
     public IReadOnlyList<KeySequence> Steps { get; init; } = [];
 
@@ -44,13 +46,13 @@ internal sealed record KeySequence(string Name, IReadOnlyList<ushort> VirtualKey
     public string StepsText => string.Join(" → ", Steps.Select(step => step.Name));
 
     /// <summary>화면에 보일 키 순서. 예: <c>F13 , ,</c></summary>
-    public string KeysText => string.Join(' ', VirtualKeys.Select(key => key switch
+    public string KeysText => Steps.Count > 0 ? string.Join(' ', Steps.Select(step => step.Name)) : string.Join(' ', VirtualKeys.Select(key => key switch
     {
         Comma => ",",
         Period => ".",
         >= F1 and <= F24 => $"F{key - F1 + 1}",
         >= '0' and <= '9' or >= 'A' and <= 'Z' => $"{(char)key}",
         Slash => "/",
-        _ => $"0x{key:X2}",
+        _ => new KeyCombination(false, false, false, key).Text,
     }));
 }

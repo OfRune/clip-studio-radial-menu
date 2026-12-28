@@ -232,6 +232,8 @@ sequence.appOverlap,기준 키 {0}: 앱의 바로 실행 키나 세트 키와 �
 sequence.menuOverlap,기준 키 {0}: 메뉴 명령이나 자동 동작과 겹침
 sequence.missing,CSP에 없는 서브툴
 sequence.noBaseKey,기준 키 없음
+sequence.noStepKey,"CSP의 ""이전 보조 도구""와 ""다음 보조 도구""에 앱이 보낼 수 있는 단축키가 없습니다. CSP의 [파일] → [단축키 설정]에서 둘 중 하나에 단축키를 지정해 주세요"
+sequence.stepKeyOverlap,서브툴을 옮기는 CSP 단축키가 이 앱의 세트 키나 바로 실행 키와 같습니다. 둘 중 하나를 다른 키로 바꿔 주세요
 sequence.toolOverlap,기준 키 {0}: 다른 서브툴과 겹침
 sequence.unknownKey,기준 키 {0}: 앱이 보낼 수 없는 키
 settings.badFileKept,설정 파일을 읽을 수 없어 기본 상태로 시작했습니다. 이전 파일은 {0}(으)로 보관했습니다
