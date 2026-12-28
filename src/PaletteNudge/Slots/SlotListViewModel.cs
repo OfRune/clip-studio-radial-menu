@@ -78,6 +78,9 @@ internal sealed class SlotListViewModel : INotifyPropertyChanged
     /// <summary>앱이 받는 키를 지정하는 칸 모두. 같은 키를 두 곳에 쓸 수 없다.</summary>
     private IEnumerable<KeyInput> KeyInputs => [.. Slots, QuickSlotKey];
 
+    /// <summary>앱이 받는 키의 가상 키 코드. CSP로 보내면 앱이 다시 받으므로 서브툴의 기준 키로 쓰지 않는다(FR-028).</summary>
+    public IReadOnlySet<int> AppKeys => KeyInputs.Select(input => input.VirtualKey).OfType<int>().ToHashSet();
+
     /// <summary>슬롯이 모두 비어 있으면 연결하라는 안내(FR-044). 아니면 빈 문자열.</summary>
     public string EmptyHintText => Slots.All(slot => slot.Link is null) ? Ui.Get("slots.emptyHint") : "";
 
@@ -217,7 +220,7 @@ internal sealed class SlotListViewModel : INotifyPropertyChanged
     /// <param name="builder">읽지 못했으면 null.</param>
     public void UseTools(KeySequenceBuilder? builder)
     {
-        _builder = builder;
+        _builder = builder?.WithAppKeys(AppKeys);
         var isRenamed = false;
         foreach (var slot in Slots)
         {
@@ -353,7 +356,8 @@ internal sealed class SlotListViewModel : INotifyPropertyChanged
 
     private void OnKeyChanged(object? sender, EventArgs e)
     {
-        // 앱이 받는 키와 겹쳐 막아 둔 연결이 풀리거나 새로 막힐 수 있다
+        // 앱이 받는 키와 겹쳐 막아 둔 연결이 풀리거나 새로 막힐 수 있다. 기준 키로 쓰던 단축키도 마찬가지다
+        _builder = _builder?.WithAppKeys(AppKeys);
         foreach (var slot in Slots)
         {
             Resolve(slot, slot.Link);

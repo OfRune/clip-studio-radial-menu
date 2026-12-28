@@ -522,6 +522,27 @@ public sealed class SlotListViewModelTests : IDisposable
     }
 
     [Fact]
+    public void 기존_단축키를_기준_키로_쓰다가_슬롯_키로_정하면_보내지_않고_이유를_보인다()
+    {
+        var list = Create(Linked(1, "R", "둥근 펜"));
+        var requested = 0;
+        list.BaseKeyRequested += (_, _) => requested++;
+        list.UseTools(Tools(new HashSet<string>(), ("G", "G펜", 1), ("R", "둥근 펜", 0)));
+        Assert.Equal(("A .", ""), (list.Slots[0].Keys?.KeysText, list.Slots[0].LinkProblemText));
+        Assert.Equal("", list.Link(list.Slots[1], Item("G", "G펜")));
+        Assert.Equal(0, requested);
+
+        list.Slots[2].StartCapture();
+        list.Slots[2].Press('A', hasModifier: false);
+        Assert.Contains('A', list.AppKeys);
+        Assert.Null(list.Slots[0].Keys);
+        Assert.Contains("F13을(를) 지정하면", list.Slots[0].LinkProblemText);
+
+        list.Slots[2].Clear();
+        Assert.Equal(("A .", ""), (list.Slots[0].Keys?.KeysText, list.Slots[0].LinkProblemText));
+    }
+
+    [Fact]
     public void 단축키가_없는_기능은_고를_수_없고_이미_연결했으면_이유를_보이고_다시_읽으면_쓴다()
     {
         var list = Create(Feature(1, "F1"));

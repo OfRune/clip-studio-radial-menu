@@ -100,6 +100,8 @@ public partial class MainWindow : Window
 
         var withDefaults = PresetDefaults.Apply(PresetStart.Apply(SlotKeyDefaults.Apply(settings.Current)), _featureDb);
         _slots = new SlotListViewModel(withDefaults.Slots, log, withDefaults.QuickSlotKey);
+        _tools.UseAppKeys(_slots.AppKeys);
+        _slots.Changed += (_, _) => _tools.UseAppKeys(_slots.AppKeys);
 
         var featureKeys = FeatureKeys.ForWindows(null);
         _featureList = new FeatureListViewModel(_featureDb, featureKeys);
@@ -593,14 +595,15 @@ public partial class MainWindow : Window
             // 기다리는 사이 다시 읽어 두 번 예약되었을 수 있다
             if (!_settings.Current.FirstRunSetupDone)
             {
-                OpenSetup(AutoGroupTable.GroupUuids, withColorKey: true);
+                OpenSetup(AutoGroupTable.GroupUuids, withColorKey: true, skipsIfDone: true);
             }
         });
     }
 
     /// <param name="groupUuids">기준 키를 지정할 그룹. 첫 설정 도움은 자동 등록 그룹, 남은 기준 키는 연결한 서브툴의 그룹 하나다.</param>
     /// <param name="withColorKey">화면색 추출 단축키도 지정하는지. 그룹 하나만 지정할 때는 지정하지 않는다.</param>
-    private void OpenSetup(IReadOnlyList<string> groupUuids, bool withColorKey)
+    /// <param name="skipsIfDone">고칠 것이 없으면 화면을 열지 않고 첫 설정을 마친 것으로 남기는지.</param>
+    private void OpenSetup(IReadOnlyList<string> groupUuids, bool withColorKey, bool skipsIfDone = false)
     {
         if (_isSetupOpen || FindSetupProblem() != "" || _cspStatus is not { Install: { } install, SelectedFolder.FolderPath: { } folder })
         {
@@ -609,15 +612,22 @@ public partial class MainWindow : Window
 
         var writer = CreateWriter();
         var setup = new BaseKeySetupViewModel(
-            new SetupSource(_tools.Result, _tools.MenuKeys, withColorKey ? _tools.ColorKey : null),
+            new SetupSource(_tools.Result, _tools.MenuKeys, withColorKey ? _tools.ColorKey : null, _slots.AppKeys),
             groupUuids,
             () => new SetupSource(
                 ToolReader.Read(CspSettingsFolder.ToolFilePathIn(folder)),
                 MenuShortcutReader.Read(CspSettingsFolder.MenuShortcutPathIn(folder)),
-                withColorKey ? ColorPickKey.Read(CspSettingsFolder.MenuShortcutPathIn(folder)) : null),
+                withColorKey ? ColorPickKey.Read(CspSettingsFolder.MenuShortcutPathIn(folder)) : null,
+                _slots.AppKeys),
             CspProcess.IsRunning,
             plan => writer.Apply(install, folder, plan),
             _log);
+        if (skipsIfDone && setup.IsAlreadyDone)
+        {
+            RecordFirstRunSetup();
+            return;
+        }
+
         ShowKeyEdit(setup, RecordFirstRunSetup);
     }
 
@@ -665,7 +675,7 @@ public partial class MainWindow : Window
         }
     }
 
-    /// <summary>창이 실제로 뜬 뒤에 남긴다. 저장하지 못하면 이번 실행에서만 다시 열지 않고, 다음 실행에 다시 연다.</summary>
+    /// <summary>창이 실제로 뜬 뒤나 고칠 것이 없어 열지 않았을 때 남긴다. 저장하지 못하면 이번 실행에서만 다시 열지 않고, 다음 실행에 다시 연다.</summary>
     private void RecordFirstRunSetup()
     {
         if (!_settings.Current.FirstRunSetupDone)

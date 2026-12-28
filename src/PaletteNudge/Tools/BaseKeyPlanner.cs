@@ -2,12 +2,17 @@ using PaletteNudge.Strings;
 
 namespace PaletteNudge.Tools;
 
-/// <summary>정한 그룹마다 기준 서브툴과 지정할 키(F13~F24, F9~F12)를 정한다(FR-031). 파일은 바꾸지 않는다.</summary>
+/// <summary>
+/// 정한 그룹마다 기준 서브툴과 기준 키를 정한다(FR-031). 쓸 수 있는 단축키가 이미 있으면 그대로 쓰고, 없으면 F13~F24, F9~F12를 지정한다.
+/// 파일은 바꾸지 않는다.
+/// </summary>
 internal static class BaseKeyPlanner
 {
     /// <param name="menuKeys">메뉴 명령과 자동 동작이 수정키 없이 쓰는 키의 이름. 읽지 못했으면 null.</param>
     /// <param name="groupUuids">계획할 그룹의 고유 ID. 이 순서로 키를 나눠 주고, 계획도 이 순서다. CSP에 없는 그룹은 건너뛴다.</param>
-    public static BaseKeyPlan Plan(ToolReadResult read, IReadOnlySet<string>? menuKeys, IReadOnlyList<string> groupUuids)
+    /// <param name="appKeys">앱이 슬롯 키와 퀵슬롯 키로 받는 가상 키 코드. 없으면 null.</param>
+    public static BaseKeyPlan Plan(
+        ToolReadResult read, IReadOnlySet<string>? menuKeys, IReadOnlyList<string> groupUuids, IReadOnlySet<int>? appKeys = null)
     {
         if (read.HasBrokenLinks)
         {
@@ -19,9 +24,10 @@ internal static class BaseKeyPlanner
             return new BaseKeyPlan([], Ui.Get("plan.menuNotRead"));
         }
 
-        var builder = new KeySequenceBuilder(read, menuKeys);
+        var builder = new KeySequenceBuilder(read, menuKeys, appKeys);
         var freeKeys = new Queue<BaseKey>(KeyValueTable.BaseKeys
-            .Where(key => !read.UsedKeys.Contains(key.CspValue) && !menuKeys.Contains(key.Name)));
+            .Where(key => !read.UsedKeys.Contains(key.CspValue) && !menuKeys.Contains(key.Name)
+                && appKeys?.Contains(key.VirtualKey) != true));
         var groups = read.Tools
             .SelectMany(tool => tool.Groups.Select(group => (tool, group)))
             .DistinctBy(item => item.group.Uuid)
@@ -36,20 +42,19 @@ internal static class BaseKeyPlanner
                 return new BaseKeyPlanItem(item.tool.Name, item.group, start, problem);
             })
             .ToList();
-        return new BaseKeyPlan(items, "");
+        return new BaseKeyPlan(items, "") { AppKeys = appKeys };
     }
 
     private static BaseResult FindOrAssign(SubToolGroup group, KeySequenceBuilder builder, Queue<BaseKey> freeKeys)
     {
-        // 기준 키가 다른 곳과 겹쳐 쓸 수 없을 때도 새로 지정하지 않는다. 겹치는 키가 그대로 남아 기준이 정해지지 않는다
-        if (group.SubTools.Any(subTool => KeyValueTable.FindBaseKey(subTool.ShortcutKey) is not null))
-        {
-            return builder.FindBase(group);
-        }
-
         if (group.SubTools.Count == 0)
         {
             return new BaseResult(null, Ui.Get("plan.noSubTool"));
+        }
+
+        if (!builder.NeedsNewKey(group))
+        {
+            return builder.FindBase(group);
         }
 
         if (!freeKeys.TryDequeue(out var key))

@@ -51,6 +51,28 @@ public sealed class ToolCatalogTests : IDisposable
     }
 
     [Fact]
+    public async Task 앱이_받는_키가_도구의_단축키와_겹칠_때만_목록을_다시_만든다()
+    {
+        FakeToolFile.Execute(FilePath, "UPDATE Node SET NodeShortCutKey = 28 WHERE NodeName = '둥근 펜'");
+        await _catalog.UseFolderAsync(Folder);
+        var shown = _view.Tools;
+        Assert.Contains("키 1", shown[0].Children[0].Detail);
+        var changed = 0;
+        _catalog.Changed += (_, _) => changed++;
+
+        _catalog.UseAppKeys(new HashSet<int> { 0x70 });
+        Assert.Equal(0, changed);
+        Assert.Same(shown, _view.Tools);
+
+        _catalog.UseAppKeys(new HashSet<int> { 0x70, '1' });
+        Assert.Equal(1, changed);
+        Assert.Contains("슬롯 키", _view.Tools[0].Children[0].Detail);
+
+        _catalog.UseAppKeys(new HashSet<int>());
+        Assert.Contains("키 1", _view.Tools[0].Children[0].Detail);
+    }
+
+    [Fact]
     public async Task 수정_시각이_바뀌었을_때만_다시_읽는다()
     {
         await _catalog.UseFolderAsync(Folder);

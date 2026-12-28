@@ -54,6 +54,18 @@ public class BaseKeyStatusRowTests
     }
 
     [Fact]
+    public void 자동_등록_그룹이_쓰는_기존_단축키를_보이고_다른_그룹의_기존_단축키는_보이지_않는다()
+    {
+        SubToolGroup[] groups = [Group(Auto[0], 0, 1), Group("다른 그룹", 2)];
+
+        var rows = BaseKeyStatusRow.CreateAll(FakeRead.Of(groups), new HashSet<string>());
+
+        Assert.Equal([new BaseKeyStatusRow($"도구 › {Auto[0]}", $"2번째 {Auto[0]}-1", "A", "준비됨")], rows);
+        // A를 슬롯 키로 쓰면 새 키가 필요하다
+        Assert.True(Assert.Single(BaseKeyStatusRow.CreateAll(FakeRead.Of(groups), new HashSet<string>(), new HashSet<int> { 'A' })).NeedsKey);
+    }
+
+    [Fact]
     public void 도구_정보가_없으면_줄이_없다() =>
         Assert.Empty(BaseKeyStatusRow.CreateAll(ToolReadResult.Empty, null));
 }

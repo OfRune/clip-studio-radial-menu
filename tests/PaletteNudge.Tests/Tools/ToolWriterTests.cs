@@ -18,11 +18,11 @@ public sealed class ToolWriterTests : IDisposable
         _log = new LogService(Path.Combine(_root, "logs"));
         Directory.CreateDirectory(Path.GetDirectoryName(ToolFile)!);
         FakeToolFile.CreatePens(ToolFile);
-        // 펜 그룹에는 기준 키 대신 숫자 1만 있다
+        // 펜 그룹에는 메뉴 명령과 겹쳐 기준 키로 쓸 수 없는 숫자 1만 있다
         FakeToolFile.Execute(ToolFile, "UPDATE Node SET NodeShortCutKey = 28 WHERE NodeName = '둥근 펜'");
         File.WriteAllText(Path.Combine(Path.GetDirectoryName(ToolFile)!, "default.tgm"), "배치");
         Directory.CreateDirectory(Path.GetDirectoryName(MenuFile)!);
-        FakeToolFile.CreateMenu(MenuFile, ("F1", 0));
+        FakeToolFile.CreateMenu(MenuFile, ("F1", 0), ("1", 0));
     }
 
     private string Settings => Path.Combine(_root, "settings");
@@ -58,6 +58,18 @@ public sealed class ToolWriterTests : IDisposable
         Assert.Equal(["plan", "original", "backup", "result"], log.Select(line => line.Split("\"step\":\"")[1].Split('"')[0]));
         Assert.Contains("\"subTool\":\"G펜\"", log[0]);
         Assert.Contains("\"status\":\"Applied\"", log[3]);
+    }
+
+    [Fact]
+    public void 이미_있는_단축키를_기준_키로_쓰는_그룹은_고치지_않는다()
+    {
+        FakeToolFile.Execute(ToolFile, "UPDATE Node SET NodeShortCutKey = 1 WHERE NodeName = '둥근 펜'");
+
+        Assert.Equal(ToolWriteStatus.Applied, Apply(Plan()).Status);
+
+        var groups = ToolReader.Read(ToolFile).Tools[0].Groups;
+        Assert.Equal([("G펜", 0), ("둥근 펜", 1)], groups[0].SubTools.Select(subTool => (subTool.Name, subTool.ShortcutKey)));
+        Assert.Equal([("사인펜", 49)], groups[1].SubTools.Select(subTool => (subTool.Name, subTool.ShortcutKey)));
     }
 
     [Fact]
