@@ -36,8 +36,11 @@ internal sealed record PlanRow(
         _ => new PlanRow("", Ui.Get("colorKey.title"), Ui.Format("setup.skipped", key.Problem), "", []),
     };
 
-    public static PlanRow Create(BaseKeyPlanItem item)
+    /// <param name="stepKeys">앞뒤 서브툴로 가는 CSP의 단축키.</param>
+    /// <param name="appKeys">앱이 바로 실행 키와 세트 키로 받는 가상 키 코드. 서브툴을 옮기는 데 쓰지 않는다.</param>
+    public static PlanRow Create(BaseKeyPlanItem item, SubToolStepKeys stepKeys, IReadOnlySet<int> appKeys)
     {
+        var usable = stepKeys.Without(appKeys);
         var title = $"{item.ToolName} › {item.Group.Name}";
         if (item.Base is not { } start)
         {
@@ -52,7 +55,7 @@ internal sealed record PlanRow(
             item.ReplacedKey == "" ? "" : Ui.Format("setup.replaced", item.ReplacedKey),
             item.Group.SubTools
                 .Select((subTool, index) =>
-                    $"{subTool.Name}: {KeySequenceBuilder.Build(item.Group.SubTools, start, index).KeysText}")
+                    $"{subTool.Name}: {KeySequenceBuilder.Build(item.Group.SubTools, start, index, usable)?.KeysText ?? stepKeys.ProblemText}")
                 .ToList(),
             item.IsChange && start.Key.IsPressable ? Ui.Format("setup.pressableKey", start.Key.Name) : "");
     }

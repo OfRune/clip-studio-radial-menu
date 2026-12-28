@@ -10,8 +10,13 @@ namespace PaletteNudge.Setup;
 /// <param name="MenuKeys">메뉴 명령과 자동 동작이 수정키 없이 쓰는 키의 이름. 읽지 못했으면 null.</param>
 /// <param name="ColorKey">화면색 추출 단축키의 상태. 이번에 지정하지 않으면 null.</param>
 /// <param name="AppKeys">앱이 바로 실행 키와 세트 키로 받는 가상 키 코드. 없으면 null.</param>
+/// <param name="StepKeys">앞뒤 서브툴로 가는 CSP의 단축키. null이면 CSP의 기본 단축키다.</param>
 internal sealed record SetupSource(
-    ToolReadResult Read, IReadOnlySet<string>? MenuKeys, ColorPickKey? ColorKey = null, IReadOnlySet<int>? AppKeys = null);
+    ToolReadResult Read,
+    IReadOnlySet<string>? MenuKeys,
+    ColorPickKey? ColorKey = null,
+    IReadOnlySet<int>? AppKeys = null,
+    SubToolStepKeys? StepKeys = null);
 
 /// <summary>첫 설정 도움(FR-031, FR-046). 그룹을 고르는 단계 없이 바뀔 내용 확인에서 시작한다.</summary>
 internal sealed class BaseKeySetupViewModel : KeyEditViewModel
@@ -110,7 +115,7 @@ internal sealed class BaseKeySetupViewModel : KeyEditViewModel
 
     protected override IReadOnlyList<string> DescribeChanges() =>
     [
-        .. _plan.Items.Where(item => item.IsChange).Select(PlanRow.Create)
+        .. _plan.Items.Where(item => item.IsChange).Select(CreateRow)
             .Concat(_plan.ColorKey is { IsChange: true } key ? ColorRows(key) : [])
             .Select(row => $"{row.Title}: {row.Summary}"),
     ];
@@ -124,13 +129,16 @@ internal sealed class BaseKeySetupViewModel : KeyEditViewModel
         var groupUuids = _groupUuids.Where(uuid => !_excluded.Contains(uuid)).ToList();
         _plan = BaseKeyPlanner.Plan(_source.Read, _source.MenuKeys, groupUuids, _source.AppKeys) with { ColorKey = _source.ColorKey };
         ShowConfirm(
-            [.. _plan.Items.Select(PlanRow.Create), .. _plan is { Problem: "", ColorKey: { } key } ? ColorRows(key) : []],
+            [.. _plan.Items.Select(CreateRow), .. _plan is { Problem: "", ColorKey: { } key } ? ColorRows(key) : []],
             _plan.Problem != "" ? _plan.Problem
             : _plan.Items.Count == 0 && !HasChanges ? Ui.Get("setup.noGroups")
             : notice != "" ? notice
             : HasChanges || IsWaitingForTable ? ""
             : Ui.Get("setup.nothingToDo"));
     }
+
+    private PlanRow CreateRow(BaseKeyPlanItem item) =>
+        PlanRow.Create(item, _source.StepKeys ?? SubToolStepKeys.Default, _source.AppKeys ?? new HashSet<int>());
 
     private static IEnumerable<PlanRow> ColorRows(ColorPickKey key) => PlanRow.Create(key) is { } row ? [row] : [];
 }

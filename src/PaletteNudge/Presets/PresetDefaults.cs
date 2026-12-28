@@ -23,11 +23,11 @@ internal static class PresetDefaults
             [
                 SubTool("2E9538829638428087045198CA1DE791", Ui.Get("preset.default.gPen")),
                 SubTool("913B9EFBB4204EDCB6F60468664D5B0D", Ui.Get("preset.default.pencil")),
-                SubTool("2B978732200740F4948570566A18C286", Ui.Get("preset.default.eraser")),
-                SubTool("755C7DFE595C4A5F98ABC35968D60C40", Ui.Get("preset.default.fill")),
+                SubTool("2B978732200740F4948570566A18C286", Ui.Get("preset.default.eraserName"), Ui.Get("preset.default.eraser")),
+                SubTool("755C7DFE595C4A5F98ABC35968D60C40", Ui.Get("preset.default.fillName"), Ui.Get("preset.default.fill")),
                 SubTool("CFA345E18BAE4CAF887FE57EDF807D6B", Ui.Get("preset.default.enclose")),
                 SubTool("15DF1143AA894D5FA9DAAD9C74D9D011", Ui.Get("preset.default.watercolor")),
-                SubTool("D354F06355974E9FB26C281A69CD1518", Ui.Get("preset.default.airbrush")),
+                SubTool("D354F06355974E9FB26C281A69CD1518", Ui.Get("preset.default.airbrushName"), Ui.Get("preset.default.airbrush")),
                 SubTool("FC2C07600C534E8B9FCE414914CE7153", Ui.Get("preset.default.blend")),
             ]),
         Set(
@@ -46,8 +46,9 @@ internal static class PresetDefaults
         Slots = [.. links.Select((link, index) => new SlotSettings { No = index + 1, Link = link })],
     };
 
-    private static SlotLinkSettings SubTool(string uuid, string name) =>
-        new() { Type = SlotLinkSettings.SubToolType, SubtoolUuid = uuid, SubtoolName = name, Label = name };
+    /// <summary>표시 이름이 CSP의 이름과 같으면 CSP에서 바뀐 이름을 따라간다. CSP의 이름만으로 도구를 알기 어려우면 표시 이름을 따로 준다.</summary>
+    private static SlotLinkSettings SubTool(string uuid, string name, string? label = null) =>
+        new() { Type = SlotLinkSettings.SubToolType, SubtoolUuid = uuid, SubtoolName = name, Label = label ?? name };
 
     private static SlotLinkSettings Feature(FeatureItem item) => new()
     {

@@ -21,6 +21,7 @@ public sealed class ToolCatalogTests : IDisposable
         Directory.CreateDirectory(Path.GetDirectoryName(MenuPath)!);
         FakeToolFile.CreatePens(FilePath);
         FakeToolFile.CreateMenu(MenuPath, ("0", 0), ("F13", 4));
+        FakeToolFile.AddStepCommands(MenuPath);
     }
 
     private string Folder => Path.Combine(_root, "settings");
@@ -46,7 +47,7 @@ public sealed class ToolCatalogTests : IDisposable
         Assert.Equal("", _view.ErrorText);
         Assert.StartsWith("마지막으로 읽은 시각", _view.LastReadText);
         Assert.True(_view.CanReload);
-        Assert.Equal(new Dictionary<string, string> { ["0"] = "command" }, _catalog.MenuCommands);
+        Assert.Equal(new Dictionary<string, string> { ["0"] = "command", [","] = "subtoolprevioussubtool", ["."] = "subtoolnextsubtool" }, _catalog.MenuCommands);
         Assert.Contains("\"ok\":true,\"groups\":2,\"subTools\":3", Assert.Single(ReadLog()));
     }
 
@@ -202,6 +203,24 @@ public sealed class ToolCatalogTests : IDisposable
 
         Assert.All(_view.Tools[0].Children[0].Children, subTool => Assert.Null(subTool.Keys));
         Assert.Contains("메뉴 명령", _view.Tools[0].Children[0].Detail);
+    }
+
+    [Fact]
+    public async Task CSP에서_이전과_다음_보조_도구의_단축키를_바꾸면_새_키로_키_순서를_다시_만든다()
+    {
+        await _catalog.UseFolderAsync(Folder);
+        Assert.Contains(_view.Tools[0].Children[0].Children, subTool => subTool.Detail is "F13 ." or "F13 ,");
+
+        FakeToolFile.Execute(MenuPath, "UPDATE shortcutmenu SET shortcut = 'F5' WHERE menucommand LIKE 'subtool%subtool'");
+        File.SetLastWriteTimeUtc(MenuPath, File.GetLastWriteTimeUtc(MenuPath).AddSeconds(1));
+        await _catalog.ReloadIfChangedAsync();
+
+        Assert.Equal(("F5", "F5"), (_catalog.StepKeys.Previous?.Text, _catalog.StepKeys.Next?.Text));
+        Assert.Contains(_view.Tools[0].Children[0].Children, subTool => subTool.Detail == "F13 F5");
+
+        // 앱이 그 키를 받으면 보내지 않고 이유를 보인다
+        _catalog.UseAppKeys(new HashSet<int> { 0x74 });
+        Assert.Contains(_view.Tools[0].Children[0].Children, subTool => subTool.Detail.Contains("바로 실행 키와 같습니다"));
     }
 
     [Theory]

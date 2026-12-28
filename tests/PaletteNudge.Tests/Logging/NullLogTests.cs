@@ -86,6 +86,7 @@ public sealed class NullLogTests : IDisposable
         Directory.CreateDirectory(Path.GetDirectoryName(menuPath)!);
         FakeToolFile.CreatePens(filePath);
         FakeToolFile.CreateMenu(menuPath, ("0", 0));
+        FakeToolFile.AddStepCommands(menuPath);
         var catalog = new ToolCatalog(NullLog.Instance);
         var view = new ToolListViewModel(catalog);
 

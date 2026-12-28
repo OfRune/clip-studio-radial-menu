@@ -13,6 +13,7 @@ using PaletteNudge.Views;
 namespace PaletteNudge.Tests.Views;
 
 /// <summary>슬롯 영역 위쪽의 세트 줄(preset FR-011~013).</summary>
+[Collection(WpfCollection.Name)]
 public class PresetBarTests
 {
     [Fact]

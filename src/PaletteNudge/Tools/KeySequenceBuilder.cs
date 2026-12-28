@@ -1,4 +1,5 @@
 using PaletteNudge.Relay;
+using PaletteNudge.Slots;
 using PaletteNudge.Strings;
 
 namespace PaletteNudge.Tools;
@@ -24,12 +25,15 @@ internal sealed class KeySequenceBuilder
     private readonly HashSet<int> _sharedKeys;
     private readonly IReadOnlySet<string>? _menuKeys;
     private readonly IReadOnlySet<int> _appKeys;
+    private readonly SubToolStepKeys _stepKeys;
 
     /// <param name="menuKeys">메뉴 명령과 자동 동작이 수정키 없이 쓰는 키의 이름. 모르면 null이고 겹침을 확인하지 않는다.</param>
     /// <param name="appKeys">앱이 바로 실행 키와 세트 키로 받는 가상 키 코드. 보내면 앱이 다시 받으므로 기준 키로 쓰지 않는다. 없으면 null.</param>
-    public KeySequenceBuilder(ToolReadResult read, IReadOnlySet<string>? menuKeys, IReadOnlySet<int>? appKeys = null)
+    /// <param name="stepKeys">앞뒤 서브툴로 가는 CSP의 단축키. null이면 CSP의 기본 단축키다.</param>
+    public KeySequenceBuilder(
+        ToolReadResult read, IReadOnlySet<string>? menuKeys, IReadOnlySet<int>? appKeys = null, SubToolStepKeys? stepKeys = null)
     {
-        (_read, _menuKeys, _appKeys) = (read, menuKeys, appKeys ?? new HashSet<int>());
+        (_read, _menuKeys, _appKeys, _stepKeys) = (read, menuKeys, appKeys ?? new HashSet<int>(), stepKeys ?? SubToolStepKeys.Default);
         _groups = read.Tools.SelectMany(tool => tool.Groups).ToList();
         // 숨긴 서브툴과 겹쳐도 안 되므로 목록이 아니라 파일의 모든 키를 본다
         _sharedKeys = read.UsedKeys
@@ -40,7 +44,7 @@ internal sealed class KeySequenceBuilder
     }
 
     /// <summary>같은 도구 정보로, 앱이 받는 키만 바꾼 계산기.</summary>
-    public KeySequenceBuilder WithAppKeys(IReadOnlySet<int> appKeys) => new(_read, _menuKeys, appKeys);
+    public KeySequenceBuilder WithAppKeys(IReadOnlySet<int> appKeys) => new(_read, _menuKeys, appKeys, _stepKeys);
 
     /// <summary>목록에 보이는 서브툴을 고유 ID로 찾는다. 지웠거나 숨긴 서브툴이면 null.</summary>
     public SubTool? Find(string uuid) => _groups.SelectMany(group => group.SubTools).FirstOrDefault(subTool => subTool.Uuid == uuid);
@@ -142,9 +146,14 @@ internal sealed class KeySequenceBuilder
             if (target >= 0)
             {
                 var (start, problem) = FindBase(group);
-                return start is null
-                    ? new SequenceResult(null, null, problem)
-                    : new SequenceResult(Build(group.SubTools, start, target), start, "");
+                if (start is null)
+                {
+                    return new SequenceResult(null, null, problem);
+                }
+
+                return Build(group.SubTools, start, target, _stepKeys.Without(_appKeys)) is { } keys
+                    ? new SequenceResult(keys, start, "")
+                    : new SequenceResult(null, null, _stepKeys.ProblemText);
             }
         }
 
@@ -153,18 +162,29 @@ internal sealed class KeySequenceBuilder
 
     /// <param name="start">이동을 시작하는 서브툴. 아직 파일에 적지 않은 계획이어도 된다.</param>
     /// <param name="target">고르려는 서브툴의 그룹 안 순서.</param>
-    public static KeySequence Build(IReadOnlyList<SubTool> subTools, BaseSubTool start, int target)
+    /// <param name="stepKeys">보낼 수 있는, 앞뒤 서브툴로 가는 키.</param>
+    /// <returns>앞뒤로 옮길 키가 모두 없으면 null.</returns>
+    public static KeySequence? Build(IReadOnlyList<SubTool> subTools, BaseSubTool start, int target, SubToolStepKeys stepKeys)
     {
-        // 그룹의 끝에서 반대쪽 끝으로 이어지므로 앞뒤 중 가까운 쪽으로 간다. 거리가 같으면 앞으로 간다
+        // 그룹의 끝에서 반대쪽 끝으로 이어지므로 앞뒤 중 가까운 쪽으로 간다. 거리가 같으면 앞으로 가고, 한쪽 키가 없으면 다른 쪽으로 돌아서 간다
         var forward = (target - start.Index + subTools.Count) % subTools.Count;
         var backward = subTools.Count - forward;
-        var moves = forward <= backward
-            ? Enumerable.Repeat(KeySequence.Period, forward)
-            : Enumerable.Repeat(KeySequence.Comma, backward);
+        var goesForward = stepKeys.Next is not null && (forward <= backward || stepKeys.Previous is null);
+        var step = goesForward ? stepKeys.Next : stepKeys.Previous;
+        var count = forward == 0 ? 0 : goesForward ? forward : backward;
+        if (count > 0 && step is null)
+        {
+            return null;
+        }
+
+        var moves = Enumerable.Repeat(step?.VirtualKey ?? 0, count);
         return new KeySequence(subTools[target].Name, [start.Key.VirtualKey, .. moves])
         {
             LinkType = "subTool",
             TargetUuid = subTools[target].Uuid,
+            Steps = count > 0 && step is { HasModifier: true }
+                ? [new KeyCombination(false, false, false, start.Key.VirtualKey).ToSequence(), .. Enumerable.Repeat(step.ToSequence(), count)]
+                : [],
         };
     }
 }

@@ -159,12 +159,15 @@ preset.applied,"편집할 세트를 ""{0}""(으)로 바꿨습니다"
 preset.confirm.delete,"세트 ""{0}""을(를) 삭제할까요? 이 세트의 슬롯 연결과 세트 키도 함께 사라집니다"
 preset.count,{0}/{1}
 preset.default.airbrush,에어브러시(부드러움)
+preset.default.airbrushName,부드러움
 preset.default.blend,색 혼합
 preset.default.draw,그리기
 preset.default.edit,편집
 preset.default.enclose,에워싸고 칠하기
 preset.default.eraser,지우개(딱딱함)
+preset.default.eraserName,딱딱함
 preset.default.fill,채우기(다른 레이어 참조)
+preset.default.fillName,다른 레이어 참조
 preset.default.gPen,G펜
 preset.default.lasso,올가미 선택
 preset.default.pencil,연필
@@ -229,6 +232,8 @@ sequence.appOverlap,기준 키 {0}: 앱의 바로 실행 키나 세트 키와 �
 sequence.menuOverlap,기준 키 {0}: 메뉴 명령이나 자동 동작과 겹침
 sequence.missing,CSP에 없는 서브툴
 sequence.noBaseKey,기준 키 없음
+sequence.noStepKey,"CSP의 ""이전 보조 도구""와 ""다음 보조 도구""에 앱이 보낼 수 있는 단축키가 없습니다. CSP의 [파일] → [단축키 설정]에서 둘 중 하나에 단축키를 지정해 주세요"
+sequence.stepKeyOverlap,서브툴을 옮기는 CSP 단축키가 이 앱의 세트 키나 바로 실행 키와 같습니다. 둘 중 하나를 다른 키로 바꿔 주세요
 sequence.toolOverlap,기준 키 {0}: 다른 서브툴과 겹침
 sequence.unknownKey,기준 키 {0}: 앱이 보낼 수 없는 키
 settings.badFileKept,설정 파일을 읽을 수 없어 기본 상태로 시작했습니다. 이전 파일은 {0}(으)로 보관했습니다
@@ -294,7 +299,7 @@ slotKey.problem.used,{0}은(는) {1}에서 쓰고 있습니다
 slotKey.problem.withModifier,"Ctrl, Alt, Shift, Win 없이 키 하나만 눌러 주세요"
 slotKey.reject.arrow,방향키는 화면과 선택을 옮기는 키라서 쓸 수 없습니다
 slotKey.reject.baseKey,F9~F12는 앱이 서브툴 기준 키로 CSP에 보내는 키라서 쓸 수 없습니다
-slotKey.reject.commaPeriod,", 와 . 은 앱이 서브툴을 옮길 때 CSP로 보내는 키라서 쓸 수 없습니다"
+slotKey.reject.commaPeriod,", 와 . 은 CSP가 서브툴을 옮기는 기본 키라서 쓸 수 없습니다"
 slotKey.reject.editing,"Esc, Enter, Space, Tab, Backspace, Delete는 CSP와 입력칸에서 쓰는 키라서 쓸 수 없습니다"
 slotKey.reject.f13to24,F13~F24는 앱이 CSP로 보내는 키라서 쓸 수 없습니다
 slotKey.reject.modifier,"Ctrl, Alt, Shift, Win은 쓸 수 없습니다"

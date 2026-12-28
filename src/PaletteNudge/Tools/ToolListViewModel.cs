@@ -61,7 +61,7 @@ internal sealed class ToolListViewModel : INotifyPropertyChanged
         if (!ReferenceEquals(_shown, _catalog.Result) || !_shownAppKeys.SetEquals(_catalog.OverlappingAppKeys))
         {
             (_shown, _shownAppKeys) = (_catalog.Result, _catalog.OverlappingAppKeys);
-            _all = ToolTreeItem.CreateAll(_shown, _catalog.MenuKeys, _shownAppKeys);
+            _all = ToolTreeItem.CreateAll(_shown, _catalog.MenuKeys, _shownAppKeys, _catalog.StepKeys);
             Search();
         }
 
