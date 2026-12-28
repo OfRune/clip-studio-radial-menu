@@ -93,7 +93,7 @@ public class KeySequenceBuilderTests
     [Theory]
     [InlineData(LetterA, "기준 키 A: 다른 서브툴과 겹침")] // 도구 단축키도 같은 A다
     [InlineData(2, "기준 키 B: 메뉴 명령이나 자동 동작과 겹침")]
-    [InlineData(Digit1, "기준 키 1: 앱의 슬롯 키나 퀵슬롯 키와 같음")]
+    [InlineData(Digit1, "기준 키 1: 앱의 슬롯 키나 세트 키와 같음")]
     [InlineData(27, "기준 키 0(추정): 앱이 보낼 수 없는 키")]
     public void 쓸_수_없는_기존_단축키는_이유를_알리고_다음_것을_쓴다(int key, string problem)
     {

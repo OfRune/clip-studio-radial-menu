@@ -130,7 +130,7 @@ internal sealed class SlotKeyReceiver
         }
     }
 
-    /// <summary>슬롯 키의 번호인지. 퀵슬롯 키도 같은 곳에 등록하지만 따로 처리한다.</summary>
+    /// <summary>슬롯 키의 번호인지. 세트 키도 같은 곳에 등록하지만 따로 처리한다.</summary>
     private static bool IsSlot(int number) => number is >= 1 and <= SlotListViewModel.SlotCount;
 
     private SlotRow FindSlot(int number) => _slots.Slots.First(slot => slot.Number == number);

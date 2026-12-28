@@ -19,10 +19,10 @@ public partial class ScreenPreview : UserControl
         ShowSize(QuickSlotScale.Default);
     }
 
-    /// <summary>지금 세트를 보인다. 고른 조각의 색도 볼 수 있게 1번을 강조한다.</summary>
-    internal void ShowSlots(IReadOnlyList<QuickSlotTarget> targets, QuickSlotSets sets)
+    /// <summary>세트를 보인다. 고른 조각의 색도 볼 수 있게 1번을 강조한다.</summary>
+    internal void ShowSlots(IReadOnlyList<QuickSlotTarget> targets, string setName)
     {
-        _circle.Show(targets, sets);
+        _circle.Show(targets, setName);
         _circle.Highlight(1);
     }
 

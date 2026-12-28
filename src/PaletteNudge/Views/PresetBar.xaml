@@ -1,7 +1,8 @@
 <UserControl x:Class="PaletteNudge.Views.PresetBar"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:s="clr-namespace:PaletteNudge.Strings">
+             xmlns:s="clr-namespace:PaletteNudge.Strings"
+             xmlns:v="clr-namespace:PaletteNudge.Views">
     <UserControl.Resources>
         <BooleanToVisibilityConverter x:Key="VisibleWhenTrue" />
         <Style x:Key="BarButton" BasedOn="{StaticResource {x:Type Button}}" TargetType="Button">
@@ -89,6 +90,42 @@
                             Style="{StaticResource BarButton}" />
                 </StackPanel>
             </StackPanel>
+        </DockPanel>
+        <!-- 세트 키(FR-036) -->
+        <DockPanel Margin="0,8,0,0" DataContext="{Binding Current}">
+            <TextBlock VerticalAlignment="Center" Text="{s:Ui preset.key}" />
+            <v:KeyInputBox x:Name="SetKeyBox" Margin="12,0,0,0" VerticalAlignment="Center" />
+            <!-- 문구가 바뀌어도 아래 화면이 움직이지 않게 두 줄 높이를 늘 비워 둔다 -->
+            <Grid MinHeight="36" Margin="12,0,0,0">
+                <TextBlock x:Name="SetKeyProblem"
+                           AutomationProperties.LiveSetting="Polite"
+                           Foreground="{DynamicResource SystemFillColorCriticalBrush}"
+                           VerticalAlignment="Center"
+                           Text="{Binding ProblemText}"
+                           TextWrapping="Wrap" />
+                <TextBlock x:Name="SetKeyNotice" VerticalAlignment="Center" Text="{Binding NoticeText}" TextWrapping="Wrap" />
+                <TextBlock x:Name="SetKeyGuide"
+                           VerticalAlignment="Center"
+                           FontSize="11"
+                           Foreground="{DynamicResource Theme.MutedText}"
+                           Text="{s:Ui preset.keyGuide}"
+                           TextWrapping="Wrap">
+                    <TextBlock.Style>
+                        <Style TargetType="TextBlock">
+                            <Setter Property="Visibility" Value="Collapsed" />
+                            <Style.Triggers>
+                                <MultiDataTrigger>
+                                    <MultiDataTrigger.Conditions>
+                                        <Condition Binding="{Binding ProblemText}" Value="" />
+                                        <Condition Binding="{Binding NoticeText}" Value="" />
+                                    </MultiDataTrigger.Conditions>
+                                    <Setter Property="Visibility" Value="Visible" />
+                                </MultiDataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </TextBlock.Style>
+                </TextBlock>
+            </Grid>
         </DockPanel>
         <!-- 결과가 나올 때마다 아래 목록이 움직이지 않도록 한 줄을 늘 비워 둔다 -->
         <TextBlock x:Name="StatusLine"

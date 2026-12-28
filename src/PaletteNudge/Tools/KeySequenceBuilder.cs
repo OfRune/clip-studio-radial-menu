@@ -26,7 +26,7 @@ internal sealed class KeySequenceBuilder
     private readonly IReadOnlySet<int> _appKeys;
 
     /// <param name="menuKeys">메뉴 명령과 자동 동작이 수정키 없이 쓰는 키의 이름. 모르면 null이고 겹침을 확인하지 않는다.</param>
-    /// <param name="appKeys">앱이 슬롯 키와 퀵슬롯 키로 받는 가상 키 코드. 보내면 앱이 다시 받으므로 기준 키로 쓰지 않는다. 없으면 null.</param>
+    /// <param name="appKeys">앱이 슬롯 키와 세트 키로 받는 가상 키 코드. 보내면 앱이 다시 받으므로 기준 키로 쓰지 않는다. 없으면 null.</param>
     public KeySequenceBuilder(ToolReadResult read, IReadOnlySet<string>? menuKeys, IReadOnlySet<int>? appKeys = null)
     {
         (_read, _menuKeys, _appKeys) = (read, menuKeys, appKeys ?? new HashSet<int>());

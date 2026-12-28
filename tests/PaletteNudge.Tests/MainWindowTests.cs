@@ -9,6 +9,7 @@ using PaletteNudge.Csp;
 using PaletteNudge.Assign;
 using PaletteNudge.Logging;
 using PaletteNudge.Notify;
+using PaletteNudge.Presets;
 using PaletteNudge.Settings;
 using PaletteNudge.Slots;
 using PaletteNudge.Tests.Tools;
@@ -301,7 +302,7 @@ public sealed class MainWindowTests : IDisposable
     }
 
     [Fact]
-    public void 슬롯_영역에서_퀵슬롯_키를_지정하면_저장하고_다시_실행해도_남는다()
+    public void 슬롯_영역에서_세트_키를_지정하면_저장하고_다시_실행해도_남는다()
     {
         const int F6 = 0x75;
         // 기본 슬롯 키(F1~F8)를 실제로 등록하지 않도록 슬롯 키 판단은 끝난 설정으로 시작한다
@@ -309,24 +310,24 @@ public sealed class MainWindowTests : IDisposable
         RunOnStaThread(() =>
         {
             var window = new MainWindow(new SettingsStore(_root), _log, _log);
-            var button = window.SlotArea.QuickSlotKeyButton;
+            var button = window.SlotArea.SetBar.SetKeyBox.KeyButton;
             Dispatcher.CurrentDispatcher.Invoke(() => { }, DispatcherPriority.ApplicationIdle);
 
             button.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
-            var input = Assert.IsType<QuickSlotKeyInput>(button.DataContext);
+            var input = Assert.IsType<PresetRow>(button.DataContext);
             Assert.True(input.IsCapturing);
             input.HandleKey(Key.F6, hasModifier: false, isRepeat: false);
             Dispatcher.CurrentDispatcher.Invoke(() => { }, DispatcherPriority.ApplicationIdle);
 
             Assert.Equal("F6", button.Content);
-            Assert.Equal(new SlotKeySettings { Vk = F6, Name = "F6" }, new SettingsStore(_root).Current.QuickSlotKey);
+            Assert.Equal(new SlotKeySettings { Vk = F6, Name = "F6" }, new SettingsStore(_root).Current.Presets[0].Key);
             window.Exit();
         });
 
         RunOnStaThread(() =>
         {
             var window = new MainWindow(new SettingsStore(_root), _log, _log);
-            Assert.Equal(F6, ((SlotAssignViewModel)window.SlotArea.DataContext).Slots.QuickSlotKey.VirtualKey);
+            Assert.Equal(F6, window.Presets.Presets[0].VirtualKey);
             window.Exit();
         });
     }
@@ -595,7 +596,7 @@ public sealed class MainWindowTests : IDisposable
     }
 
     [Fact]
-    public void 슬롯_번호로_열면_슬롯_영역에서_그_칸이_골라져_있다()
+    public void 원의_빈_조각으로_열면_슬롯_영역에서_그_세트의_그_칸이_골라져_있다()
     {
         RunOnStaThread(() =>
         {
@@ -604,9 +605,10 @@ public sealed class MainWindowTests : IDisposable
             {
                 window.Pages.SelectedItem = window.CspPage;
 
-                window.ShowSlot(6);
+                window.ShowSlot(window.Presets.Presets[1], 6);
 
                 Assert.Same(window.SlotPage, window.Pages.SelectedItem);
+                Assert.Same(window.Presets.Presets[1], window.Presets.Current);
                 Assert.Equal(6, ((SlotAssignViewModel)window.SlotArea.DataContext).SelectedSlot.Number);
             }
             finally
@@ -647,7 +649,7 @@ public sealed class MainWindowTests : IDisposable
                 var saved = new SettingsStore(_root).Current;
                 Assert.Equal(before.Presets.Count + 1, saved.Presets.Count);
                 Assert.Equal(before.Presets[0].Name + " 2", saved.Presets[^1].Name);
-                Assert.Equal((before.ActivePreset, before.QuickSlotKey, before.Csp), (saved.ActivePreset, saved.QuickSlotKey, saved.Csp));
+                Assert.Equal((before.ActivePreset, before.Csp), (saved.ActivePreset, saved.Csp));
                 Assert.Equal(before.Slots, saved.Slots);
 
                 File.WriteAllText(file, "글자");

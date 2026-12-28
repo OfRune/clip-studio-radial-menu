@@ -9,7 +9,7 @@ namespace PaletteNudge.Setup;
 /// <summary>첫 설정 도움이 계획을 세우는 데 쓰는 CSP의 지금 상태.</summary>
 /// <param name="MenuKeys">메뉴 명령과 자동 동작이 수정키 없이 쓰는 키의 이름. 읽지 못했으면 null.</param>
 /// <param name="ColorKey">화면색 추출 단축키의 상태. 이번에 지정하지 않으면 null.</param>
-/// <param name="AppKeys">앱이 슬롯 키와 퀵슬롯 키로 받는 가상 키 코드. 없으면 null.</param>
+/// <param name="AppKeys">앱이 슬롯 키와 세트 키로 받는 가상 키 코드. 없으면 null.</param>
 internal sealed record SetupSource(
     ToolReadResult Read, IReadOnlySet<string>? MenuKeys, ColorPickKey? ColorKey = null, IReadOnlySet<int>? AppKeys = null);
 

@@ -6,22 +6,32 @@ using PaletteNudge.Strings;
 
 namespace PaletteNudge.Presets;
 
-/// <summary>세트 목록의 한 줄. 목록에서 고른 줄이 풀리지 않도록 이름만 바꾼다.</summary>
-internal sealed class PresetRow(string name) : INotifyPropertyChanged
+/// <summary>세트 목록의 한 줄과 그 세트의 세트 키(ui-ux FR-036). 목록에서 고른 줄이 풀리지 않도록 이름만 바꾼다.</summary>
+/// <param name="number">앱이 켜져 있는 동안 세트를 구분하는 번호. 1부터이고, 지운 세트의 번호는 다시 쓰지 않는다.</param>
+/// <param name="findProblem">쓸 수 없는 키면 이유를, 쓸 수 있으면 null을 돌려준다.</param>
+internal sealed class PresetRow(int number, string name, int? virtualKey, Func<KeyInput, int, string?> findProblem) : KeyInput(virtualKey)
 {
-    public event PropertyChangedEventHandler? PropertyChanged;
+    public int Number => number;
 
     public string Name { get; private set; } = name;
+
+    public override string Title => Ui.Format("preset.keyOwner", Name);
+
+    public override string KeyInputName => Ui.Format("preset.keyInputName", Name, KeyName);
+
+    public override string ClearName => Ui.Format("preset.keyClearName", Name);
 
     internal void Rename(string name)
     {
         Name = name;
-        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Name)));
+        NotifyAll();
     }
+
+    protected override string? FindProblem(int virtualKey) => findProblem(this, virtualKey);
 }
 
 /// <summary>
-/// 세트(프리셋) 전환, 만들기, 이름 변경, 삭제(preset FR-011~013). 세트에는 슬롯 8개의 연결만 넣고 슬롯 키는 넣지 않는다.
+/// 세트(프리셋) 전환, 만들기, 이름 변경, 삭제(preset FR-011~013). 세트에는 슬롯 8개의 연결과 세트 키가 있고 슬롯 키는 넣지 않는다.
 /// 지금 슬롯 연결은 늘 지금 세트에 들어 있고, 연결을 바꾸면 바로 지금 세트에 반영한다.
 /// </summary>
 internal sealed class PresetListViewModel : INotifyPropertyChanged
@@ -34,7 +44,10 @@ internal sealed class PresetListViewModel : INotifyPropertyChanged
     private readonly List<PresetSettings> _presets;
     private readonly ObservableCollection<PresetRow> _rows;
     private int _active;
-    private bool _isSwitching;
+
+    /// <summary>슬롯 목록을 바꾸는 중인지. 그동안의 알림은 사용자가 연결을 바꾼 것이 아니다.</summary>
+    private bool _isUpdatingSlots;
+    private int _lastNumber;
     private string _nameText;
     private string _messageText = "";
 
@@ -45,12 +58,22 @@ internal sealed class PresetListViewModel : INotifyPropertyChanged
     {
         (_slots, _confirm) = (slots, confirm);
         _presets = [.. saved];
-        _rows = [.. saved.Select(preset => new PresetRow(preset.Name))];
+        _rows = [];
+        foreach (var preset in saved)
+        {
+            // 설정 파일을 직접 고쳐 쓸 수 없는 키나 겹치는 키가 들어 있을 수 있다. 그런 세트는 키를 비워 둔다
+            var key = preset.Key?.Vk;
+            var isUsable = key is { } value && SlotKeyRules.FindProblem(value) is null
+                && !slots.AppKeys.Contains(value) && _rows.All(row => row.VirtualKey != value);
+            AddRow(preset.Name, isUsable ? key : null);
+        }
+
+        ShareKeys();
         _active = Math.Max(0, _presets.FindIndex(preset => preset.Name == active));
         _nameText = ActiveName;
         slots.Changed += (_, _) =>
         {
-            if (!_isSwitching)
+            if (!_isUpdatingSlots)
             {
                 StoreLinks();
                 Changed?.Invoke(this, EventArgs.Empty);
@@ -71,7 +94,6 @@ internal sealed class PresetListViewModel : INotifyPropertyChanged
 
     public string ActiveName => _presets[_active].Name;
 
-    /// <summary>트레이 메뉴처럼 목록에서 바로 고를 세트 이름들.</summary>
     public IReadOnlyList<string> Names => [.. _presets.Select(preset => preset.Name)];
 
     /// <summary>지금 세트의 줄. 다른 줄로 바꾸면 그 세트로 전환한다.</summary>
@@ -146,7 +168,8 @@ internal sealed class PresetListViewModel : INotifyPropertyChanged
 
         var preset = new PresetSettings { Name = NewName(_presets) };
         _presets.Add(preset);
-        _rows.Add(new PresetRow(preset.Name));
+        AddRow(preset.Name, null);
+        ShareKeys();
         SwitchTo(_presets.Count - 1);
         Commit(Ui.Format("preset.added", preset.Name));
     }
@@ -212,6 +235,7 @@ internal sealed class PresetListViewModel : INotifyPropertyChanged
 
         _presets[_active] = _presets[_active] with { Name = name };
         _rows[_active].Rename(name);
+        ShareKeys();
         Commit(Ui.Format("preset.renamed", before, name));
     }
 
@@ -230,6 +254,7 @@ internal sealed class PresetListViewModel : INotifyPropertyChanged
         _presets.RemoveAt(index);
         SwitchTo(Math.Min(index, _presets.Count - 1));
         _rows.RemoveAt(index);
+        ShareKeys();
         Commit(Ui.Format("preset.deleted", name));
     }
 
@@ -244,16 +269,49 @@ internal sealed class PresetListViewModel : INotifyPropertyChanged
         {
             var name = FreeName(preset.Name.Trim());
             _presets.Add(preset with { Name = name });
-            _rows.Add(new PresetRow(name));
+            AddRow(name, null);
         }
 
         if (added.Count > 0)
         {
+            ShareKeys();
             Changed?.Invoke(this, EventArgs.Empty);
             Notify();
         }
 
         return added.Count;
+    }
+
+    /// <summary>세트의 칸 8개를 지금 도구 정보로 확인한 것. 지금 세트가 아니어도 된다.</summary>
+    public IReadOnlyList<SlotRow> SlotsOf(PresetRow row) =>
+        row == _rows[_active] ? _slots.Slots
+        : _rows.IndexOf(row) is >= 0 and var index ? _slots.Read(_presets[index].Slots)
+        : _slots.Read([]);
+
+    /// <summary>세트에서 두 칸의 연결을 맞바꾸고 바로 저장한다(ui-ux FR-051). 지금 세트가 아니어도 되고, 지운 세트면 아무것도 하지 않는다.</summary>
+    public void Swap(PresetRow row, int from, int to)
+    {
+        var index = _rows.IndexOf(row);
+        if (index == _active)
+        {
+            _slots.Swap(_slots.Slots[from - 1], _slots.Slots[to - 1]);
+        }
+        else if (index >= 0)
+        {
+            var links = _presets[index].Slots;
+            _presets[index] = _presets[index] with
+            {
+                Slots =
+                [
+                    .. Enumerable.Range(1, SlotListViewModel.SlotCount).Select(number => new SlotSettings
+                    {
+                        No = number,
+                        Link = links.FirstOrDefault(slot => slot?.No == (number == from ? to : number == to ? from : number))?.Link,
+                    }),
+                ],
+            };
+            Changed?.Invoke(this, EventArgs.Empty);
+        }
     }
 
     internal static bool IsValidName(string name) => name.Trim().Length is >= 1 and <= MaxNameLength;
@@ -286,20 +344,50 @@ internal sealed class PresetListViewModel : INotifyPropertyChanged
             return name[..length].TrimEnd() + suffix;
         });
 
+    private void AddRow(string name, int? key)
+    {
+        var row = new PresetRow(++_lastNumber, name, key, _slots.FindProblem);
+        row.KeyChanged += (_, _) =>
+        {
+            ShareKeys();
+            Changed?.Invoke(this, EventArgs.Empty);
+            Show("");
+        };
+        _rows.Add(row);
+    }
+
+    /// <summary>세트 키를 저장할 값에 넣고, 겹치는 키와 연결을 확인하는 슬롯 목록에 알린다.</summary>
+    private void ShareKeys()
+    {
+        for (var index = 0; index < _rows.Count; index++)
+        {
+            if (_presets[index].Key?.Vk != _rows[index].VirtualKey)
+            {
+                _presets[index] = _presets[index] with { Key = _rows[index].ToSettings() };
+            }
+        }
+
+        UpdateSlots(() => _slots.UseSetKeys([.. _rows]));
+    }
+
     private void SwitchTo(int index)
     {
         _active = index;
-        _isSwitching = true;
+        UpdateSlots(() => _slots.ApplyLinks(_presets[index].Slots));
+        StoreLinks();
+    }
+
+    private void UpdateSlots(Action update)
+    {
+        _isUpdatingSlots = true;
         try
         {
-            _slots.ApplyLinks(_presets[index].Slots);
+            update();
         }
         finally
         {
-            _isSwitching = false;
+            _isUpdatingSlots = false;
         }
-
-        StoreLinks();
     }
 
     private void StoreLinks() => _presets[_active] = _presets[_active] with { Slots = _slots.LinksToSettings() };

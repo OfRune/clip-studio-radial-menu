@@ -1,0 +1,34 @@
+<UserControl x:Class="PaletteNudge.Views.KeyInputBox"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:s="clr-namespace:PaletteNudge.Strings"
+             Focusable="False">
+    <StackPanel Orientation="Horizontal">
+        <Button x:Name="KeyButton"
+                Width="92"
+                Padding="6,4"
+                AutomationProperties.Name="{Binding KeyInputName}"
+                Click="OnKeyClick"
+                Content="{Binding KeyText}"
+                LostKeyboardFocus="OnLostFocus"
+                PreviewKeyDown="OnKeyDown">
+            <Button.Style>
+                <Style BasedOn="{StaticResource {x:Type Button}}" TargetType="Button">
+                    <Style.Triggers>
+                        <DataTrigger Binding="{Binding HasProblem}" Value="True">
+                            <Setter Property="BorderBrush" Value="{DynamicResource SystemFillColorCriticalBrush}" />
+                            <Setter Property="BorderThickness" Value="2" />
+                        </DataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </Button.Style>
+        </Button>
+        <Button x:Name="ClearButton"
+                Margin="6,0,0,0"
+                Padding="8,4"
+                AutomationProperties.Name="{Binding ClearName}"
+                Click="OnClearClick"
+                Content="{s:Ui slot.clear}"
+                IsEnabled="{Binding CanClear}" />
+    </StackPanel>
+</UserControl>

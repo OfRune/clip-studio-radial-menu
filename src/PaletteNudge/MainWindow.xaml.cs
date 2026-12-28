@@ -47,7 +47,6 @@ public partial class MainWindow : Window
 
     private readonly PresetListViewModel _presets;
 
-    /// <summary>트레이 메뉴의 프리셋 목록이 쓴다.</summary>
     internal PresetListViewModel Presets => _presets;
 
     private readonly FeatureListViewModel _featureList;
@@ -92,20 +91,19 @@ public partial class MainWindow : Window
         }
 
         var withDefaults = PresetDefaults.Apply(PresetStart.Apply(SlotKeyDefaults.Apply(settings.Current)), _featureDb);
-        _slots = new SlotListViewModel(withDefaults.Slots, log, withDefaults.QuickSlotKey);
-        _tools.UseAppKeys(_slots.AppKeys);
-        _slots.Changed += (_, _) => _tools.UseAppKeys(_slots.AppKeys);
+        _slots = new SlotListViewModel(withDefaults.Slots, log);
 
         var featureKeys = FeatureKeys.ForWindows(null);
         _featureList = new FeatureListViewModel(_featureDb, featureKeys);
         _slots.UseFeatures(_featureDb, featureKeys);
         _slots.UseTester(new SlotTester(TestSender.ForWindows(_relay), CspProcess.IsRunning, CspProcess.BringForward));
         _presets = new PresetListViewModel(withDefaults.Presets, withDefaults.ActivePreset, _slots, message => _notices.Confirm(this, message));
+        _tools.UseAppKeys(_slots.AppKeys);
+        _slots.Changed += (_, _) => _tools.UseAppKeys(_slots.AppKeys);
         // 슬롯과 지금 세트를 한 번에 저장해야 도중에 꺼져도 둘이 달라지지 않는다
         _presets.Changed += (_, _) => SaveSettings(_settings.Current with
         {
             Slots = _slots.ToSettings(),
-            QuickSlotKey = _slots.QuickSlotKeyToSettings(),
             Presets = _presets.Saved,
             ActivePreset = _presets.ActiveName,
         });
@@ -132,9 +130,15 @@ public partial class MainWindow : Window
         themes.Changed += ChangeTheme;
         ScreenArea.ThemeArea.DataContext = themes;
         var quickSlotWindow = new QuickSlotWindow();
+        quickSlotWindow.WheelTurned += delta =>
+        {
+            if (ActiveWindow.IsCsp())
+            {
+                NativeMethods.SendWheelToActiveWindow(delta);
+            }
+        };
         var probes = new QuickSlotProbes(ActiveWindow.IsCsp, NativeMethods.IsKeyDown, NativeMethods.IsMouseButtonDown, NativeMethods.GetCursorPosition);
         var quickSlot = new QuickSlotService(
-            _slots,
             _presets,
             _hotkeys,
             quickSlotWindow,
@@ -265,10 +269,11 @@ public partial class MainWindow : Window
         Activate();
     }
 
-    /// <summary>설정 창을 앞으로 가져와 슬롯 영역에서 그 칸을 고른 상태로 보인다(ui-ux FR-042).</summary>
+    /// <summary>설정 창을 앞으로 가져와 슬롯 영역에서 그 세트의 그 칸을 고른 상태로 보인다(ui-ux FR-042).</summary>
     /// <param name="number">슬롯 번호(1~8).</param>
-    internal void ShowSlot(int number)
+    internal void ShowSlot(PresetRow set, int number)
     {
+        _presets.Current = set;
         Pages.SelectedItem = SlotPage;
         _assign.SelectedSlot = _slots.Slots[number - 1];
         BringToFront();
@@ -365,7 +370,7 @@ public partial class MainWindow : Window
     }
 
     private void ShowPreview() =>
-        ScreenArea.Preview.ShowSlots([.. _slots.Slots.Select(QuickSlotTarget.Of)], new QuickSlotSets(_presets.Names, _presets.ActiveName));
+        ScreenArea.Preview.ShowSlots([.. _slots.Slots.Select(QuickSlotTarget.Of)], _presets.ActiveName);
 
     private void SaveSettings(AppSettings settings)
     {

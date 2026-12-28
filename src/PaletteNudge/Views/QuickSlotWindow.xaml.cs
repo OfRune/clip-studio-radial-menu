@@ -19,9 +19,6 @@ public partial class QuickSlotWindow : Window, IQuickSlotView
     private readonly QuickSlotViewModel _content = new();
     private bool _isClosed;
 
-    /// <summary>아직 세트를 넘기지 않은 휠의 양. 한 눈금보다 잘게 보내는 마우스가 있다.</summary>
-    private int _wheel;
-
     /// <summary>지금 창에 적용한 배율.</summary>
     private double _scale = 1;
 
@@ -46,14 +43,8 @@ public partial class QuickSlotWindow : Window, IQuickSlotView
         Colors.Picked += point => ColorPicked?.Invoke(point);
     }
 
-    /// <inheritdoc />
-    public event Action<int>? SetMoved;
-
-    /// <inheritdoc />
-    public event Action<string>? SetPicked;
-
-    /// <inheritdoc />
-    public bool IsListOpen => _content.IsListOpen;
+    /// <summary>원 위에서 휠을 굴렸다. 값은 굴린 양이고 원은 쓰지 않으므로 CSP로 보내야 한다(ui-ux FR-039).</summary>
+    internal event Action<int>? WheelTurned;
 
     /// <inheritdoc />
     public event Action<int?>? Pressed;
@@ -91,10 +82,9 @@ public partial class QuickSlotWindow : Window, IQuickSlotView
         Hide();
     }
 
-    QuickSlotCircle IQuickSlotView.Open(IReadOnlyList<QuickSlotTarget> targets, QuickSlotSets sets, (int X, int Y) cursor)
+    QuickSlotCircle IQuickSlotView.Open(IReadOnlyList<QuickSlotTarget> targets, string setName, (int X, int Y) cursor)
     {
-        _wheel = 0;
-        _content.Show(targets, sets);
+        _content.Show(targets, setName);
         _content.ShowColorProblem("");
         // 늘 위에 있는 다른 창보다 위로 올린다
         (Topmost, Topmost) = (false, true);
@@ -107,7 +97,7 @@ public partial class QuickSlotWindow : Window, IQuickSlotView
         return new QuickSlotCircle(x + width / 2.0, y + width / 2.0, QuickSlotLayout.InnerRadius * scale, QuickSlotLayout.OuterRadius * scale);
     }
 
-    void IQuickSlotView.Show(IReadOnlyList<QuickSlotTarget> targets, QuickSlotSets sets) => _content.Show(targets, sets);
+    void IQuickSlotView.Show(IReadOnlyList<QuickSlotTarget> targets, string setName) => _content.Show(targets, setName);
 
     void IQuickSlotView.Highlight(int? number) => _content.Highlight(number);
 
@@ -128,54 +118,11 @@ public partial class QuickSlotWindow : Window, IQuickSlotView
 
     void IQuickSlotView.Hide() => Hide();
 
-    /// <summary>원 위의 휠을 받는다. 위로 굴리면 이전 세트, 아래로 굴리면 다음 세트이고, 목록을 펼쳤으면 목록을 움직인다(FR-054).</summary>
     protected override void OnPreviewMouseWheel(MouseWheelEventArgs e)
     {
         base.OnPreviewMouseWheel(e);
         e.Handled = true;
-        if (IsListOpen)
-        {
-            SetList.ScrollToVerticalOffset(SetList.VerticalOffset - QuickSlotLayout.SetRowHeight * e.Delta / Mouse.MouseWheelDeltaForOneLine);
-            return;
-        }
-
-        // 방향을 바꾸면 반대쪽으로 남은 양은 버린다
-        _wheel = Math.Sign(_wheel) == -Math.Sign(e.Delta) ? e.Delta : _wheel + e.Delta;
-        while (Math.Abs(_wheel) >= Mouse.MouseWheelDeltaForOneLine)
-        {
-            var direction = Math.Sign(_wheel);
-            _wheel -= direction * Mouse.MouseWheelDeltaForOneLine;
-            SetMoved?.Invoke(-direction);
-        }
-    }
-
-    /// <summary>펼친 목록 밖을 누르면 목록만 접고, 누른 곳의 조각이나 버튼은 동작하지 않게 한다.</summary>
-    protected override void OnPreviewMouseLeftButtonDown(MouseButtonEventArgs e)
-    {
-        base.OnPreviewMouseLeftButtonDown(e);
-        if (IsListOpen && !SetList.IsAncestorOf((DependencyObject)e.OriginalSource))
-        {
-            _content.SetListOpen(false);
-            e.Handled = true;
-        }
-    }
-
-    private void OnPreviousSetClick(object sender, RoutedEventArgs e) => SetMoved?.Invoke(-1);
-
-    private void OnNextSetClick(object sender, RoutedEventArgs e) => SetMoved?.Invoke(1);
-
-    private void OnSetNameClick(object sender, RoutedEventArgs e)
-    {
-        _content.SetListOpen(true);
-        // 목록이 길어도 지금 세트가 보이게 한다
-        SetList.UpdateLayout();
-        SetList.ScrollToVerticalOffset(QuickSlotLayout.SetRowHeight * _content.Sets.TakeWhile(row => !row.IsActive).Count());
-    }
-
-    private void OnSetClick(object sender, RoutedEventArgs e)
-    {
-        _content.SetListOpen(false);
-        SetPicked?.Invoke(((QuickSlotSetRow)((FrameworkElement)sender).DataContext).Name);
+        WheelTurned?.Invoke(e.Delta);
     }
 
     private void Press(int? number)

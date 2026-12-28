@@ -31,7 +31,7 @@ public class PresetBarTests
         Idle();
         Assert.Equal("A", presets.ActiveName);
 
-        // 트레이 메뉴처럼 이 화면 밖에서 전환해도 따라간다
+        // 원의 빈 조각을 눌렀을 때처럼 이 화면 밖에서 전환해도 따라간다
         presets.Apply("세트 1");
         Idle();
         Assert.Equal(1, bar.List.SelectedIndex);

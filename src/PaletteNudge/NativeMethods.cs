@@ -303,6 +303,29 @@ internal static class NativeMethods
     internal static void MoveWindow(nint window, int x, int y) =>
         SetWindowPos(window, 0, x, y, 0, 0, SetPosNoSize | SetPosNoZOrder | SetPosNoActivate);
 
+    /// <summary>활성 창에서 커서 아래에 있는 부분으로 휠을 보낸다. 원이 그 위를 덮고 있어 Windows가 원으로 보낸 휠이다(ui-ux FR-039).</summary>
+    /// <param name="delta">굴린 양. 위쪽이 양수다.</param>
+    internal static void SendWheelToActiveWindow(int delta)
+    {
+        var (x, y) = GetCursorPosition();
+        var window = GetForegroundWindow();
+        while (window != 0)
+        {
+            var local = new Point { X = x, Y = y };
+            ScreenToClient(window, ref local);
+            var child = ChildWindowFromPointEx(window, local, SkipUnusableChildren);
+            if (child == 0 || child == window)
+            {
+                break;
+            }
+
+            window = child;
+        }
+
+        var keys = (IsKeyDown(0x10) ? WheelWithShift : 0) | (IsKeyDown(0x11) ? WheelWithControl : 0);
+        PostMessage(window, MouseWheelMessage, (delta << 16) | keys, (y << 16) | (x & 0xFFFF));
+    }
+
     /// <summary>마우스 커서의 화면 좌표(물리 픽셀).</summary>
     internal static (int X, int Y) GetCursorPosition() => GetCursorPos(out var point) ? (point.X, point.Y) : (0, 0);
 
@@ -322,6 +345,13 @@ internal static class NativeMethods
         }, 0);
         return monitors;
     }
+
+    private const int MouseWheelMessage = 0x020A;
+    private const int WheelWithShift = 0x0004;
+    private const int WheelWithControl = 0x0008;
+
+    /// <summary>보이지 않거나 쓸 수 없거나 투명한 자식 창은 건너뛴다.</summary>
+    private const uint SkipUnusableChildren = 0x0007;
 
     private const int ExtendedStyleIndex = -20;
     private const nint ExStyleNoActivate = 0x08000000;
@@ -384,6 +414,17 @@ internal static class NativeMethods
     [DllImport("user32.dll")]
     [return: MarshalAs(UnmanagedType.Bool)]
     private static extern bool GetCursorPos(out Point point);
+
+    [DllImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool ScreenToClient(nint window, ref Point point);
+
+    [DllImport("user32.dll")]
+    private static extern nint ChildWindowFromPointEx(nint parent, Point point, uint flags);
+
+    [DllImport("user32.dll", EntryPoint = "PostMessageW")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool PostMessage(nint window, int message, nint wParam, nint lParam);
 
     [DllImport("user32.dll", EntryPoint = "GetMonitorInfoW", CharSet = CharSet.Unicode)]
     [return: MarshalAs(UnmanagedType.Bool)]
