@@ -299,7 +299,7 @@ slotKey.problem.used,{0}은(는) {1}에서 쓰고 있습니다
 slotKey.problem.withModifier,"Ctrl, Alt, Shift, Win 없이 키 하나만 눌러 주세요"
 slotKey.reject.arrow,방향키는 화면과 선택을 옮기는 키라서 쓸 수 없습니다
 slotKey.reject.baseKey,F9~F12는 앱이 서브툴 기준 키로 CSP에 보내는 키라서 쓸 수 없습니다
-slotKey.reject.commaPeriod,", 와 . 은 앱이 서브툴을 옮길 때 CSP로 보내는 키라서 쓸 수 없습니다"
+slotKey.reject.commaPeriod,", 와 . 은 CSP가 서브툴을 옮기는 기본 키라서 쓸 수 없습니다"
 slotKey.reject.editing,"Esc, Enter, Space, Tab, Backspace, Delete는 CSP와 입력칸에서 쓰는 키라서 쓸 수 없습니다"
 slotKey.reject.f13to24,F13~F24는 앱이 CSP로 보내는 키라서 쓸 수 없습니다
 slotKey.reject.modifier,"Ctrl, Alt, Shift, Win은 쓸 수 없습니다"
