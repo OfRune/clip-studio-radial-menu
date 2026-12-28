@@ -100,8 +100,6 @@ public sealed class QuickSlotServiceTests : IDisposable
     [Fact]
     public async Task 누르는_동안_커서_쪽_조각을_강조하고_떼면_그_슬롯을_한_번_실행한다()
     {
-        var sent = new List<int>();
-        _service.Sent += sent.Add;
         var press = Press();
         Assert.True(_view.IsOpen);
         Assert.Equal((500, 500), _view.OpenedAt);
@@ -116,7 +114,6 @@ public sealed class QuickSlotServiceTests : IDisposable
 
         Assert.False(_view.IsOpen);
         Assert.Equal([("Ctrl+F14", "quickSlot5")], _sent);
-        Assert.Equal([5], sent);
         Assert.Contains("\"state\":\"open\",\"openMs\":0", ReadLog());
         Assert.Contains("\"state\":\"pick\",\"slot\":5,\"releaseDelayMs\":15", ReadLog());
     }
@@ -248,19 +245,6 @@ public sealed class QuickSlotServiceTests : IDisposable
         Assert.Equal((true, 1), (_view.IsOpen, _view.OpenCount));
         _now += QuickSlotService.ToggleLimit;
         await Release(press);
-    }
-
-    [Fact]
-    public async Task 보내지_못하면_보냈다고_알리지_않는다()
-    {
-        var sent = 0;
-        _service.Sent += _ => sent++;
-        _result = SendResult.NotActive;
-        var press = Press();
-        MoveTo(500, 350);
-        await Release(press);
-
-        Assert.Equal((1, 0), (_sent.Count, sent));
     }
 
     [Fact]

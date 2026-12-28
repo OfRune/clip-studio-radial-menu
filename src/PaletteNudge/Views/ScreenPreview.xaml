@@ -11,7 +11,6 @@
             <ResourceDictionary.MergedDictionaries>
                 <ResourceDictionary Source="ScreenParts.xaml" />
             </ResourceDictionary.MergedDictionaries>
-            <BooleanToVisibilityConverter x:Key="VisibleWhenTrue" />
             <Style x:Key="SetPart" TargetType="Border">
                 <Setter Property="Height" Value="{x:Static q:QuickSlotLayout.SetRowHeight}" />
                 <Setter Property="Background" Value="{DynamicResource Theme.Card}" />
@@ -67,21 +66,6 @@
                     </Border>
                 </StackPanel>
             </Grid>
-            <ItemsControl x:Name="Icons"
-                          Margin="0,0,0,14"
-                          HorizontalAlignment="Center"
-                          VerticalAlignment="Bottom"
-                          Focusable="False"
-                          ItemTemplate="{StaticResource OverlayIcon}"
-                          ItemsSource="{Binding Icons}"
-                          Opacity="{Binding Opacity}"
-                          Visibility="{Binding IsEnabled, Converter={StaticResource VisibleWhenTrue}}">
-                <ItemsControl.ItemsPanel>
-                    <ItemsPanelTemplate>
-                        <StackPanel Orientation="Horizontal" />
-                    </ItemsPanelTemplate>
-                </ItemsControl.ItemsPanel>
-            </ItemsControl>
         </Grid>
     </Border>
 </UserControl>

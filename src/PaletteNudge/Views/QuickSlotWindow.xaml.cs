@@ -96,7 +96,7 @@ public partial class QuickSlotWindow : Window, IQuickSlotView
         _wheel = 0;
         _content.Show(targets, sets);
         _content.ShowColorProblem("");
-        // 늘 위에 있는 다른 창(오버레이)보다 위로 올린다
+        // 늘 위에 있는 다른 창보다 위로 올린다
         (Topmost, Topmost) = (false, true);
         Place(cursor);
         Show();

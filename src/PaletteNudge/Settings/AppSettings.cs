@@ -31,9 +31,6 @@ internal sealed record AppSettings
     /// <summary>원형 퀵슬롯을 부르는 키(ui-ux FR-036). 지정하지 않았으면 null이고 원형 퀵슬롯이 꺼진다.</summary>
     public SlotKeySettings? QuickSlotKey { get; init; }
 
-    /// <summary>연결 상태 오버레이(mapping-overlay FR-009, ui-ux FR-045).</summary>
-    public OverlaySettings Overlay { get; init; } = new();
-
     /// <summary>색 테마의 이름. gray, darkGray 중 하나. 모르는 값은 gray로 본다(app-ui FR-056).</summary>
     public string Theme { get; init; } = "gray";
 
@@ -54,30 +51,6 @@ internal sealed record PresetSettings
     /// <summary>슬롯 1~8의 연결. 슬롯 키는 넣지 않는다(preset FR-011).</summary>
     public IReadOnlyList<SlotSettings> Slots { get; init; } = [];
 }
-
-internal sealed record OverlaySettings
-{
-    public const string Small = "small";
-    public const string Normal = "normal";
-    public const string Large = "large";
-    public const int MinOpacity = 30;
-    public const int MaxOpacity = 100;
-
-    public bool Enabled { get; init; } = true;
-
-    /// <summary>아이콘 크기. small, normal, large 중 하나. 모르는 값은 normal로 본다.</summary>
-    public string Size { get; init; } = Normal;
-
-    /// <summary>불투명도(%). 30~100이고 범위를 벗어난 값은 가까운 끝값으로 본다.</summary>
-    public int Opacity { get; init; } = MaxOpacity;
-
-    /// <summary>사용자가 옮긴 위치. 옮기지 않았으면 null이고 주 모니터의 아래쪽 가운데에 둔다.</summary>
-    public OverlayPosition? Position { get; init; }
-}
-
-/// <summary>오버레이 창 왼쪽 위의 화면 좌표(물리 픽셀)와 그 모니터.</summary>
-/// <param name="Monitor">모니터의 장치 이름. 예: \\.\DISPLAY1</param>
-internal sealed record OverlayPosition(string Monitor, int X, int Y);
 
 internal sealed record SlotSettings
 {

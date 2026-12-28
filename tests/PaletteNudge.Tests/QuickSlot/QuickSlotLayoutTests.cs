@@ -1,6 +1,5 @@
 using System.Windows;
 using System.Windows.Media;
-using PaletteNudge.Overlay;
 using PaletteNudge.QuickSlot;
 
 namespace PaletteNudge.Tests.QuickSlot;

@@ -27,7 +27,7 @@
                     <views:SlotAssignView x:Name="SlotArea" />
                 </TabItem>
                 <TabItem Header="{s:Ui main.tab.screen}" Style="{DynamicResource AreaTab}">
-                    <views:OverlaySettingsView x:Name="OverlayArea" />
+                    <views:ScreenSettingsView x:Name="ScreenArea" />
                 </TabItem>
                 <TabItem x:Name="CspPage" Header="{s:Ui main.tab.csp}" Style="{DynamicResource AreaTab}">
                     <ScrollViewer Focusable="False" VerticalScrollBarVisibility="Auto">

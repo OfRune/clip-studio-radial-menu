@@ -1,5 +1,4 @@
 using System.Windows.Forms;
-using PaletteNudge.Overlay;
 using PaletteNudge.Presets;
 using PaletteNudge.Strings;
 
@@ -8,7 +7,6 @@ namespace PaletteNudge.Shell;
 /// <summary>
 /// 트레이 아이콘과 메뉴(FR-020). 아이콘을 누르거나 "설정 열기"를 고르면 설정 창을 열고, "종료"를 고르면 앱을 끝낸다.
 /// "세트"를 펼치면 세트 목록이 보이고, 고르면 그 세트로 바꾼다(preset FR-012). 지금 세트에는 표시가 붙는다.
-/// "오버레이 켜기/끄기"는 설정 창의 오버레이 영역과 같은 값을 바꾸고, 켜져 있으면 표시가 붙는다(mapping-overlay FR-009).
 /// </summary>
 internal sealed class TrayHost : IDisposable
 {
@@ -19,7 +17,7 @@ internal sealed class TrayHost : IDisposable
 
     /// <param name="openSettings">설정 창을 연다.</param>
     /// <param name="exit">슬롯 키 등록을 풀고 앱을 끝낸다.</param>
-    public TrayHost(TrayStatusViewModel status, PresetListViewModel presets, OverlaySettingsViewModel overlay, Action openSettings, Action exit)
+    public TrayHost(TrayStatusViewModel status, PresetListViewModel presets, Action openSettings, Action exit)
     {
         _status = status;
         _menu.Items.Add(Ui.Get("tray.open"), null, (_, _) => openSettings());
@@ -27,7 +25,6 @@ internal sealed class TrayHost : IDisposable
         _presetMenu.DropDownItems.Add(new ToolStripMenuItem());
         _presetMenu.DropDownOpening += (_, _) => FillPresets(_presetMenu.DropDownItems, presets);
         _menu.Items.Add(_presetMenu);
-        _menu.Items.Add(OverlayItem(overlay));
         _menu.Items.Add(new ToolStripSeparator());
         _menu.Items.Add(Ui.Get("tray.exit"), null, (_, _) => exit());
         _icon = new NotifyIcon { ContextMenuStrip = _menu };
@@ -49,15 +46,6 @@ internal sealed class TrayHost : IDisposable
         _icon.Visible = false;
         _icon.Dispose();
         _menu.Dispose();
-    }
-
-    /// <summary>누르면 오버레이를 켜거나 끈다. 다른 곳에서 바꿔도 표시가 따라 바뀐다.</summary>
-    internal static ToolStripMenuItem OverlayItem(OverlaySettingsViewModel overlay)
-    {
-        var item = new ToolStripMenuItem(Ui.Get("tray.overlay")) { Checked = overlay.IsEnabled };
-        item.Click += (_, _) => overlay.IsEnabled = !overlay.IsEnabled;
-        overlay.PropertyChanged += (_, _) => item.Checked = overlay.IsEnabled;
-        return item;
     }
 
     /// <summary>세트 하위 메뉴를 지금 목록으로 채운다.</summary>

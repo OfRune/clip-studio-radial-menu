@@ -175,9 +175,6 @@ internal sealed class QuickSlotService
         Closing,
     }
 
-    /// <summary>고른 슬롯의 키 순서를 보냈다. 값은 슬롯 번호다(mapping-overlay FR-010).</summary>
-    public event Action<int>? Sent;
-
     /// <summary>열어 둔 원에서 연결이 없는 조각을 눌렀다. 값은 슬롯 번호이고, 원은 이미 닫혔다(FR-053).</summary>
     public event Action<int>? EmptyClicked;
 
@@ -541,9 +538,9 @@ internal sealed class QuickSlotService
         {
             EmptyClicked?.Invoke(target.Number);
         }
-        else if (await _send(keys, $"{Source}{target.Number}") == SendResult.Sent)
+        else
         {
-            Sent?.Invoke(target.Number);
+            await _send(keys, $"{Source}{target.Number}");
         }
     }
 

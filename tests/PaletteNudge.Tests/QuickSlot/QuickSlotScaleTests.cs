@@ -1,4 +1,3 @@
-using PaletteNudge.Overlay;
 using PaletteNudge.QuickSlot;
 using PaletteNudge.Settings;
 

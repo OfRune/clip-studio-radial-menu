@@ -285,7 +285,7 @@ internal static class NativeMethods
         public uint Flags;
     }
 
-    /// <summary>창을 누르거나 보여도 활성 창이 되지 않게 하고, 작업 표시줄과 Alt+Tab에 보이지 않게 한다(mapping-overlay FR-009).</summary>
+    /// <summary>창을 누르거나 보여도 활성 창이 되지 않게 하고, 작업 표시줄과 Alt+Tab에 보이지 않게 한다(ui-ux FR-039).</summary>
     internal static void MakeNoActivate(nint window)
     {
         var style = GetWindowLongPtr(window, ExtendedStyleIndex);
@@ -306,20 +306,16 @@ internal static class NativeMethods
     /// <summary>마우스 커서의 화면 좌표(물리 픽셀).</summary>
     internal static (int X, int Y) GetCursorPosition() => GetCursorPos(out var point) ? (point.X, point.Y) : (0, 0);
 
-    /// <summary>창이 가장 많이 걸친 모니터의 장치 이름.</summary>
-    internal static string MonitorNameOf(nint window) =>
-        GetMonitorInfo(MonitorFromWindow(window, MonitorDefaultToNearest), out var info) ? info.Device : "";
-
     /// <summary>연결된 모니터와 작업 영역(물리 픽셀).</summary>
-    internal static IReadOnlyList<Overlay.MonitorArea> GetMonitors()
+    internal static IReadOnlyList<QuickSlot.MonitorArea> GetMonitors()
     {
-        var monitors = new List<Overlay.MonitorArea>();
+        var monitors = new List<QuickSlot.MonitorArea>();
         EnumDisplayMonitors(0, 0, (monitor, _, _, _) =>
         {
             if (GetMonitorInfo(monitor, out var info))
             {
                 var work = info.Work;
-                monitors.Add(new Overlay.MonitorArea(info.Device, work.Left, work.Top, work.Right, work.Bottom, (info.Flags & MonitorInfoPrimary) != 0));
+                monitors.Add(new QuickSlot.MonitorArea(info.Device, work.Left, work.Top, work.Right, work.Bottom, (info.Flags & MonitorInfoPrimary) != 0));
             }
 
             return true;
@@ -333,7 +329,6 @@ internal static class NativeMethods
     private const uint SetPosNoSize = 0x0001;
     private const uint SetPosNoZOrder = 0x0004;
     private const uint SetPosNoActivate = 0x0010;
-    private const uint MonitorDefaultToNearest = 2;
     private const uint MonitorInfoPrimary = 1;
 
     /// <summary>창을 눌렀을 때 활성으로 만들지 묻는 창 메시지(WM_MOUSEACTIVATE).</summary>
@@ -389,9 +384,6 @@ internal static class NativeMethods
     [DllImport("user32.dll")]
     [return: MarshalAs(UnmanagedType.Bool)]
     private static extern bool GetCursorPos(out Point point);
-
-    [DllImport("user32.dll")]
-    private static extern nint MonitorFromWindow(nint window, uint flags);
 
     [DllImport("user32.dll", EntryPoint = "GetMonitorInfoW", CharSet = CharSet.Unicode)]
     [return: MarshalAs(UnmanagedType.Bool)]

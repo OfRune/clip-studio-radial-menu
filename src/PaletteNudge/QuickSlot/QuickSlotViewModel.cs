@@ -32,7 +32,7 @@ internal sealed class QuickSlotPiece(int number) : INotifyPropertyChanged
 
     public string Label { get; private set; } = Ui.Get("quickSlot.empty");
 
-    /// <summary>골랐을 때 보낼 수 있는지. 아니면 오버레이처럼 빈 조각으로 보인다.</summary>
+    /// <summary>골랐을 때 보낼 수 있는지. 아니면 빈 조각으로 보인다.</summary>
     public bool IsReady { get; private set; }
 
     /// <summary>커서가 이 조각 쪽에 있는지.</summary>

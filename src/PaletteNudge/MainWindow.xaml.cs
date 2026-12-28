@@ -12,7 +12,6 @@ using PaletteNudge.Csp;
 using PaletteNudge.Features;
 using PaletteNudge.Logging;
 using PaletteNudge.Notify;
-using PaletteNudge.Overlay;
 using PaletteNudge.Presets;
 using PaletteNudge.QuickSlot;
 using PaletteNudge.Relay;
@@ -45,18 +44,12 @@ public partial class MainWindow : Window
     private readonly SlotListViewModel _slots;
     private readonly SlotAssignViewModel _assign;
     private readonly FeatureDb _featureDb;
-    private readonly OverlayViewModel _overlay;
-    private readonly OverlayWindow _overlayWindow;
-    private readonly OverlaySettingsViewModel _overlaySettings;
-    private bool _isCspActive;
 
     private readonly PresetListViewModel _presets;
 
     /// <summary>트레이 메뉴의 프리셋 목록이 쓴다.</summary>
     internal PresetListViewModel Presets => _presets;
 
-    /// <summary>트레이 메뉴의 오버레이 켜기/끄기가 같은 값을 바꾼다.</summary>
-    internal OverlaySettingsViewModel OverlayOptions => _overlaySettings;
     private readonly FeatureListViewModel _featureList;
 
     private readonly SettingsStore _settings;
@@ -135,24 +128,9 @@ public partial class MainWindow : Window
         watcher.Changed += receiver.SetCspActive;
         watcher.Changed += TrayStatus.SetCspActive;
         Closed += (_, _) => watcher.Stop();
-        _overlay = new OverlayViewModel(_slots, settings.Current.Overlay, Task.Delay);
-        _overlayWindow = new OverlayWindow(_overlay);
-        _overlayWindow.Moved += position => ChangeOverlay(_settings.Current.Overlay with { Position = position });
-        _overlayWindow.TurnOffRequested += (_, _) => ChangeOverlay(_settings.Current.Overlay with { Enabled = false });
-        _overlayWindow.OpenSettingsRequested += (_, _) => BringToFront();
-        _overlaySettings = new OverlaySettingsViewModel(settings.Current.Overlay);
-        _overlaySettings.Changed += ChangeOverlay;
-        OverlayArea.DataContext = _overlaySettings;
         var themes = new ThemeSettingsViewModel(Theme.Find(settings.Current.Theme));
         themes.Changed += ChangeTheme;
-        OverlayArea.ThemeArea.DataContext = themes;
-        receiver.Sent += async number => await _overlay.FlashAsync(number);
-        watcher.Changed += isActive =>
-        {
-            _isCspActive = isActive;
-            UpdateOverlay();
-        };
-        Closed += (_, _) => _overlayWindow.Close();
+        ScreenArea.ThemeArea.DataContext = themes;
         var quickSlotWindow = new QuickSlotWindow();
         var probes = new QuickSlotProbes(ActiveWindow.IsCsp, NativeMethods.IsKeyDown, NativeMethods.IsMouseButtonDown, NativeMethods.GetCursorPosition);
         var quickSlot = new QuickSlotService(
@@ -168,17 +146,15 @@ public partial class MainWindow : Window
             () => clock.Elapsed,
             Task.Delay);
         quickSlot.EmptyClicked += ShowSlot;
-        quickSlot.Sent += async number => await _overlay.FlashAsync(number);
         Closed += (_, _) => quickSlotWindow.Close();
         var quickSlotSize = new QuickSlotSizeViewModel(settings.Current.QuickSlotScale);
-        OverlayArea.SizeArea.DataContext = quickSlotSize;
+        ScreenArea.SizeArea.DataContext = quickSlotSize;
         quickSlotSize.Changed += percent =>
         {
             SaveSettings(_settings.Current with { QuickSlotScale = percent });
             UseQuickSlotSize(percent);
         };
         UseQuickSlotSize(quickSlotSize.Percent);
-        OverlayArea.Preview.UseOverlay(_overlay);
         _slots.Changed += (_, _) => ShowPreview();
         _presets.Changed += (_, _) => ShowPreview();
         ShowPreview();
@@ -186,7 +162,7 @@ public partial class MainWindow : Window
         void UseQuickSlotSize(int percent)
         {
             quickSlotWindow.Percent = percent;
-            OverlayArea.Preview.ShowSize(percent);
+            ScreenArea.Preview.ShowSize(percent);
         }
 
         SettingsNotice.Text = settings.LoadNotice;
@@ -378,21 +354,6 @@ public partial class MainWindow : Window
         SaveSettings(_settings.Current with { Csp = csp });
     }
 
-    /// <summary>오버레이 설정을 바로 반영하고 저장한다(ui-ux FR-045).</summary>
-    private void ChangeOverlay(OverlaySettings overlay)
-    {
-        SaveSettings(_settings.Current with { Overlay = overlay });
-        _overlay.UseSettings(overlay);
-        _overlaySettings.Use(overlay);
-        if (overlay.Position is null)
-        {
-            // 위치를 초기화했다. 크기가 그대로면 창 크기가 바뀌지 않아 직접 옮긴다
-            _overlayWindow.Place();
-        }
-
-        UpdateOverlay();
-    }
-
     /// <summary>고른 테마를 열려 있는 모든 창에 바로 반영하고 저장한다(app-ui FR-056).</summary>
     private void ChangeTheme(Theme theme)
     {
@@ -404,20 +365,7 @@ public partial class MainWindow : Window
     }
 
     private void ShowPreview() =>
-        OverlayArea.Preview.ShowSlots([.. _slots.Slots.Select(QuickSlotTarget.Of)], new QuickSlotSets(_presets.Names, _presets.ActiveName));
-
-    /// <summary>오버레이는 켜져 있고 CSP가 활성 창일 때만 보인다(mapping-overlay FR-009).</summary>
-    private void UpdateOverlay()
-    {
-        if (_isCspActive && _overlay.IsEnabled)
-        {
-            _overlayWindow.Show();
-        }
-        else
-        {
-            _overlayWindow.Hide();
-        }
-    }
+        ScreenArea.Preview.ShowSlots([.. _slots.Slots.Select(QuickSlotTarget.Of)], new QuickSlotSets(_presets.Names, _presets.ActiveName));
 
     private void SaveSettings(AppSettings settings)
     {
