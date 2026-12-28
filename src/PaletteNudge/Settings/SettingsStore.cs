@@ -42,6 +42,7 @@ internal sealed class SettingsStore
             }
 
             // 아직 쓰는 사람이 없어 옮기지 않는다. 되살리고 싶으면 보관한 파일을 쓸 수 있다
+            IsNew = true;
             var kept = TryKeep("v2");
             _canSave = kept is not null;
             LoadNotice = kept is not null
@@ -50,6 +51,7 @@ internal sealed class SettingsStore
         }
         catch (Exception e) when (IsFileFailure(e) || e is JsonException)
         {
+            IsNew = true;
             var kept = TryKeep("bad");
             _canSave = kept is not null;
             LoadNotice = kept is not null
@@ -62,6 +64,9 @@ internal sealed class SettingsStore
     public string Folder { get; }
 
     public AppSettings Current { get; private set; } = new();
+
+    /// <summary>설정 파일이 없거나 쓸 수 없어 처음 상태로 시작했는지. 이때만 기본 세트를 넣는다(preset FR-061).</summary>
+    public bool IsNew { get; private set; }
 
     /// <summary>시작할 때 사용자에게 알릴 내용. 없으면 빈 문자열.</summary>
     public string LoadNotice { get; } = "";
@@ -136,6 +141,7 @@ internal sealed class SettingsStore
         }
         catch (Exception e) when (e is FileNotFoundException or DirectoryNotFoundException)
         {
+            IsNew = true;
             return new AppSettings();
         }
 

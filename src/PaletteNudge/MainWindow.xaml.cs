@@ -90,7 +90,7 @@ public partial class MainWindow : Window
             _log.Write("error", new { call = "FeatureDb.Load", type = _featureDb.Problem });
         }
 
-        var withDefaults = PresetDefaults.Apply(PresetStart.Apply(settings.Current), _featureDb);
+        var withDefaults = PresetStart.Apply(settings.IsNew ? settings.Current with { Presets = PresetDefaults.Create(_featureDb) } : settings.Current);
         _slots = new SlotListViewModel(withDefaults.Slots, log);
 
         var featureKeys = FeatureKeys.ForWindows(null);

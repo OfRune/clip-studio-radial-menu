@@ -66,6 +66,9 @@ internal abstract class KeyEditViewModel(Func<bool> isCspRunning, ILog log) : IN
     /// <summary>고쳤지만 함께 지정하지 못한 것이 있으면 그 이유. 없으면 빈 문자열.</summary>
     public string ResultNotice => IsApplied ? SkippedText : "";
 
+    /// <summary>고친 뒤 이어서 할 일을 알리는 문구. 없으면 빈 문자열.</summary>
+    public string NextText => IsApplied ? GuideText : "";
+
     /// <summary>실제로 고친 항목.</summary>
     public IReadOnlyList<string> AppliedItems { get; private set; } = [];
 
@@ -78,6 +81,9 @@ internal abstract class KeyEditViewModel(Func<bool> isCspRunning, ILog log) : IN
     public bool CanRetry => IsFinished && _result?.Status is ToolWriteStatus.Refused or ToolWriteStatus.Failed;
 
     public bool CanClose => !IsApplying;
+
+    /// <summary>고친 뒤 이어서 할 일. 없으면 빈 문자열.</summary>
+    protected virtual string GuideText => "";
 
     /// <summary>고친 뒤 결과 화면에 보일 문구.</summary>
     protected abstract string DoneText { get; }

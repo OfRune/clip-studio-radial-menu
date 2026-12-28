@@ -250,12 +250,12 @@ public sealed class MainWindowTests : IDisposable
             Assert.False(closed);
 
             // 숨어 있던 창을 열면 첫 세트를 편집한다. 보이는 창은 편집하던 세트를 지킨다
-            window.Presets.Apply("마무리");
+            window.Presets.Apply("편집");
             window.BringToFront();
-            Assert.Equal((true, "세트 1"), (window.IsVisible, window.Presets.CurrentName));
-            window.Presets.Apply("마무리");
+            Assert.Equal((true, "그리기"), (window.IsVisible, window.Presets.CurrentName));
+            window.Presets.Apply("편집");
             window.BringToFront();
-            Assert.Equal("마무리", window.Presets.CurrentName);
+            Assert.Equal("편집", window.Presets.CurrentName);
 
             window.Exit();
             Assert.True(closed);
@@ -263,19 +263,19 @@ public sealed class MainWindowTests : IDisposable
     }
 
     [Fact]
-    public void 처음_실행에_넣은_기본_프리셋을_저장하고_지운_뒤_다시_실행해도_되살리지_않는다()
+    public void 처음_실행에_기본_세트_2개를_저장하고_지운_뒤_다시_실행해도_되살리지_않는다()
     {
         var notices = new NoticeService((_, _, _, _, _) => MessageBoxResult.Yes, () => DateTime.UtcNow);
         RunOnStaThread(() =>
         {
             var window = new MainWindow(new SettingsStore(_root), _log, _log, notices);
-            Assert.Equal(["세트 1", "스케치", "선화·채색", "마무리"], window.Presets.Names);
+            Assert.Equal(["그리기", "편집"], window.Presets.Names);
+            Assert.Equal([0x70, 0x71], window.Presets.Presets.Select(row => row.VirtualKey));
             var saved = new SettingsStore(_root).Current;
-            Assert.True(saved.PresetDefaultsApplied);
-            Assert.Equal(4, saved.Presets.Count);
-            Assert.All(((SlotAssignViewModel)window.SlotArea.DataContext).Slots.Slots, slot => Assert.Null(slot.Link));
+            Assert.Equal((2, 0), (saved.Presets.Count, saved.Slots.Count));
+            Assert.All(((SlotAssignViewModel)window.SlotArea.DataContext).Slots.Slots, slot => Assert.NotNull(slot.Link?.SubToolUuid));
 
-            window.Presets.Apply("스케치");
+            window.Presets.Apply("편집");
             window.Presets.Delete();
             window.Exit();
         });
@@ -283,7 +283,7 @@ public sealed class MainWindowTests : IDisposable
         RunOnStaThread(() =>
         {
             var window = new MainWindow(new SettingsStore(_root), _log, _log);
-            Assert.Equal(["세트 1", "선화·채색", "마무리"], window.Presets.Names);
+            Assert.Equal(["그리기"], window.Presets.Names);
             window.Exit();
         });
     }
@@ -294,7 +294,7 @@ public sealed class MainWindowTests : IDisposable
         RunOnStaThread(() =>
         {
             var window = new MainWindow(new SettingsStore(_root), _log, _log);
-            window.Presets.Apply("마무리");
+            window.Presets.Apply("편집");
             var slots = ((SlotAssignViewModel)window.SlotArea.DataContext).Slots;
             slots.Slots[0].Label = "내 이름";
             slots.Unlink(slots.Slots[1]);
@@ -302,13 +302,13 @@ public sealed class MainWindowTests : IDisposable
         });
 
         var saved = new SettingsStore(_root).Current;
-        var preset = Assert.Single(saved.Presets, preset => preset.Name == "마무리");
-        Assert.Equal(("마무리", "내 이름", null), (preset.Name, preset.Slots[0].Link?.Label, preset.Slots[1].Link));
+        var preset = Assert.Single(saved.Presets, preset => preset.Name == "편집");
+        Assert.Equal(("편집", "내 이름", null), (preset.Name, preset.Slots[0].Link?.Label, preset.Slots[1].Link));
         Assert.Empty(saved.Slots);
         RunOnStaThread(() =>
         {
             var window = new MainWindow(new SettingsStore(_root), _log, _log);
-            Assert.Equal((4, "세트 1"), (window.Presets.Names.Count, window.Presets.CurrentName));
+            Assert.Equal((2, "그리기"), (window.Presets.Names.Count, window.Presets.CurrentName));
             window.Exit();
         });
     }
@@ -346,6 +346,8 @@ public sealed class MainWindowTests : IDisposable
     public void 종료하면_창에_등록한_바로_실행_키를_Windows에서_모두_푼다()
     {
         const int F24 = 0x87;
+        // 기본 세트 키(F1, F2)를 실제로 등록하지 않도록 세트 키가 없는 설정으로 시작한다
+        new SettingsStore(_root).Save(new AppSettings());
         RunOnStaThread(() =>
         {
             var window = new MainWindow(new SettingsStore(_root), _log, _log) { HidesOnClose = true };

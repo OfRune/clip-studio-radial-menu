@@ -17,9 +17,6 @@ internal sealed record AppSettings
     /// <summary>첫 실행의 기준 키 지정 화면을 자동으로 열었는지. 한 번만 연다(FR-031).</summary>
     public bool FirstRunSetupDone { get; init; }
 
-    /// <summary>기본 프리셋 3개를 넣을지 판단했는지. 사용자가 지운 기본 프리셋을 다시 넣지 않는다.</summary>
-    public bool PresetDefaultsApplied { get; init; }
-
     /// <summary>바로 실행 키 1~8. 세트와 상관없고, 키와 연결이 모두 있는 것만 저장한다(FR-001).</summary>
     public IReadOnlyList<SlotSettings> Slots { get; init; } = [];
 

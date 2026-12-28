@@ -105,6 +105,7 @@ public sealed class SettingsStoreTests : IDisposable
         var store = new SettingsStore(Folder);
 
         Assert.Equal(new AppSettings(), store.Current);
+        Assert.True(store.IsNew);
         var kept = Assert.Single(Directory.GetFiles(Folder));
         Assert.StartsWith("settings.json.v2-", Path.GetFileName(kept));
         Assert.Equal(content, File.ReadAllText(kept));
@@ -129,6 +130,18 @@ public sealed class SettingsStoreTests : IDisposable
         Assert.Contains("저장하지 않습니다", store.LoadNotice);
         Assert.False(store.Save(Sample));
         Assert.Equal("{ \"version\": 2 }", File.ReadAllText(FilePath));
+    }
+
+    [Fact]
+    public void 파일이_없거나_읽지_못하면_처음_상태이고_정상으로_읽으면_세트가_없어도_아니다()
+    {
+        Assert.True(new SettingsStore(Folder).IsNew);
+
+        Assert.True(new SettingsStore(Folder).Save(new AppSettings()));
+        Assert.False(new SettingsStore(Folder).IsNew);
+
+        File.WriteAllText(FilePath, "{");
+        Assert.True(new SettingsStore(Folder).IsNew);
     }
 
     [Fact]

@@ -158,9 +158,17 @@ preset.added,"""{0}""을(를) 만들었습니다"
 preset.applied,"편집할 세트를 ""{0}""(으)로 바꿨습니다"
 preset.confirm.delete,"세트 ""{0}""을(를) 삭제할까요? 이 세트의 슬롯 연결과 세트 키도 함께 사라집니다"
 preset.count,{0}/{1}
-preset.default.finish,마무리
-preset.default.lineColor,선화·채색
-preset.default.sketch,스케치
+preset.default.airbrush,에어브러시(부드러움)
+preset.default.blend,색 혼합
+preset.default.draw,그리기
+preset.default.edit,편집
+preset.default.enclose,에워싸고 칠하기
+preset.default.eraser,지우개(딱딱함)
+preset.default.fill,채우기(다른 레이어 참조)
+preset.default.gPen,G펜
+preset.default.lasso,올가미 선택
+preset.default.pencil,연필
+preset.default.watercolor,수채 둥근 붓
 preset.delete,삭제
 preset.deleted,"""{0}""을(를) 삭제했습니다"
 preset.goNext,다음 세트
@@ -254,6 +262,7 @@ setup.replaced,기존 단축키 {0}이(가) 없어집니다
 setup.retry,다시 시도
 setup.sequencesHeader,서브툴마다 보낼 키 순서
 setup.sequencesName,{0} 키 순서
+setup.setKeyGuide,"CSP에서 세트 키를 누르면 그 세트의 원형 퀵슬롯이 열립니다. 펜 버튼으로 열려면 펜 드라이버(Wacom, Huion, XP-Pen)에서 펜 버튼마다 세트 키를 지정하세요. 버튼 하나로 여러 세트를 넘길 수는 없습니다"
 setup.skipped,지정하지 않음: {0}
 setup.title,첫 설정 도움
 setup.unexpected,예상하지 못한 오류가 나서 고치지 않았습니다

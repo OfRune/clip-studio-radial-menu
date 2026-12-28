@@ -58,6 +58,9 @@ internal sealed class BaseKeySetupViewModel : KeyEditViewModel
 
     protected override string DoneText => Ui.Get("setup.done");
 
+    /// <summary>펜 버튼으로 원을 여는 방법(ui-ux FR-046).</summary>
+    protected override string GuideText => Ui.Get("setup.setKeyGuide");
+
     protected override bool HasChanges => _plan.HasChanges;
 
     protected override string SkippedText =>
