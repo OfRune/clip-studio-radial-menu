@@ -63,7 +63,7 @@ public sealed class SlotDragUndoTests : IDisposable
         _screen.Assign.CircleSlot = Slot(3);
         _screen.Assign.IsDirect = true;
         _screen.Assign.DirectKey = _screen.Slots.DirectKeys[1];
-        Assert.Equal(("바로 실행 키 2", false), (_screen.Assign.SelectedSlot.Title, _screen.Assign.CanFill));
+        Assert.Equal(("바로 실행 키 2", false), (_screen.Assign.SelectedSlot.Title, _screen.Assign.IsCircle));
 
         _screen.Assign.Assign(_screen.Row("G펜"));
         Assert.Equal(("G펜", "바로 실행 키 2에 연결했습니다: G펜"), (_screen.Slots.DirectKeys[1].ListName, _screen.Assign.MessageText));

@@ -137,7 +137,7 @@
                                      HorizontalAlignment="Center"
                                      Content="{s:Ui assign.circle}"
                                      GroupName="Target"
-                                     IsChecked="{Binding CanFill, Mode=OneWay}" />
+                                     IsChecked="{Binding IsCircle}" />
                         <RadioButton x:Name="DirectTab"
                                      HorizontalAlignment="Center"
                                      Content="{s:Ui assign.directKeys}"
@@ -190,7 +190,7 @@
                             </ListBox.ItemTemplate>
                         </ListBox>
                     </DockPanel>
-                    <DockPanel Visibility="{Binding CanFill, Converter={StaticResource VisibleWhenTrue}}">
+                    <DockPanel Visibility="{Binding IsCircle, Converter={StaticResource VisibleWhenTrue}}">
                         <TextBlock Margin="0,0,0,8"
                                    HorizontalAlignment="Center"
                                    DockPanel.Dock="Top"
@@ -373,7 +373,7 @@
                                             Click="OnFillClick"
                                             Content="{s:Ui items.fill}"
                                             DockPanel.Dock="Right"
-                                            IsEnabled="{Binding DataContext.CanFill, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                            IsEnabled="{Binding DataContext.IsCircle, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                             Visibility="{Binding IsGroup, Converter={StaticResource VisibleWhenTrue}}" />
                                     <TextBlock x:Name="NameText" Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
                                     <!-- 색을 정하면 고른 줄의 배경에 묻히므로 글자색은 그대로 두고 옅게만 한다 -->

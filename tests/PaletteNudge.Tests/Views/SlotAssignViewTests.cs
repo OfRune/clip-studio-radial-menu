@@ -1,5 +1,7 @@
 using System.Windows;
 using System.Windows.Automation;
+using System.Windows.Automation.Peers;
+using System.Windows.Automation.Provider;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
@@ -66,8 +68,8 @@ public class SlotAssignViewTests
     [Fact]
     public void 바로_실행_키로_바꾸면_원_대신_여덟_줄이_모두_보이고_고른_줄에_키와_연결을_지정한다() => Run((screen, view) =>
     {
-        view.DirectTab.IsChecked = true;
-        Idle();
+        Click(view.DirectTab);
+        Assert.True(screen.Assign.IsDirect);
         Assert.Equal((false, true, "바로 실행 키 1"), (view.SlotList.IsVisible, view.DirectList.IsVisible, view.SlotTitle.Text));
         var last = (ListBoxItem)view.DirectList.ItemContainerGenerator.ContainerFromIndex(7);
         Assert.True(last.TranslatePoint(new Point(0, last.ActualHeight), view.DirectList).Y <= view.DirectList.ActualHeight + 1);
@@ -85,9 +87,18 @@ public class SlotAssignViewTests
         Assert.Equal((4, "F5", "바로 실행 키 5"), (view.DirectList.SelectedIndex, button.Content, view.SlotTitle.Text));
         Assert.Equal((5, "G펜"), (Assert.Single(screen.Slots.DirectKeysToSettings()).No, screen.Slots.DirectKeys[4].ListName));
 
-        view.CircleTab.IsChecked = true;
-        Idle();
+        Click(view.CircleTab);
+        Assert.False(screen.Assign.IsDirect);
         Assert.Equal((true, false, "슬롯 1", "비어 있음"), (view.SlotList.IsVisible, view.DirectList.IsVisible, view.SlotTitle.Text, screen.Names.First()));
+        Click(view.DirectTab);
+        Assert.Equal((true, "바로 실행 키 5"), (view.DirectList.IsVisible, view.SlotTitle.Text));
+
+        // 사용자가 누른 것과 같은 길로 고른다. IsChecked에 바로 넣으면 바인딩이 풀린다
+        static void Click(RadioButton tab)
+        {
+            ((ISelectionItemProvider)new RadioButtonAutomationPeer(tab)).Select();
+            Idle();
+        }
     });
 
     [Fact]

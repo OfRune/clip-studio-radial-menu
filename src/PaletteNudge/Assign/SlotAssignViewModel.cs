@@ -64,8 +64,14 @@ internal sealed class SlotAssignViewModel : INotifyPropertyChanged
         set => Select(value);
     }
 
-    /// <summary>그룹의 서브툴을 빈 칸에 넣을 수 있는지. 바로 실행 키는 줄마다 키가 있어야 해서 한꺼번에 넣지 않는다.</summary>
-    public bool CanFill => !IsDirect;
+    /// <summary>
+    /// 왼쪽에 원을 보이는지. 그룹의 서브툴을 빈 칸에 한꺼번에 넣는 것도 이때만 한다. 바로 실행 키는 줄마다 키가 있어야 한다.
+    /// </summary>
+    public bool IsCircle
+    {
+        get => !IsDirect;
+        set => IsDirect = !value;
+    }
 
     /// <summary>방금 연결한 결과.</summary>
     public string MessageText { get; private set; } = "";
