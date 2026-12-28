@@ -17,6 +17,7 @@ using PaletteNudge.Views;
 namespace PaletteNudge.Tests.Views;
 
 /// <summary>슬롯 할당 화면의 누르기와 키보드(ui-ux FR-042, FR-047, FR-058).</summary>
+[Collection(WpfCollection.Name)]
 public class SlotAssignViewTests
 {
     [Fact]

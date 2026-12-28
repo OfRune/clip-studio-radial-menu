@@ -17,6 +17,7 @@ using PaletteNudge.Views;
 
 namespace PaletteNudge.Tests;
 
+[Collection(WpfCollection.Name)]
 public sealed class MainWindowTests : IDisposable
 {
     private readonly string _root = Directory.CreateTempSubdirectory("paletteNudge-test-").FullName;

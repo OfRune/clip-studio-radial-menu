@@ -13,6 +13,7 @@ using PaletteNudge.Views;
 namespace PaletteNudge.Tests.Views;
 
 /// <summary>원형 퀵슬롯 창(ui-ux FR-037, FR-039, FR-050, FR-051).</summary>
+[Collection(WpfCollection.Name)]
 public class QuickSlotWindowTests
 {
     [Fact]

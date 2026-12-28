@@ -159,12 +159,15 @@ preset.applied,"편집할 세트를 ""{0}""(으)로 바꿨습니다"
 preset.confirm.delete,"세트 ""{0}""을(를) 삭제할까요? 이 세트의 슬롯 연결과 세트 키도 함께 사라집니다"
 preset.count,{0}/{1}
 preset.default.airbrush,에어브러시(부드러움)
+preset.default.airbrushName,부드러움
 preset.default.blend,색 혼합
 preset.default.draw,그리기
 preset.default.edit,편집
 preset.default.enclose,에워싸고 칠하기
 preset.default.eraser,지우개(딱딱함)
+preset.default.eraserName,딱딱함
 preset.default.fill,채우기(다른 레이어 참조)
+preset.default.fillName,다른 레이어 참조
 preset.default.gPen,G펜
 preset.default.lasso,올가미 선택
 preset.default.pencil,연필
