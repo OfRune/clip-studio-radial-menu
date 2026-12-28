@@ -131,7 +131,7 @@ public sealed class CspLocatorTests : IDisposable
     }
 
     [Fact]
-    public void 버전_정보가_없으면_null이고_확인된_버전이_아니다()
+    public void 버전_정보가_없으면_null이고_지원하는_버전이_아니다()
     {
         var exe = CreateExe("no-version");
 
@@ -139,8 +139,19 @@ public sealed class CspLocatorTests : IDisposable
 
         Assert.NotNull(install);
         Assert.Null(install.Version);
-        Assert.False(install.IsVerifiedVersion);
+        Assert.False(install.IsSupportedVersion);
     }
+
+    [Theory]
+    [InlineData(0, false)]
+    [InlineData(1, true)]
+    [InlineData(2, true)]
+    [InlineData(3, true)]
+    [InlineData(4, true)]
+    [InlineData(5, true)]
+    [InlineData(6, false)]
+    public void 주_버전_1에서_5까지만_지원한다(int major, bool isSupported) =>
+        Assert.Equal(isSupported, new CspInstall("CLIPStudioPaint.exe", new Version(major, 2, 2)).IsSupportedVersion);
 
     private static string? Find(ICspInstallClues clues) => new CspLocator(clues).FindInstall()?.ExePath;
 

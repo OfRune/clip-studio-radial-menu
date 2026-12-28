@@ -176,12 +176,20 @@ public sealed class ToolWriterTests : IDisposable
     }
 
     [Fact]
-    public void 확인한_버전이_아니면_시작하지_않는다()
+    public void 지원하는_버전이_아니면_시작하지_않는다()
     {
-        AssertUnchanged(ToolWriteStatus.Refused, "1.x", Plan(), new CspInstall("CLIPStudioPaint.exe", new Version(2, 0)));
+        AssertUnchanged(ToolWriteStatus.Refused, "1.x~5.x", Plan(), new CspInstall("CLIPStudioPaint.exe", new Version(6, 0)));
         Assert.Equal(ToolWriteStatus.Refused, new ToolWriter(Backups, () => false, _log).Apply(null, Settings, Plan()).Status);
         Assert.False(Directory.Exists(Backups));
     }
+
+    [Theory]
+    [InlineData(2)]
+    [InlineData(3)]
+    [InlineData(4)]
+    [InlineData(5)]
+    public void 버전_1이_아니어도_지원하는_버전이면_고친다(int major) =>
+        Assert.Equal(ToolWriteStatus.Applied, Apply(Plan(), new CspInstall("CLIPStudioPaint.exe", new Version(major, 0))).Status);
 
     [Fact]
     public void CSP가_실행_중이면_시작하지_않는다()

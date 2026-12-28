@@ -30,18 +30,17 @@ internal sealed record KeyRestorePlan(IReadOnlyList<KeyRestoreItem> Items, strin
     /// <param name="settingsFolder">CSP 설정 폴더.</param>
     public static KeyRestorePlan Create(OriginalKeys kept, string settingsFolder)
     {
-        if (kept.FindToolFile(settingsFolder) is not { } originalFile)
-        {
-            return new KeyRestorePlan([], Ui.Get("restore.noOriginal"));
-        }
-
-        var currentFile = CspSettingsFolder.ToolFilePathIn(settingsFolder);
-        var colorKey = kept.FindMenuFile(settingsFolder) is { } originalMenu
-            ? ColorPickKey.FindAssignedByApp(originalMenu, CspSettingsFolder.MenuShortcutPathIn(settingsFolder))
-            : null;
-
         try
         {
+            if (kept.FindToolFile(settingsFolder) is not { } originalFile)
+            {
+                return new KeyRestorePlan([], Ui.Get("restore.noOriginal"));
+            }
+
+            var currentFile = CspSettingsFolder.ToolFilePathIn(settingsFolder);
+            var colorKey = kept.FindMenuFile(settingsFolder) is { } originalMenu
+                ? ColorPickKey.FindAssignedByApp(originalMenu, CspSettingsFolder.MenuShortcutPathIn(settingsFolder))
+                : null;
             var original = ToolDatabase.Read(originalFile, ReadKeys);
             return new KeyRestorePlan(
             [

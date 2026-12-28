@@ -480,7 +480,7 @@ public partial class MainWindow : Window
     {
         ({ CanDetect: false }, _) or (_, { IsReading: true }) => Ui.Get("setup.blocked.reading"),
         ({ Install: null }, _) => Ui.Get("csp.notFound"),
-        ({ Install.IsVerifiedVersion: false }, _) => Ui.Get("setup.blocked.version"),
+        ({ Install.IsSupportedVersion: false }, _) => Ui.Get("setup.blocked.version"),
         ({ CanReadTools: false }, _) or (_, { HasFailed: true }) or (_, { LastReadAt: null }) => Ui.Get("tools.notRead"),
         _ => "",
     };

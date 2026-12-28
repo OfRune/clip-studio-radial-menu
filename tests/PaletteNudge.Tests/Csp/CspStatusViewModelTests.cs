@@ -10,7 +10,7 @@ public sealed class CspStatusViewModelTests : IDisposable
     public void Dispose() => Directory.Delete(_root, recursive: true);
 
     private static readonly CspInstall V1 = new(@"C:\A\CLIPStudioPaint.exe", new Version(1, 13, 2));
-    private static readonly CspInstall V3 = new(@"D:\B\CLIPStudioPaint.exe", new Version(3, 0, 1));
+    private static readonly CspInstall V6 = new(@"D:\B\CLIPStudioPaint.exe", new Version(6, 0, 1));
 
     [Fact]
     public void 찾기_전과_찾지_못했을_때를_구분해서_알린다()
@@ -64,13 +64,13 @@ public sealed class CspStatusViewModelTests : IDisposable
     }
 
     [Fact]
-    public void 버전이_1이_아니면_경고한다()
+    public void 지원하지_않는_버전이면_경고한다()
     {
         var status = new CspStatusViewModel();
 
-        status.Show(V3, []);
+        status.Show(V6, []);
 
-        Assert.Equal("3.0.1", status.VersionText);
+        Assert.Equal("6.0.1", status.VersionText);
         Assert.Equal("지원이 확인되지 않은 버전입니다", status.WarningText);
     }
 
@@ -93,7 +93,7 @@ public sealed class CspStatusViewModelTests : IDisposable
     {
         var status = new CspStatusViewModel();
 
-        status.Show(V3, [new CspSettingsFolder(@"C:\S", (ToolFileState)state)]);
+        status.Show(V6, [new CspSettingsFolder(@"C:\S", (ToolFileState)state)]);
 
         Assert.Equal(canRead, status.CanReadTools);
         Assert.Equal(warning, status.FolderWarningText);
