@@ -40,14 +40,7 @@
                                         Width="{x:Static q:QuickSlotLayout.LabelWidth}"
                                         Height="{x:Static q:QuickSlotLayout.LabelHeight}"
                                         TextElement.Foreground="{DynamicResource Theme.Text}">
-                                <StackPanel HorizontalAlignment="Center" Orientation="Horizontal">
-                                    <TextBlock FontSize="16" Text="{Binding Number}" />
-                                    <TextBlock Margin="5,0,0,0"
-                                               VerticalAlignment="Center"
-                                               FontSize="11"
-                                               Opacity="0.8"
-                                               Text="{Binding KeyText}" />
-                                </StackPanel>
+                                <TextBlock HorizontalAlignment="Center" FontSize="16" Text="{Binding Number}" />
                                 <views:FitText MaxHeight="38" Largest="13">
                                     <TextBlock x:Name="NameText"
                                                HorizontalAlignment="Center"
@@ -138,58 +131,119 @@
                     Background="{DynamicResource Theme.CirclePanel}"
                     CornerRadius="14">
                 <DockPanel>
-                    <TextBlock Margin="0,0,0,8"
-                               HorizontalAlignment="Center"
-                               DockPanel.Dock="Top"
-                               Style="{StaticResource HiddenWhenEmpty}"
-                               Text="{Binding Slots.EmptyHintText}" />
-                    <!-- 안내 문구가 늘어 자리가 줄면 원을 줄인다 -->
-                    <Viewbox StretchDirection="DownOnly">
-                        <Grid Width="{x:Static q:QuickSlotLayout.Size}" Height="{x:Static q:QuickSlotLayout.Size}">
-                            <ListBox x:Name="SlotList"
-                                     AllowDrop="True"
-                                     AutomationProperties.Name="{s:Ui assign.slotList}"
-                                     DragLeave="OnSlotDragLeave"
-                                     DragOver="OnSlotDragOver"
-                                     Drop="OnSlotDrop"
-                                     IsSynchronizedWithCurrentItem="False"
-                                     ItemContainerStyle="{StaticResource SlotPiece}"
-                                     ItemsSource="{Binding Slots.Slots}"
-                                     PreviewKeyDown="OnSlotListKeyDown"
-                                     PreviewMouseLeftButtonDown="OnSlotMouseDown"
-                                     PreviewMouseMove="OnSlotMouseMove"
-                                     SelectedItem="{Binding SelectedSlot}">
-                                <ListBox.Template>
-                                    <ControlTemplate TargetType="ListBox">
-                                        <ItemsPresenter />
-                                    </ControlTemplate>
-                                </ListBox.Template>
-                                <ListBox.ItemsPanel>
-                                    <ItemsPanelTemplate>
-                                        <Canvas />
-                                    </ItemsPanelTemplate>
-                                </ListBox.ItemsPanel>
-                            </ListBox>
-                            <Ellipse Width="150"
-                                     Height="150"
-                                     Fill="{DynamicResource Theme.Center}"
-                                     IsHitTestVisible="False" />
-                            <StackPanel Width="126" VerticalAlignment="Center" IsHitTestVisible="False">
-                                <TextBlock HorizontalAlignment="Center"
-                                           Foreground="{DynamicResource Theme.MutedText}"
-                                           Text="{s:Ui slots.currentSet}" />
-                                <TextBlock x:Name="SetNameText"
-                                           MaxHeight="48"
-                                           HorizontalAlignment="Center"
-                                           FontSize="17"
-                                           FontWeight="Bold"
-                                           Text="{Binding Presets.ActiveName}"
-                                           TextAlignment="Center"
-                                           TextTrimming="CharacterEllipsis"
-                                           TextWrapping="Wrap" />
-                            </StackPanel>
-                        </Grid>
-                    </Viewbox>
+                    <!-- 원과 바로 실행 키 목록을 바꿔 보인다. 바로 실행 키는 세트에 들어 있지 않다 -->
+                    <UniformGrid Margin="0,0,0,8" Columns="2" DockPanel.Dock="Top">
+                        <RadioButton x:Name="CircleTab"
+                                     HorizontalAlignment="Center"
+                                     Content="{s:Ui assign.circle}"
+                                     GroupName="Target"
+                                     IsChecked="{Binding CanFill, Mode=OneWay}" />
+                        <RadioButton x:Name="DirectTab"
+                                     HorizontalAlignment="Center"
+                                     Content="{s:Ui assign.directKeys}"
+                                     GroupName="Target"
+                                     IsChecked="{Binding IsDirect}" />
+                    </UniformGrid>
+                    <DockPanel DockPanel.Dock="Top" Visibility="{Binding IsDirect, Converter={StaticResource VisibleWhenTrue}}">
+                        <TextBlock Margin="0,0,0,8"
+                                   DockPanel.Dock="Top"
+                                   FontSize="11"
+                                   Foreground="{DynamicResource Theme.MutedText}"
+                                   Text="{s:Ui directKey.guide}"
+                                   TextWrapping="Wrap" />
+                        <ListBox x:Name="DirectList"
+                                 AutomationProperties.Name="{s:Ui directKey.listName}"
+                                 Background="Transparent"
+                                 GotKeyboardFocus="OnDirectFocus"
+                                 IsSynchronizedWithCurrentItem="False"
+                                 ItemsSource="{Binding Slots.DirectKeys}"
+                                 ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                                 SelectedItem="{Binding DirectKey}">
+                            <ListBox.ItemContainerStyle>
+                                <Style BasedOn="{StaticResource {x:Type ListBoxItem}}" TargetType="ListBoxItem">
+                                    <Setter Property="AutomationProperties.HelpText" Value="{Binding MarkTip}" />
+                                    <Setter Property="AutomationProperties.Name" Value="{Binding FullText}" />
+                                    <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                                    <Setter Property="Padding" Value="6,3" />
+                                </Style>
+                            </ListBox.ItemContainerStyle>
+                            <ListBox.ItemTemplate>
+                                <DataTemplate>
+                                    <DockPanel>
+                                        <TextBlock Width="16" VerticalAlignment="Center" Text="{Binding Number}" />
+                                        <views:KeyInputBox x:Name="KeyBox" DataContext="{Binding Key}" />
+                                        <TextBlock Margin="6,0,0,0"
+                                                   VerticalAlignment="Center"
+                                                   DockPanel.Dock="Right"
+                                                   FontWeight="Bold"
+                                                   Foreground="{DynamicResource SystemFillColorCriticalBrush}"
+                                                   Text="{Binding MarkText}"
+                                                   ToolTip="{Binding MarkTip}" />
+                                        <TextBlock x:Name="NameText"
+                                                   Margin="10,0,0,0"
+                                                   VerticalAlignment="Center"
+                                                   Text="{Binding ListName}"
+                                                   TextTrimming="CharacterEllipsis"
+                                                   ToolTip="{Binding ListName}" />
+                                    </DockPanel>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+                    </DockPanel>
+                    <DockPanel Visibility="{Binding CanFill, Converter={StaticResource VisibleWhenTrue}}">
+                        <TextBlock Margin="0,0,0,8"
+                                   HorizontalAlignment="Center"
+                                   DockPanel.Dock="Top"
+                                   Style="{StaticResource HiddenWhenEmpty}"
+                                   Text="{Binding Slots.EmptyHintText}" />
+                        <!-- 안내 문구가 늘어 자리가 줄면 원을 줄인다 -->
+                        <Viewbox StretchDirection="DownOnly">
+                            <Grid Width="{x:Static q:QuickSlotLayout.Size}" Height="{x:Static q:QuickSlotLayout.Size}">
+                                <ListBox x:Name="SlotList"
+                                         AllowDrop="True"
+                                         AutomationProperties.Name="{s:Ui assign.slotList}"
+                                         DragLeave="OnSlotDragLeave"
+                                         DragOver="OnSlotDragOver"
+                                         Drop="OnSlotDrop"
+                                         IsSynchronizedWithCurrentItem="False"
+                                         ItemContainerStyle="{StaticResource SlotPiece}"
+                                         ItemsSource="{Binding Slots.Slots}"
+                                         PreviewKeyDown="OnSlotListKeyDown"
+                                         PreviewMouseLeftButtonDown="OnSlotMouseDown"
+                                         PreviewMouseMove="OnSlotMouseMove"
+                                         SelectedItem="{Binding CircleSlot}">
+                                    <ListBox.Template>
+                                        <ControlTemplate TargetType="ListBox">
+                                            <ItemsPresenter />
+                                        </ControlTemplate>
+                                    </ListBox.Template>
+                                    <ListBox.ItemsPanel>
+                                        <ItemsPanelTemplate>
+                                            <Canvas />
+                                        </ItemsPanelTemplate>
+                                    </ListBox.ItemsPanel>
+                                </ListBox>
+                                <Ellipse Width="150"
+                                         Height="150"
+                                         Fill="{DynamicResource Theme.Center}"
+                                         IsHitTestVisible="False" />
+                                <StackPanel Width="126" VerticalAlignment="Center" IsHitTestVisible="False">
+                                    <TextBlock HorizontalAlignment="Center"
+                                               Foreground="{DynamicResource Theme.MutedText}"
+                                               Text="{s:Ui slots.currentSet}" />
+                                    <TextBlock x:Name="SetNameText"
+                                               MaxHeight="48"
+                                               HorizontalAlignment="Center"
+                                               FontSize="17"
+                                               FontWeight="Bold"
+                                               Text="{Binding Presets.CurrentName}"
+                                               TextAlignment="Center"
+                                               TextTrimming="CharacterEllipsis"
+                                               TextWrapping="Wrap" />
+                                </StackPanel>
+                            </Grid>
+                        </Viewbox>
+                    </DockPanel>
                 </DockPanel>
             </Border>
             <!-- 고른 칸의 내용과 항목 목록 -->
@@ -226,7 +280,6 @@
                                DataContext="{Binding SelectedSlot}"
                                DockPanel.Dock="Top"
                                LastChildFill="False">
-                        <views:KeyInputBox x:Name="SlotKeyBox" />
                         <Button x:Name="UnlinkButton"
                                 Margin="6,0,0,0"
                                 Padding="8,4"
@@ -320,6 +373,7 @@
                                             Click="OnFillClick"
                                             Content="{s:Ui items.fill}"
                                             DockPanel.Dock="Right"
+                                            IsEnabled="{Binding DataContext.CanFill, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                             Visibility="{Binding IsGroup, Converter={StaticResource VisibleWhenTrue}}" />
                                     <TextBlock x:Name="NameText" Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
                                     <!-- 색을 정하면 고른 줄의 배경에 묻히므로 글자색은 그대로 두고 옅게만 한다 -->

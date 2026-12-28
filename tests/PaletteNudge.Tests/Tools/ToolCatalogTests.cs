@@ -66,7 +66,7 @@ public sealed class ToolCatalogTests : IDisposable
 
         _catalog.UseAppKeys(new HashSet<int> { 0x70, '1' });
         Assert.Equal(1, changed);
-        Assert.Contains("슬롯 키", _view.Tools[0].Children[0].Detail);
+        Assert.Contains("바로 실행 키", _view.Tools[0].Children[0].Detail);
 
         _catalog.UseAppKeys(new HashSet<int>());
         Assert.Contains("키 1", _view.Tools[0].Children[0].Detail);

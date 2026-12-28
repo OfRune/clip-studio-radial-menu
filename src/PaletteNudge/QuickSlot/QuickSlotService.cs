@@ -104,7 +104,7 @@ internal sealed class QuickSlotService
     /// <summary>원이 보이는 세트. 닫혀 있으면 마지막 세트다.</summary>
     private PresetRow? _set;
 
-    /// <summary>지금 세트의 원을 열거나 그 세트로 바꾼 키.</summary>
+    /// <summary>보이는 세트의 원을 열거나 그 세트로 바꾼 키.</summary>
     private int _key;
 
     /// <summary>열어 둔 원에서 다른 세트 키로 세트를 바꾼 적이 있는지.</summary>
@@ -183,8 +183,8 @@ internal sealed class QuickSlotService
         {
             if (set is null || set == _set)
             {
-                // 슬롯 키는 SlotKeyReceiver가 평소처럼 실행한다
-                _closingKey = set is null ? "slotKey" : "again";
+                // 바로 실행 키는 SlotKeyReceiver가 평소처럼 실행한다
+                _closingKey = set is null ? "directKey" : "again";
             }
             else
             {
@@ -567,7 +567,7 @@ internal sealed class QuickSlotService
 
     private static long ToMs(TimeSpan time) => (long)Math.Round(time.TotalMilliseconds);
 
-    /// <summary>세트 키의 등록 번호. 슬롯 키가 쓰는 1~8 다음부터다.</summary>
+    /// <summary>세트 키의 등록 번호. 바로 실행 키가 쓰는 1~8 다음부터다.</summary>
     internal static int IdOf(PresetRow set) => SlotListViewModel.SlotCount + set.Number;
 
     private void UpdateKeys()

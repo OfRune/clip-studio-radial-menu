@@ -16,7 +16,7 @@ public sealed class QuickSlotServiceTests : IDisposable
     private const int F7 = 0x76;
     private const int F8 = 0x77;
 
-    /// <summary>세트 1과 세트 2의 세트 키 등록 번호. 슬롯 키가 1~8을 쓴다.</summary>
+    /// <summary>세트 1과 세트 2의 세트 키 등록 번호. 바로 실행 키가 1~8을 쓴다.</summary>
     private const int Set1 = 9;
     private const int Set2 = 10;
 
@@ -42,21 +42,19 @@ public sealed class QuickSlotServiceTests : IDisposable
     public QuickSlotServiceTests()
     {
         _log = new LogService(_root);
-        // 슬롯 1은 슬롯 키 없이 연결만 있고, 슬롯 3은 연결이 없다
+        // 바로 실행 키 5는 세트 1의 슬롯 5와 같은 것을 보낸다. 세트 1의 슬롯 3은 연결이 없다
         _slots = new SlotListViewModel(
             [
-                new SlotSettings { No = 1, Link = Link("Ctrl+F13") },
                 new SlotSettings { No = 5, Key = new SlotKeySettings { Vk = F5 }, Link = Link("Ctrl+F14") },
             ],
             _log);
         // 세트 2에는 슬롯 1만, 세트 3에는 슬롯 3만 있고 세트 3은 세트 키가 없다
         _presets = new PresetListViewModel(
             [
-                new PresetSettings { Name = "세트 1", Key = new SlotKeySettings { Vk = F6 }, Slots = _slots.LinksToSettings() },
+                new PresetSettings { Name = "세트 1", Key = new SlotKeySettings { Vk = F6 }, Slots = [new SlotSettings { No = 1, Link = Link("Ctrl+F13") }, new SlotSettings { No = 5, Link = Link("Ctrl+F14") }] },
                 new PresetSettings { Name = "세트 2", Key = new SlotKeySettings { Vk = F7 }, Slots = [new SlotSettings { No = 1, Link = Link("Ctrl+F21") }] },
                 new PresetSettings { Name = "세트 3", Slots = [new SlotSettings { No = 3, Link = Link("Ctrl+F23") }] },
             ],
-            "세트 1",
             _slots,
             _ => true);
         _hotkeys = new HotkeyService((_, key) => key == _takenKey ? 1409 : null, _ => { });
@@ -122,7 +120,7 @@ public sealed class QuickSlotServiceTests : IDisposable
     }
 
     [Fact]
-    public async Task 슬롯_키가_없는_슬롯도_실행한다()
+    public async Task 바로_실행_키가_없는_슬롯도_실행한다()
     {
         var press = Press();
         MoveTo(500, 350);
@@ -240,7 +238,7 @@ public sealed class QuickSlotServiceTests : IDisposable
     }
 
     [Fact]
-    public async Task 누르고_있는_동안의_반복_신호와_슬롯_키_신호로는_다시_열지_않는다()
+    public async Task 누르고_있는_동안의_반복_신호와_바로_실행_키_신호로는_다시_열지_않는다()
     {
         var press = Press();
         _hotkeys.OnMessage(Set1);
@@ -488,9 +486,9 @@ public sealed class QuickSlotServiceTests : IDisposable
 
     [Theory]
     [InlineData("outside")]
-    [InlineData("slotKey")]
+    [InlineData("directKey")]
     [InlineData("inactive")]
-    public async Task 원_바깥을_누르거나_슬롯_키를_누르거나_CSP가_활성에서_벗어나면_실행하지_않고_닫는다(string reason)
+    public async Task 원_바깥을_누르거나_바로_실행_키를_누르거나_CSP가_활성에서_벗어나면_실행하지_않고_닫는다(string reason)
     {
         var press = Stay();
         _cursor = (900, 500);
@@ -499,7 +497,7 @@ public sealed class QuickSlotServiceTests : IDisposable
 
         _isMouseDown = reason == "outside";
         _isCspActive = reason != "inactive";
-        if (reason == "slotKey")
+        if (reason == "directKey")
         {
             _hotkeys.OnMessage(5);
         }
@@ -530,8 +528,7 @@ public sealed class QuickSlotServiceTests : IDisposable
         _now += QuickSlotService.ToggleLimit;
         await Release(press, F7);
 
-        // 저장은 편집할 세트를 바꿀 때 한 번뿐이다
-        Assert.Equal(("세트 3", 1), (_presets.ActiveName, saves));
+        Assert.Equal(("세트 3", 0), (_presets.CurrentName, saves));
     }
 
     [Fact]
@@ -574,7 +571,7 @@ public sealed class QuickSlotServiceTests : IDisposable
         Assert.Equal((true, 1, "세트 2"), (_view.IsOpen, _view.OpenCount, _view.SetName));
         Assert.Equal(["Ctrl+F21", "", ""], _view.Targets.Take(3).Select(target => target.Label));
         Assert.Equal((500, 500), _view.OpenedAt);
-        Assert.Equal("세트 1", _presets.ActiveName);
+        Assert.Equal("세트 1", _presets.CurrentName);
         Assert.Empty(_sent);
 
         Click(1, 1, 100);
@@ -693,7 +690,7 @@ public sealed class QuickSlotServiceTests : IDisposable
         Assert.Equal(("Ctrl+F14", "내 펜"), (_view.Targets[0].Label, _view.Targets[4].Label));
         Assert.Equal([1, 2, 3, 4, 5, 6, 7, 8], _view.Targets.Select(target => target.Number));
         Assert.Equal(("Ctrl+F14", "내 펜"), (_slots.Slots[0].Label, _slots.Slots[4].Label));
-        Assert.Equal((null, F5), (_slots.Slots[0].VirtualKey, _slots.Slots[4].VirtualKey));
+        Assert.Equal((F5, "Ctrl+F14"), (_slots.DirectKeys[4].Key.VirtualKey, _slots.DirectKeys[4].Label));
         Assert.Equal("Ctrl+F14", _presets.Saved[0].Slots.Single(slot => slot.No == 1).Link?.Keys);
         Assert.Equal(registered, _hotkeys.Registered);
         Assert.Empty(_sent);
@@ -710,7 +707,7 @@ public sealed class QuickSlotServiceTests : IDisposable
 
         await press;
         Assert.Equal([("Ctrl+F14", "quickSlot1")], _sent);
-        Assert.Contains("\"by\":\"user\"", ReadLog());
+        Assert.Contains("\"kind\":\"link\",\"data\":{\"row\":\"slot\"", ReadLog());
     }
 
     [Fact]
@@ -744,7 +741,7 @@ public sealed class QuickSlotServiceTests : IDisposable
     [Theory]
     [InlineData("release")]
     [InlineData("again")]
-    [InlineData("slotKey")]
+    [InlineData("directKey")]
     [InlineData("inactive")]
     public async Task 끄는_도중_원이_닫히면_순서도_바꾸지_않고_실행하지도_않는다(string reason)
     {
@@ -947,7 +944,7 @@ public sealed class QuickSlotServiceTests : IDisposable
         first.StartCapture();
         first.Press(F8, hasModifier: false);
         Assert.Equal(("다른 프로그램이 이 키를 쓰고 있습니다", ""), (first.ProblemText, second.ProblemText));
-        Assert.All(_slots.Slots, slot => Assert.False(slot.IsKeyTaken));
+        Assert.All(_slots.DirectKeys, row => Assert.False(row.Key.IsKeyTaken));
 
         _presets.Apply("세트 2");
         _presets.Delete();

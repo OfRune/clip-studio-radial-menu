@@ -17,15 +17,10 @@ internal sealed record AppSettings
     /// <summary>첫 실행의 기준 키 지정 화면을 자동으로 열었는지. 한 번만 연다(FR-031).</summary>
     public bool FirstRunSetupDone { get; init; }
 
-    /// <summary>
-    /// 기본 슬롯 키(F1~F8)를 넣을지 이미 판단했는지. 한 번만 판단하므로, 사용자가 지운 슬롯 키는 되살아나지 않는다(FR-001).
-    /// </summary>
-    public bool SlotKeyDefaultsApplied { get; init; }
-
     /// <summary>기본 프리셋 3개를 넣을지 판단했는지. 사용자가 지운 기본 프리셋을 다시 넣지 않는다.</summary>
     public bool PresetDefaultsApplied { get; init; }
 
-    /// <summary>슬롯 1~8에 지정한 값. 빠진 슬롯은 비어 있는 것으로 본다(FR-001).</summary>
+    /// <summary>바로 실행 키 1~8. 세트와 상관없고, 키와 연결이 모두 있는 것만 저장한다(FR-001).</summary>
     public IReadOnlyList<SlotSettings> Slots { get; init; } = [];
 
     /// <summary>색 테마의 이름. gray, darkGray 중 하나. 모르는 값은 gray로 본다(app-ui FR-056).</summary>
@@ -36,9 +31,6 @@ internal sealed record AppSettings
 
     /// <summary>이름을 붙인 슬롯 연결 묶음, 화면 이름은 세트(preset FR-011). 최대 20개.</summary>
     public IReadOnlyList<PresetSettings> Presets { get; init; } = [];
-
-    /// <summary>지금 세트의 이름. 이 세트의 연결은 <see cref="Slots"/>의 연결과 같다(preset FR-011).</summary>
-    public string? ActivePreset { get; init; }
 }
 
 internal sealed record PresetSettings
@@ -48,7 +40,7 @@ internal sealed record PresetSettings
     /// <summary>이 세트의 원형 퀵슬롯을 여는 세트 키(ui-ux FR-036). 지정하지 않았으면 null이고 CSP에서 열 수 없다.</summary>
     public SlotKeySettings? Key { get; init; }
 
-    /// <summary>슬롯 1~8의 연결. 슬롯 키는 넣지 않는다(preset FR-011).</summary>
+    /// <summary>슬롯 1~8의 연결. 키는 넣지 않는다(preset FR-011).</summary>
     public IReadOnlyList<SlotSettings> Slots { get; init; } = [];
 }
 
@@ -56,10 +48,10 @@ internal sealed record SlotSettings
 {
     public int No { get; init; }
 
-    /// <summary>슬롯 키. 지정하지 않았으면 null.</summary>
+    /// <summary>바로 실행 키. 세트의 슬롯이면 null.</summary>
     public SlotKeySettings? Key { get; init; }
 
-    /// <summary>슬롯 키로 실행할 동작. 슬롯 키와 따로 바꿀 수 있다(FR-003). 연결하지 않았으면 null.</summary>
+    /// <summary>실행할 동작(FR-003). 연결하지 않았으면 null.</summary>
     public SlotLinkSettings? Link { get; init; }
 }
 

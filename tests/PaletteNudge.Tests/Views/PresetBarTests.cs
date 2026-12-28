@@ -22,14 +22,14 @@ public class PresetBarTests
         Assert.Equal(("세트가 하나뿐이면 삭제할 수 없습니다", false), (bar.StatusLine.Text, bar.UndoButton.IsEnabled));
 
         Click(bar.AddButton);
-        Assert.Equal((1, "세트 1", true, true), (bar.List.SelectedIndex, presets.ActiveName, bar.PreviousButton.IsEnabled, bar.DeleteButton.IsEnabled));
+        Assert.Equal((1, "세트 1", true, true), (bar.List.SelectedIndex, presets.CurrentName, bar.PreviousButton.IsEnabled, bar.DeleteButton.IsEnabled));
         Click(bar.NextButton);
-        Assert.Equal((0, "A"), (bar.List.SelectedIndex, presets.ActiveName));
+        Assert.Equal((0, "A"), (bar.List.SelectedIndex, presets.CurrentName));
         Click(bar.PreviousButton);
-        Assert.Equal((1, "세트 1"), (bar.List.SelectedIndex, presets.ActiveName));
+        Assert.Equal((1, "세트 1"), (bar.List.SelectedIndex, presets.CurrentName));
         bar.List.SelectedIndex = 0;
         Idle();
-        Assert.Equal("A", presets.ActiveName);
+        Assert.Equal("A", presets.CurrentName);
 
         // 원의 빈 조각을 눌렀을 때처럼 이 화면 밖에서 전환해도 따라간다
         presets.Apply("세트 1");
@@ -94,7 +94,7 @@ public class PresetBarTests
         var thread = new Thread(() => error = Record.Exception(() =>
         {
             var slots = new SlotListViewModel(new SlotSettings?[SlotListViewModel.SlotCount], NullLog.Instance);
-            var presets = new PresetListViewModel([.. names.Select(name => new PresetSettings { Name = name })], names[0], slots, _ => true);
+            var presets = new PresetListViewModel([.. names.Select(name => new PresetSettings { Name = name })], slots, _ => true);
             var bar = new PresetBar { DataContext = presets };
             var window = new Window { Content = bar, Width = 850, Height = 200, ShowActivated = false };
             window.Show();

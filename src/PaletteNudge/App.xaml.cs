@@ -25,7 +25,7 @@ public partial class App : Application
         _instance = SingleInstance.ForCurrentUser();
         if (!_instance.IsFirst)
         {
-            // 슬롯 키를 등록하거나 설정과 로그를 건드리기 전에 끝내, 실행 중인 앱의 동작을 바꾸지 않는다(FR-032)
+            // 바로 실행 키를 등록하거나 설정과 로그를 건드리기 전에 끝내, 실행 중인 앱의 동작을 바꾸지 않는다(FR-032)
             _instance.RequestShow();
             Shutdown();
             return;

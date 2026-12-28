@@ -4,7 +4,7 @@ using System.Windows.Interop;
 namespace PaletteNudge.Views;
 
 /// <summary>
-/// 누르거나 보여도 활성 창이 되지 않는 창으로 만든다. 활성 창이 바뀌면 CSP가 활성 창이 아니게 되어 슬롯 키 등록이 풀린다(FR-005).
+/// 누르거나 보여도 활성 창이 되지 않는 창으로 만든다. 활성 창이 바뀌면 CSP가 활성 창이 아니게 되어 바로 실행 키 등록이 풀린다(FR-005).
 /// </summary>
 internal static class InactiveWindow
 {

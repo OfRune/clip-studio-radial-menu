@@ -8,7 +8,7 @@ internal sealed record BaseKeyPlan(IReadOnlyList<BaseKeyPlanItem> Items, string 
     /// <summary>함께 지정할 화면색 추출 단축키. 기준 키만 지정하는 계획이면 null.</summary>
     public ColorPickKey? ColorKey { get; init; }
 
-    /// <summary>계획할 때 앱이 슬롯 키와 세트 키로 받던 가상 키 코드. 고치기 전에 같은 조건으로 다시 계획하는 데 쓴다. 없으면 null.</summary>
+    /// <summary>계획할 때 앱이 바로 실행 키와 세트 키로 받던 가상 키 코드. 고치기 전에 같은 조건으로 다시 계획하는 데 쓴다. 없으면 null.</summary>
     public IReadOnlySet<int>? AppKeys { get; init; }
 
     public bool HasChanges => Problem == "" && (Items.Any(item => item.IsChange) || ColorKey is { IsChange: true });

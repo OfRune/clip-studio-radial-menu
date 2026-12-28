@@ -13,7 +13,7 @@ internal sealed class TrayHost : IDisposable
     private readonly NotifyIcon _icon;
 
     /// <param name="openSettings">설정 창을 연다.</param>
-    /// <param name="exit">슬롯 키와 세트 키의 등록을 풀고 앱을 끝낸다.</param>
+    /// <param name="exit">바로 실행 키와 세트 키의 등록을 풀고 앱을 끝낸다.</param>
     public TrayHost(TrayStatusViewModel status, Action openSettings, Action exit)
     {
         _status = status;

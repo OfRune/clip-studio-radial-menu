@@ -5,7 +5,7 @@ using PaletteNudge.Strings;
 
 namespace PaletteNudge.Slots;
 
-/// <summary>사용자가 직접 누르는 키 하나의 입력(FR-041). 슬롯 키와 세트 키가 같은 규칙을 쓴다(slot-config FR-001, ui-ux FR-036).</summary>
+/// <summary>사용자가 직접 누르는 키 하나의 입력(FR-041). 바로 실행 키와 세트 키가 같은 규칙을 쓴다(slot-config FR-001, ui-ux FR-036).</summary>
 /// <param name="virtualKey">저장된 키. 없으면 null.</param>
 internal abstract class KeyInput(int? virtualKey) : INotifyPropertyChanged
 {

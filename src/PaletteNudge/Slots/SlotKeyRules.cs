@@ -2,10 +2,10 @@ using PaletteNudge.Strings;
 
 namespace PaletteNudge.Slots;
 
-/// <summary>슬롯 키로 쓸 수 있는 키인지 가상 키 코드로 판정하는 곳(FR-001). CSP에 할당된 키인지는 보지 않는다.</summary>
+/// <summary>바로 실행 키로 쓸 수 있는 키인지 가상 키 코드로 판정하는 곳(FR-001). CSP에 할당된 키인지는 보지 않는다.</summary>
 internal static class SlotKeyRules
 {
-    /// <summary>슬롯 키로 쓸 수 없는 이유. 쓸 수 있으면 null.</summary>
+    /// <summary>바로 실행 키로 쓸 수 없는 이유. 쓸 수 있으면 null.</summary>
     public static string? FindProblem(int virtualKey) => virtualKey switch
     {
         // 1~6은 마우스 버튼이다

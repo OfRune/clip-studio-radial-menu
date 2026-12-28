@@ -42,7 +42,7 @@ public sealed class ItemListViewModelTests : IDisposable
     }
 
     [Fact]
-    public void 보이는_내용이_같으면_목록을_바꾸지_않고_슬롯_키가_바뀌면_연결할_수_있는지_다시_본다()
+    public void 보이는_내용이_같으면_목록을_바꾸지_않고_바로_실행_키가_바뀌면_연결할_수_있는지_다시_본다()
     {
         _screen.ReadTools();
         var rows = _screen.Items.Rows;

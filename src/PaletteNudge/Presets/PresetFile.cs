@@ -11,7 +11,7 @@ internal sealed record PresetFileResult(IReadOnlyList<PresetSettings> Presets, s
 
 /// <summary>
 /// 세트를 다른 PC로 옮기는 JSON 파일(settings-storage FR-015). 세트의 이름과 슬롯 연결만 쓰고 읽는다.
-/// 슬롯 키와 CSP 경로는 쓰지 않고, 파일에 있어도 읽지 않는다.
+/// 바로 실행 키와 CSP 경로는 쓰지 않고, 파일에 있어도 읽지 않는다.
 /// </summary>
 internal static class PresetFile
 {

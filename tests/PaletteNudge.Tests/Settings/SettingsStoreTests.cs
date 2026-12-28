@@ -132,19 +132,17 @@ public sealed class SettingsStoreTests : IDisposable
     }
 
     [Fact]
-    public void 세트와_세트_키와_지금_세트를_저장하고_다시_읽는다()
+    public void 세트와_세트_키를_저장하고_다시_읽는다()
     {
         var link = new SlotLinkSettings { Type = "feature", FeatureId = "F0005", Label = "저장", SubtoolName = "저장" };
         var settings = new AppSettings
         {
             Presets = [new PresetSettings { Name = "채색", Key = new SlotKeySettings { Vk = 0x75, Name = "F6" }, Slots = [new SlotSettings { No = 1, Link = link }] }],
-            ActivePreset = "채색",
         };
 
         Assert.True(new SettingsStore(Folder).Save(settings));
 
         var read = new SettingsStore(Folder).Current;
-        Assert.Equal("채색", read.ActivePreset);
         var preset = Assert.Single(read.Presets);
         Assert.Equal(new SlotKeySettings { Vk = 0x75, Name = "F6" }, preset.Key);
         Assert.Equal(("채색", link, null), (preset.Name, Assert.Single(preset.Slots).Link, preset.Slots[0].Key));

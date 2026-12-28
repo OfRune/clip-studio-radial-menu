@@ -22,7 +22,6 @@ public class PresetDefaultsTests
         var sketch = settings.Presets[0].Slots[0].Link!;
         Assert.Equal(("F0292", "보기 왼쪽으로 회전", "보기 왼쪽으로 회전"), (sketch.FeatureId, sketch.SubtoolName, sketch.Label));
         Assert.Empty(settings.Slots);
-        Assert.Null(settings.ActivePreset);
     }
 
     [Fact]
