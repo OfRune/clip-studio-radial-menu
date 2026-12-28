@@ -21,9 +21,9 @@ public class BaseKeyPlannerTests
     }
 
     [Fact]
-    public void 기준_키가_없으면_단축키가_없는_맨_앞_서브툴에_지정한다()
+    public void 쓸_수_있는_단축키가_없으면_단축키가_없는_맨_앞_서브툴에_지정한다()
     {
-        var item = Assert.Single(Plan([Group("g", LetterA, 0, 0)]).Items);
+        var item = Assert.Single(Plan([Group("g", LetterA, 0, 0)], "A").Items);
 
         Assert.Equal((1, "F13"), (item.Base?.Index, item.Base?.Key.Name));
         Assert.True(item.IsChange);
@@ -31,22 +31,42 @@ public class BaseKeyPlannerTests
     }
 
     [Fact]
-    public void 모두_단축키가_있으면_맨_앞_서브툴의_키를_바꾸고_알린다()
+    public void 모두_단축키가_있는데_쓸_수_없으면_맨_앞_서브툴의_키를_바꾸고_알린다()
     {
-        var item = Assert.Single(Plan([Group("g", LetterB, LetterA)]).Items);
+        var item = Assert.Single(Plan([Group("g", LetterB, LetterA)], "A", "B").Items);
 
         Assert.Equal(0, item.Base?.Index);
         Assert.Equal("B", item.ReplacedKey);
     }
 
     [Fact]
-    public void 숫자_1만_있는_펜_그룹은_맨_앞의_빈_서브툴에_F13을_지정하고_1은_그대로_둔다()
+    public void 숫자_1만_있는_펜_그룹은_F13을_지정하지_않고_1을_기준_키로_쓴다()
     {
         var item = Assert.Single(Plan([Group("펜", 0, 0, 0, 0, 0, 0, Digit1)]).Items);
 
-        Assert.Equal((0, "F13"), (item.Base?.Index, item.Base?.Key.Name));
+        Assert.Equal((6, "1"), (item.Base?.Index, item.Base?.Key.Name));
+        Assert.False(item.IsChange);
         Assert.Equal("", item.ReplacedKey);
-        Assert.Equal(Digit1, item.Group.SubTools[6].ShortcutKey);
+    }
+
+    [Fact]
+    public void 기존_단축키가_앱이_받는_키와_같으면_빈_서브툴에_F13을_지정한다()
+    {
+        SubToolGroup[] groups = [Group("g", Digit1, 0)];
+
+        var plan = BaseKeyPlanner.Plan(FakeRead.Of(groups), new HashSet<string>(), ["g"], new HashSet<int> { '1' });
+
+        Assert.Equal((1, "F13"), (plan.Items[0].Base?.Index, plan.Items[0].Base?.Key.Name));
+        Assert.Equal<int>(['1'], plan.AppKeys!);
+    }
+
+    [Fact]
+    public void 겹치는_F13이_있어도_쓸_수_있는_다른_단축키가_있으면_그것을_쓴다()
+    {
+        var plan = Plan([Group("a", F13, LetterA), Group("b", F13)]);
+
+        Assert.Equal((1, "A"), (plan.Items[0].Base?.Index, plan.Items[0].Base?.Key.Name));
+        Assert.Contains("겹침", plan.Items[1].Problem);
     }
 
     [Fact]
@@ -122,7 +142,7 @@ public class BaseKeyPlannerTests
         Assert.True(confirmed.IsSameAs(Plan([Group("g", LetterA, 0, 0)])));
         // 기준은 그대로여도 서브툴이 늘면 목표까지의 키 순서가 바뀐다
         Assert.False(confirmed.IsSameAs(Plan([Group("g", LetterA, 0, 0, 0)])));
-        Assert.False(confirmed.IsSameAs(Plan([Group("g", 0, 0, 0)])));
+        Assert.False(confirmed.IsSameAs(Plan([Group("g", 0, LetterA, 0)])));
         Assert.False(confirmed.IsSameAs(Plan([])));
         Assert.False(confirmed.IsSameAs(confirmed with { Problem = "문제" }));
     }
@@ -130,6 +150,6 @@ public class BaseKeyPlannerTests
     private static SubToolGroup Group(string uuid, params int[] keys) =>
         new(uuid, uuid, keys.Select((key, index) => new SubTool($"{uuid}{index}", $"{uuid}{index}", key)).ToList());
 
-    private static BaseKeyPlan Plan(SubToolGroup[] groups) =>
-        BaseKeyPlanner.Plan(FakeRead.Of(groups), new HashSet<string>(), groups.Select(group => group.Uuid).ToList());
+    private static BaseKeyPlan Plan(SubToolGroup[] groups, params string[] menuKeys) =>
+        BaseKeyPlanner.Plan(FakeRead.Of(groups), menuKeys.ToHashSet(), groups.Select(group => group.Uuid).ToList());
 }

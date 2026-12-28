@@ -15,6 +15,7 @@ internal sealed class ToolCatalog(ILog log, Func<string, bool>? keepOriginal = n
     private string? _folder;
     private (DateTime?, DateTime?) _fileTimes;
     private int _lastRequest;
+    private IReadOnlySet<int> _appKeys = new HashSet<int>();
 
     /// <summary>이 폴더에서 처음 읽은 서브툴의 고유 ID. 아직 읽지 못했으면 null.</summary>
     private HashSet<string>? _firstSubTools;
@@ -40,6 +41,9 @@ internal sealed class ToolCatalog(ILog log, Func<string, bool>? keepOriginal = n
     /// <summary>메뉴 명령과 자동 동작에 지정된 모든 단축키. 기능 DB의 단축키를 찾는 데 쓴다. 읽지 못했으면 null.</summary>
     public IReadOnlyList<MenuShortcut>? MenuShortcuts { get; private set; }
 
+    /// <summary>앱이 슬롯 키와 퀵슬롯 키로 받는 키 중 도구 정보에 단축키로도 있는 것의 가상 키 코드. 이런 키는 기준 키로 쓰지 않는다(FR-028).</summary>
+    public IReadOnlySet<int> OverlappingAppKeys { get; private set; } = new HashSet<int>();
+
     /// <summary>화면색 추출 단축키의 상태. 도구 정보를 아직 읽지 못했으면 null.</summary>
     public ColorPickKey? ColorKey { get; private set; }
 
@@ -50,6 +54,19 @@ internal sealed class ToolCatalog(ILog log, Func<string, bool>? keepOriginal = n
 
     /// <summary>마지막 읽기에 실패했거나 읽을 파일이 없다. 앞서 읽은 목록은 남아 있을 수 있다.</summary>
     public bool HasFailed { get; private set; }
+
+    /// <summary>앱이 받는 키를 정한다. 기준 키로 쓸 수 있는 단축키가 달라질 때만 목록이 바뀌었다고 알린다.</summary>
+    /// <param name="appKeys">슬롯 키와 퀵슬롯 키의 가상 키 코드.</param>
+    public void UseAppKeys(IReadOnlySet<int> appKeys)
+    {
+        _appKeys = appKeys;
+        var before = OverlappingAppKeys;
+        FindOverlappingAppKeys();
+        if (!before.SetEquals(OverlappingAppKeys))
+        {
+            Changed?.Invoke(this, EventArgs.Empty);
+        }
+    }
 
     /// <summary>읽을 설정 폴더를 정한다. 앞과 다른 폴더면 앞의 목록을 비우고 읽는다.</summary>
     /// <param name="folder">CSP 설정 폴더. 쓸 수 있는 폴더가 없으면 null.</param>
@@ -62,6 +79,7 @@ internal sealed class ToolCatalog(ILog log, Func<string, bool>? keepOriginal = n
 
         _folder = folder;
         Result = ToolReadResult.Empty;
+        FindOverlappingAppKeys();
         _firstSubTools = null;
         _newSubTools.Clear();
         MenuKeys = null;
@@ -146,6 +164,7 @@ internal sealed class ToolCatalog(ILog log, Func<string, bool>? keepOriginal = n
         if (result is not null)
         {
             Result = result;
+            FindOverlappingAppKeys();
             FindNewSubTools(result);
             var menuCommands = menuShortcuts is null ? null : MenuShortcutReader.CommandsOf(menuShortcuts);
             MenuKeys = menuCommands?.Keys.ToHashSet(StringComparer.OrdinalIgnoreCase);
@@ -157,6 +176,13 @@ internal sealed class ToolCatalog(ILog log, Func<string, bool>? keepOriginal = n
 
         Changed?.Invoke(this, EventArgs.Empty);
     }
+
+    private void FindOverlappingAppKeys() => OverlappingAppKeys = Result.UsedKeys
+        .Select(KeyValueTable.VirtualKeyOf)
+        .OfType<ushort>()
+        .Select(key => (int)key)
+        .Where(_appKeys.Contains)
+        .ToHashSet();
 
     private void FindNewSubTools(ToolReadResult result)
     {

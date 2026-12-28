@@ -21,13 +21,15 @@ internal sealed record BaseKeyStatusRow(string Group, string BaseSubTool, string
     public string BaseSubToolText => BaseSubTool == "" ? "" : Ui.Format("baseKeys.startsAt", BaseSubTool);
 
     /// <summary>
-    /// 자동 등록 그룹 중 CSP에 있는 그룹을 우선순위대로 보이고, 그 밖에 기준 키를 가진 그룹을 CSP 순서로 덧붙인다.
+    /// 자동 등록 그룹 중 CSP에 있는 그룹을 우선순위대로 보이고, 그 밖에 앱이 지정하는 기준 키(F13~F24, F9~F12)를 가진 그룹을 CSP 순서로 덧붙인다.
     /// 자동 등록 그룹에 아직 기준 키가 없으면 키 대신 "지정 필요"를 보인다(app-ui FR-060).
     /// </summary>
-    public static IReadOnlyList<BaseKeyStatusRow> CreateAll(ToolReadResult read, IReadOnlySet<string>? menuKeys)
+    /// <param name="appKeys">앱이 슬롯 키와 퀵슬롯 키로 받는 가상 키 코드. 없으면 null.</param>
+    public static IReadOnlyList<BaseKeyStatusRow> CreateAll(
+        ToolReadResult read, IReadOnlySet<string>? menuKeys, IReadOnlySet<int>? appKeys = null)
     {
-        var builder = new KeySequenceBuilder(read, menuKeys);
-        var plan = AutoGroupPlanner.Plan(read, menuKeys);
+        var builder = new KeySequenceBuilder(read, menuKeys, appKeys);
+        var plan = AutoGroupPlanner.Plan(read, menuKeys, appKeys);
         var groups = read.Tools
             .SelectMany(tool => tool.Groups.Select(group => (Title: $"{tool.Name} › {group.Name}", Group: group)))
             .DistinctBy(item => item.Group.Uuid)

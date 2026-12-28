@@ -59,9 +59,19 @@ public class AutoGroupPlannerTests
     }
 
     [Fact]
-    public void 빈_서브툴이_없는_자동_등록_그룹은_맨_앞_서브툴의_키가_바뀐다고_알린다()
+    public void 쓸_수_있는_단축키가_있는_자동_등록_그룹은_그_키를_쓰고_F13부터는_다른_그룹이_받는다()
     {
-        var item = Assert.Single(AutoGroupPlanner.Plan(FakeRead.Of([Group(Auto[0], LetterA)]), new HashSet<string>()).Items);
+        SubToolGroup[] groups = [Group(Auto[0], 0, LetterA), Group(Auto[1], 0)];
+
+        var plan = AutoGroupPlanner.Plan(FakeRead.Of(groups), new HashSet<string>());
+
+        Assert.Equal([("A", 1, false), ("F13", 0, true)], plan.Items.Select(item => (item.Base!.Key.Name, item.Base.Index, item.IsChange)));
+    }
+
+    [Fact]
+    public void 빈_서브툴도_쓸_수_있는_단축키도_없는_자동_등록_그룹은_맨_앞_서브툴의_키가_바뀐다고_알린다()
+    {
+        var item = Assert.Single(AutoGroupPlanner.Plan(FakeRead.Of([Group(Auto[0], LetterA)]), new HashSet<string> { "A" }).Items);
 
         Assert.Equal(("F13", "A"), (item.Base?.Key.Name, item.ReplacedKey));
     }

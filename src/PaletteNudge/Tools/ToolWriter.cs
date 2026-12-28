@@ -272,7 +272,8 @@ internal sealed class ToolWriter(string backupRoot, Func<bool> isCspRunning, ILo
     private static BaseKeyPlan PlanAgain(string settingsFolder, BaseKeyPlan plan) => BaseKeyPlanner.Plan(
         ToolReader.Read(CspSettingsFolder.ToolFilePathIn(settingsFolder)),
         MenuShortcutReader.Read(CspSettingsFolder.MenuShortcutPathIn(settingsFolder)),
-        plan.Items.Select(item => item.Group.Uuid).ToList()) with
+        plan.Items.Select(item => item.Group.Uuid).ToList(),
+        plan.AppKeys) with
     {
         ColorKey = plan.ColorKey is null ? null : ColorPickKey.Read(CspSettingsFolder.MenuShortcutPathIn(settingsFolder)),
     };

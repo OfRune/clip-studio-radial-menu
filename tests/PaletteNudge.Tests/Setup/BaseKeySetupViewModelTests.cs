@@ -135,19 +135,19 @@ public sealed class BaseKeySetupViewModelTests : IDisposable
     public async Task 확인한_뒤_도구가_바뀌었으면_새_계획을_다시_확인받는다()
     {
         var setup = CreateAtConfirm("펜", "연필");
-        _groups = [Group("펜", LetterA, 0)];
+        _groups = [Group("펜", 0, 0)];
         _result = () => new ToolWriteResult(ToolWriteStatus.PlanChanged, "바뀌었음");
 
         await setup.ConfirmAsync();
 
         Assert.True(setup.IsConfirming);
         Assert.Equal("바뀌었음", setup.ConfirmNotice);
-        Assert.Equal("2번째 펜1에 F13 지정", Assert.Single(setup.Rows).Summary);
+        Assert.Equal("1번째 펜0에 F13 지정", Assert.Single(setup.Rows).Summary);
 
         _result = () => Applied;
         await setup.ConfirmAsync();
         Assert.True(setup.IsApplied);
-        Assert.Equal(1, _applied[^1].Items[0].Base?.Index);
+        Assert.Equal(2, _applied[^1].Items[0].Group.SubTools.Count);
     }
 
     [Fact]
@@ -252,6 +252,25 @@ public sealed class BaseKeySetupViewModelTests : IDisposable
 
         Assert.Single(setup.Rows);
         Assert.Equal((false, "새로 지정할 키가 없습니다"), (setup.CanConfirm, setup.ConfirmNotice));
+    }
+
+    [Fact]
+    public void 기준_키와_화면색_추출_단축키가_모두_있을_때만_고칠_것이_없다고_본다()
+    {
+        var assigned = new ColorPickKey(ColorPickKeyState.Assigned, new MenuShortcut(ColorPickKey.Command, "K", 3));
+        bool IsDone(ColorPickKey? colorKey, params SubToolGroup[] groups)
+        {
+            (_groups, _colorKey) = (groups, colorKey);
+            return CreateAtConfirm("펜", "연필").IsAlreadyDone;
+        }
+
+        Assert.True(IsDone(assigned, Group("펜", 0, LetterA), Group("연필", F13)));
+        Assert.False(IsDone(assigned, Group("펜", LetterA), Group("연필", 0)));
+        Assert.False(IsDone(Assignable, Group("펜", LetterA)));
+        Assert.False(IsDone(new ColorPickKey(ColorPickKeyState.NoTable), Group("펜", LetterA)));
+        // 기준 키가 겹쳐 쓸 수 없는 그룹은 이유를 보여야 한다
+        Assert.False(IsDone(assigned, Group("펜", F13), Group("연필", F13)));
+        Assert.False(IsDone(assigned));
     }
 
     [Fact]

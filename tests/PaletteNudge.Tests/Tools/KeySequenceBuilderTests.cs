@@ -69,13 +69,54 @@ public class KeySequenceBuilderTests
         Assert.Equal("F24 ,", result.Keys?.KeysText);
     }
 
-    [Fact]
-    public void 영문자나_숫자_단축키만_있으면_기준_키가_없다()
+    [Theory]
+    [InlineData(LetterA, "A")]
+    [InlineData(Digit1, "1")]
+    [InlineData(41, "F5")]
+    [InlineData(90, "/")]
+    public void 이미_있는_단축키도_기준_키로_쓴다(int key, string name)
     {
-        var result = Build("b", Group(("a", LetterA), ("b", Digit1)));
+        var group = Group(("a", 0), ("b", key), ("c", 0));
 
-        Assert.Null(result.Keys);
-        Assert.Equal("기준 키 없음", result.Problem);
+        Assert.Equal($"{name} ,", Build("a", group).Keys?.KeysText);
+        Assert.Equal(name, Build("b", group).Keys?.KeysText);
+        Assert.Null(new KeySequenceBuilder(FakeRead.Of([group]), new HashSet<string>()).PlanBaseFor("a"));
+    }
+
+    [Fact]
+    public void 앱이_지정하는_기준_키가_있으면_더_앞에_있는_기존_단축키보다_먼저_쓴다()
+    {
+        Assert.Equal((2, "F13"), BaseOf(Group(("a", LetterA), ("b", Digit1), ("c", F13))));
+        Assert.Equal((0, "A"), BaseOf(Group(("a", LetterA), ("b", Digit1), ("c", 0))));
+    }
+
+    [Theory]
+    [InlineData(LetterA, "기준 키 A: 다른 서브툴과 겹침")] // 도구 단축키도 같은 A다
+    [InlineData(2, "기준 키 B: 메뉴 명령이나 자동 동작과 겹침")]
+    [InlineData(Digit1, "기준 키 1: 앱의 슬롯 키나 퀵슬롯 키와 같음")]
+    [InlineData(27, "기준 키 0(추정): 앱이 보낼 수 없는 키")]
+    public void 쓸_수_없는_기존_단축키는_이유를_알리고_다음_것을_쓴다(int key, string problem)
+    {
+        KeySequenceBuilder Builder(SubToolGroup group) => new(
+            new ToolReadResult(
+                [new Tool("T", "도구", [group], LetterA)], HasBrokenLinks: false, [LetterA, .. group.SubTools.Select(subTool => subTool.ShortcutKey).Where(value => value != 0)]),
+            new HashSet<string> { "B" },
+            new HashSet<int> { '1' });
+
+        var alone = Group(("a", key), ("b", 0));
+        Assert.Equal((null, problem), (Builder(alone).FindBase(alone).Base, Builder(alone).FindBase(alone).Problem));
+        Assert.Equal((1, "F13"), (Builder(alone).PlanBaseFor("a")?.Base?.Index, Builder(alone).PlanBaseFor("a")?.Base?.Key.Name));
+        var withNext = Group(("a", key), ("b", 3));
+        Assert.Equal("C", Builder(withNext).FindBase(withNext).Base?.Key.Name);
+    }
+
+    [Fact]
+    public void 도구나_그룹의_단축키는_기준_키로_쓰지_않는다()
+    {
+        var group = new SubToolGroup("G", "그룹", [new SubTool("a", "a", 0)], Digit1);
+        var read = new ToolReadResult([new Tool("T", "도구", [group], LetterA)], HasBrokenLinks: false, [LetterA, Digit1]);
+
+        Assert.Equal("기준 키 없음", new KeySequenceBuilder(read, new HashSet<string>()).FindBase(group).Problem);
     }
 
     [Fact]
@@ -182,7 +223,7 @@ public class KeySequenceBuilderTests
             new("P", "펜", [new SubTool("a", "a", F13)]),
             new("Q", "연필", [new SubTool("b", "b", LetterA), new SubTool("c", "c", 0)]),
         ];
-        var builder = new KeySequenceBuilder(FakeRead.Of(groups), new HashSet<string>());
+        var builder = new KeySequenceBuilder(FakeRead.Of(groups), new HashSet<string> { "A" });
 
         var planned = builder.PlanBaseFor("b");
 
@@ -212,6 +253,9 @@ public class KeySequenceBuilderTests
 
     private static SubToolGroup Group(params (string Name, int Key)[] subTools) =>
         new("G", "그룹", subTools.Select(subTool => new SubTool(subTool.Name, subTool.Name, subTool.Key)).ToList());
+
+    private static (int, string) BaseOf(SubToolGroup group) =>
+        new KeySequenceBuilder(FakeRead.Of([group]), new HashSet<string>()).FindBase(group).Base is { } found ? (found.Index, found.Key.Name) : default;
 
     private static SequenceResult Build(string target, params SubToolGroup[] groups) =>
         new KeySequenceBuilder(FakeRead.Of(groups), menuKeys: null).Build(target);

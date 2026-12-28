@@ -16,24 +16,25 @@ public sealed class FeatureDbTests : IDisposable
     public void Dispose() => Directory.Delete(_root, recursive: true);
 
     [Fact]
-    public void 내장_기능_DB에는_후보_목록의_단축키_기능_528개가_모두_들어_있다()
+    public void 내장_기능_DB에는_CSP_5에_없는_것을_뺀_단축키_기능_522개가_들어_있다()
     {
         var items = FeatureDb.BuiltIn.Items;
 
-        Assert.Equal(528, items.Count(item => item.Kind == FeatureKind.Shortcut));
+        Assert.Equal(522, items.Count(item => item.Kind == FeatureKind.Shortcut));
         Assert.Equal(items.Count, items.Select(item => item.Id).Distinct().Count());
         Assert.All(items.Where(item => item.Kind == FeatureKind.Shortcut), item => Assert.NotEqual("", item.Command));
         var save = FeatureDb.BuiltIn.Find("F0005")!;
         Assert.Equal(("저장", "파일", "filesave", "Ctrl+S"), (save.Name, save.Stage, save.Command, save.DefaultKeys.Single()));
         Assert.Equal("", FeatureDb.BuiltIn.Problem);
+        Assert.DoesNotContain(items, item => item.Command.Contains("gesture", StringComparison.OrdinalIgnoreCase) || item.Command == "applicationtabletonly");
     }
 
     [Fact]
-    public void 내장_매크로는_58개이고_모든_단계가_내장_단축키_기능이다()
+    public void 내장_매크로는_57개이고_모든_단계가_내장_단축키_기능이다()
     {
         var macros = FeatureDb.BuiltIn.Items.Where(item => item.Kind == FeatureKind.Macro).ToList();
 
-        Assert.Equal(58, macros.Count);
+        Assert.Equal(57, macros.Count);
         Assert.All(macros, macro =>
         {
             Assert.NotEmpty(macro.Steps);

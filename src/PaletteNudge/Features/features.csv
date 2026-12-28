@@ -521,12 +521,6 @@ F0519,shortcut,색,브러시 농도 70%,브러시 농도를 70%로.,toolbrushflo
 F0520,shortcut,색,브러시 농도 80%,브러시 농도를 80%로.,toolbrushflow80,,,
 F0521,shortcut,색,브러시 농도 90%,브러시 농도를 90%로.,toolbrushflow90,,,
 F0522,shortcut,색,브러시 농도 100%,브러시 농도를 100%로.,toolbrushflow100,,,
-F0523,shortcut,입력 장치,펜과 터치 제스처 모두,펜과 손가락을 모두 쓴다.,applicationtabletandgesture,,,
-F0524,shortcut,입력 장치,펜만,손가락 터치를 무시한다. 손바닥 오입력 방지.,applicationtabletonly,,,
-F0525,shortcut,입력 장치,터치 제스처만,손가락만 쓴다.,applicationgestureonly,,,
-F0526,shortcut,입력 장치,터치 제스처 켜기·끄기,터치 제스처를 켜고 끈다.,applicationgestureonoff,,,
-F0527,shortcut,입력 장치,펜 제스처 설정,펜 버튼 동작을 정한다.,applicationpengesturemodifykeysetting,,,
-F0528,shortcut,입력 장치,제스처 환경 설정,제스처 설정을 연다.,applicationpreferencegesture,,,
 F0535,macro,밑그림,러프 크기 맞추기,러프 전체 크기와 위치를 다시 잡는다.,,,F0271;F0087,1
 F0536,macro,밑그림,러프 일부 잘라 옮기기,얼굴이나 손만 떼어 위치와 크기를 고친다.,,,F0074;F0087,
 F0537,macro,밑그림,러프 비율 수정(자유 변형),머리·몸 비율을 늘리고 줄여 고친다.,,,F0271;F0090,1
@@ -578,7 +572,6 @@ F0691,macro,확인·관리,레이어 이름 정리,레이어 이름을 정리한
 F0692,macro,확인·관리,빈 레이어 찾기(레이어 검색),이름이나 종류로 레이어를 찾는다.,,,F0356,
 F0693,macro,확인·관리,팔레트 모두 숨기고 넓게 그리기,팔레트를 숨기고 캔버스를 넓게 쓴다.,,,F0371,
 F0694,macro,확인·관리,타임랩스 내보내기,작업 과정 영상을 만든다.,,,F0027,
-F0695,macro,확인·관리,손가락 터치 끄기,손바닥 오입력을 막는다.,,,F0524,
 F0696,macro,확인·관리,작업 공간 저장,지금 팔레트 배치를 저장한다.,,,F0335,
 F0976,macro,채색,투명색 지우개 10%,지금 브러시로 10% 세기로 지운다.,,,F0494;F0503,
 F0977,macro,채색,투명색 지우개 30%,지금 브러시로 30% 세기로 지운다.,,,F0494;F0505,
