@@ -47,6 +47,10 @@ internal static class FakeToolFile
         CREATE TABLE Node(NodeUuid BLOB, NodeNextUuid BLOB, NodeFirstChildUuid BLOB, NodeShortCutKey INTEGER, NodeName TEXT, NodeHidden INTEGER);
         """);
 
+    /// <summary>도구 파일을 저장한 CSP를 나타내는 번호를 적는다. 1.13.2는 138, 5.2.2는 146이다.</summary>
+    public static void AddVersion(string path, int version) =>
+        Execute(path, $"ALTER TABLE Manager ADD COLUMN Version INTEGER; UPDATE Manager SET Version = {version}");
+
     public static void AddNode(
         string path, byte id, string name, byte next = 0, byte firstChild = 0, int shortcutKey = 0, bool isHidden = false) =>
         Execute(

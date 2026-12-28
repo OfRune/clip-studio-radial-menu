@@ -138,7 +138,7 @@ public sealed class MainWindowTests : IDisposable
     }
 
     [Fact]
-    public void 기준_키_지정은_확인한_버전의_도구를_읽었을_때만_시작할_수_있다()
+    public void 기준_키_지정은_지원하는_버전의_도구를_읽었을_때만_시작할_수_있다()
     {
         var settings = Path.Combine(_root, "csp");
         Directory.CreateDirectory(Path.Combine(settings, "Tool"));
@@ -159,9 +159,9 @@ public sealed class MainWindowTests : IDisposable
                 },
                 TimeSpan.FromSeconds(30)));
 
-            StatusOf(window).Show(Install(2), folders);
+            StatusOf(window).Show(Install(6), folders);
             Assert.False(window.CspArea.SetupButton.IsEnabled);
-            Assert.Contains("1.x", (string)window.CspArea.SetupButton.ToolTip);
+            Assert.Contains("1.x~5.x", (string)window.CspArea.SetupButton.ToolTip);
 
             StatusOf(window).Show(null, folders);
             Assert.Contains("찾지 못했습니다", (string)window.CspArea.SetupButton.ToolTip);

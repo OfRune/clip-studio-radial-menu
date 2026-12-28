@@ -100,6 +100,95 @@ public sealed class KeyRestoreTests : IDisposable
     }
 
     [Fact]
+    public void CSP_버전이_바뀌면_따로_보관하고_그_버전의_값으로만_되돌린다()
+    {
+        FakeToolFile.AddVersion(ToolFile, 138);
+        Assert.True(_original.Keep(Settings));
+        var first = _original.FindToolFile(Settings)!;
+
+        SetVersion(146);
+        SetKey("G펜", 5);
+        Assert.Equal(Ui.Get("restore.noOriginal"), Plan().Problem);
+        Assert.True(_original.Keep(Settings));
+        SetKey("G펜", F13);
+
+        Assert.NotEqual(first, _original.FindToolFile(Settings));
+        Assert.Equal((F13, 5), Assert.Single(Plan().Items) is var item ? (item.CurrentKey, item.OriginalKey) : default);
+        Assert.Equal(ToolWriteStatus.Applied, Restore(Plan()).Status);
+        Assert.Equal(5, KeyOf("G펜"));
+        SetVersion(138);
+        Assert.Equal(first, _original.FindToolFile(Settings));
+    }
+
+    [Theory]
+    [InlineData(null, "v1")]
+    [InlineData(138, "v1")]
+    [InlineData(139, "v2-4")]
+    [InlineData(144, "v2-4")]
+    [InlineData(145, "v5")]
+    [InlineData(146, "v5")]
+    public void 보관_폴더는_도구_파일에_적힌_버전으로_나눈다(int? version, string group)
+    {
+        if (version is { } number)
+        {
+            FakeToolFile.AddVersion(ToolFile, number);
+        }
+
+        Assert.True(_original.Keep(Settings));
+
+        Assert.EndsWith("-" + group, Assert.Single(Directory.GetDirectories(Backups)));
+    }
+
+    [Theory]
+    [InlineData(146, 1)]
+    [InlineData(138, 2)]
+    public void 버전을_나누지_않은_옛_보관본은_버전이_같을_때만_쓴다(int keptVersion, int folders)
+    {
+        FakeToolFile.AddVersion(ToolFile, keptVersion);
+        Assert.True(_original.Keep(Settings));
+        var versioned = Assert.Single(Directory.GetDirectories(Backups));
+        var unversioned = versioned[..versioned.LastIndexOf("-v", StringComparison.Ordinal)];
+        Directory.Move(versioned, unversioned);
+        SetVersion(146);
+
+        Assert.True(_original.Keep(Settings));
+
+        Assert.Equal(folders, Directory.GetDirectories(Backups).Length);
+        Assert.True(Directory.Exists(unversioned));
+        Assert.Equal(folders == 1, Path.GetDirectoryName(_original.FindToolFile(Settings)) == unversioned);
+    }
+
+    [Fact]
+    public void 옛_보관본을_읽을_수_없으면_새로_보관하지_않고_고치지도_않는다()
+    {
+        Assert.True(_original.Keep(Settings));
+        var versioned = Assert.Single(Directory.GetDirectories(Backups));
+        var unversioned = versioned[..versioned.LastIndexOf("-v", StringComparison.Ordinal)];
+        Directory.Move(versioned, unversioned);
+        File.WriteAllText(Path.Combine(unversioned, Path.GetFileName(ToolFile)), "손상");
+
+        Assert.False(_original.Keep(Settings));
+
+        Assert.Equal(Ui.Get("restore.readFailed"), Plan().Problem);
+        Assert.Single(Directory.GetDirectories(Backups));
+    }
+
+    [Fact]
+    public void 버전이_다른_옛_백업은_처음_상태로_쓰지_않는다()
+    {
+        FakeToolFile.AddVersion(ToolFile, 138);
+        AddOldBackup("Tool-20261217-000000-000");
+        SetVersion(146);
+        SetKey("G펜", F14);
+        AddOldBackup("Tool-20261218-000000-000");
+        SetKey("G펜", F13);
+
+        Assert.True(_original.Keep(Settings));
+
+        Assert.Equal(F14, KeyOf("G펜", _original.FindToolFile(Settings)!));
+    }
+
+    [Fact]
     public void 단축키만_되돌리고_보관_뒤에_생기거나_지운_서브툴과_다른_값은_그대로다()
     {
         FakeToolFile.Execute(ToolFile, "UPDATE Node SET NodeShortCutKey = NULL WHERE NodeName = '사인펜'");
@@ -211,7 +300,7 @@ public sealed class KeyRestoreTests : IDisposable
         var plan = Plan();
 
         Assert.Equal(ToolWriteStatus.Refused, Restore(plan, isCspRunning: true).Status);
-        Assert.Equal(ToolWriteStatus.Refused, Writer().Restore(new CspInstall("CLIPStudioPaint.exe", new Version(2, 0)), Settings, plan).Status);
+        Assert.Equal(ToolWriteStatus.Refused, Writer().Restore(new CspInstall("CLIPStudioPaint.exe", new Version(6, 0)), Settings, plan).Status);
         SetKey("G펜", F14);
         Assert.Equal(ToolWriteStatus.PlanChanged, Restore(plan).Status);
 
@@ -272,6 +361,11 @@ public sealed class KeyRestoreTests : IDisposable
 
         Assert.NotNull(catalog.LastReadAt);
         Assert.NotNull(_original.FindToolFile(Settings));
+
+        FakeToolFile.AddVersion(ToolFile, 146);
+        Assert.Null(_original.FindToolFile(Settings));
+        await catalog.ReloadAsync();
+        Assert.NotNull(_original.FindToolFile(Settings));
     }
 
     private static void CreateSettings(string folder)
@@ -293,6 +387,8 @@ public sealed class KeyRestoreTests : IDisposable
             File.WriteAllText(copy, "손상");
         }
     }
+
+    private void SetVersion(int version) => FakeToolFile.Execute(ToolFile, $"UPDATE Manager SET Version = {version}");
 
     private void SetKey(string name, int key) =>
         FakeToolFile.Execute(ToolFile, $"UPDATE Node SET NodeShortCutKey = {key} WHERE NodeName = '{name}'");
