@@ -2,7 +2,7 @@
 
 한국어 | [English](README.en.md)
 
-클립스튜디오에서 키를 누르면 커서 옆에 원형 메뉴가 뜨는 Windows 프로그램입니다.
+클립스튜디오에서 사진과 같은 퀵슬롯을 추가해주는 Windows 프로그램입니다.
 
 <p align="center">
   <img src="assets/ring-draw.png" width="360" alt="F1을 누르면 뜨는 그리기 세트">
