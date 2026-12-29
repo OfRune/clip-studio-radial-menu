@@ -1,8 +1,8 @@
-# PaletteNudge
+# PaletteNudge - 클립스튜디오 원형 메뉴
 
 한국어 | [English](README.en.md)
 
-클립스튜디오에서 사진과 같은 퀵슬롯을 추가해주는 Windows 프로그램입니다.
+클립스튜디오 페인트(클튜)에서 키를 누르면 마우스 자리에 원형 메뉴(퀵슬롯)가 열리는 무료 Windows 프로그램입니다. 브러시, 기능, 색을 바로 고를 수 있습니다.
 
 <p align="center">
   <img src="assets/ring-draw.png" width="360" alt="F1을 누르면 뜨는 그리기 세트">

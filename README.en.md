@@ -1,4 +1,4 @@
-# PaletteNudge
+# PaletteNudge - Radial Menu for Clip Studio Paint
 
 [한국어](README.md) | English
 
